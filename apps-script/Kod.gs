@@ -346,6 +346,44 @@ function kurulum(ad, kullanici, sifre) {
   });
 }
 
+// Öğretmen şifresini unutursa: tek kullanımlık kurtarma kodu. Burada yalnızca kodun SHA-256 özeti durur.
+var KURTARMA_OZET = 'e65ea2e64c6cabaffce0ac9396dddc056c222bfa6cf26e2959c591e429137c49';
+
+function hex_(bayt) {
+  return Array.prototype.map.call(bayt, function (b) { return ('0' + ((b + 256) % 256).toString(16)).slice(-2); }).join('');
+}
+
+function yoneticiKurtar(kod, ad, kullanici, sifre) {
+  var c = CacheService.getScriptCache();
+  var deneme = Number(c.get('kurtar') || 0);
+  if (deneme >= 5) throw new Error('Çok fazla hatalı deneme yapıldı. 10 dakika sonra tekrar dene.');
+  var p = ozellik_();
+  var oz = hex_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(kod || '').trim().toUpperCase(), Utilities.Charset.UTF_8));
+  if (!esit_(oz, KURTARMA_OZET) || p.getProperty('kurtarma_kullanildi') === KURTARMA_OZET) {
+    c.put('kurtar', String(deneme + 1), 600);
+    throw new Error('Kurtarma kodu geçersiz ya da daha önce kullanılmış.');
+  }
+  ad = adKontrol_(ad);
+  var u = kullaniciAdi_(kullanici);
+  sifreKontrol_(sifre, 6);
+  return kilitle_(function () {
+    var mevcut = kisiOku_(u);
+    if (mevcut && mevcut.r === 's') throw new Error('Bu kullanıcı adı bir öğrenciye ait. Başka bir ad seç.');
+    var eskiU = p.getProperty('yonetici');
+    var eski = eskiU ? kisiOku_(eskiU) : null;
+    if (eskiU && eskiU !== u) p.deleteProperty('u_' + eskiU);
+    gizli_();
+    var k = yeniKisi_(ad, sifre, 'a');
+    k.v = ((eski && eski.v) || 1) + 1; // eski öğretmen girişleri kapanır
+    k.son = Date.now();
+    kisiYaz_(u, k);
+    p.setProperty('yonetici', u);
+    p.setProperty('kurtarma_kullanildi', KURTARMA_OZET);
+    c.remove('kurtar');
+    return oturumVerisi_(u, k, oturumVer_(u, k));
+  });
+}
+
 function giris(kullanici, sifre) {
   var yanlis = 'Kullanıcı adı ya da şifre yanlış.';
   var u;

@@ -345,7 +345,17 @@ dialog form{padding:1.15rem}
         <p class="err" id="liErr" role="alert" hidden></p>
         <button class="btn primary wide" type="submit" id="liBtn">Giriş yap</button>
       </form>
-      <p class="muted" id="loginHelp" style="font-size:.86rem">Kullanıcı adını ve şifreni öğretmenin verir.</p>
+      <p class="muted" id="loginHelp" style="font-size:.86rem">Kullanıcı adını ve şifreni öğretmenin verir. <button type="button" class="btn link" id="forgotBtn">Öğretmen şifremi unuttum</button></p>
+      <form id="recForm" autocomplete="off" hidden>
+        <p class="info">Sana verilen <b>kurtarma kodunu</b> yaz ve öğretmen hesabın için yeni bilgiler belirle. Öğrenciler ve programlar silinmez. Kod bir kez kullanılabilir.</p>
+        <div class="field"><label for="rcCode">Kurtarma kodu</label><input type="text" id="rcCode" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX"></div>
+        <div class="field"><label for="rcName">Adın soyadın</label><input type="text" id="rcName" autocomplete="name"></div>
+        <div class="field"><label for="rcUser">Yeni kullanıcı adı</label><input type="text" id="rcUser" autocomplete="username" autocapitalize="none" spellcheck="false"></div>
+        <div class="field"><label for="rcPass">Yeni şifre (en az 6 karakter)</label><input type="password" id="rcPass" autocomplete="new-password"></div>
+        <p class="err" id="rcErr" role="alert" hidden></p>
+        <button class="btn primary wide" type="submit" id="rcBtn">Hesabı yenile ve gir</button>
+        <button class="btn link" type="button" id="rcBack">Girişe dön</button>
+      </form>
     </div>
   </main>
 </div>
@@ -816,8 +826,14 @@ dialog form{padding:1.15rem}
     $('#liBtn').textContent = kurulu ? 'Giriş yap' : 'Hesabı oluştur ve gir';
     $('#liPass').autocomplete = kurulu ? 'current-password' : 'new-password';
     $('#liPass').value = '';
+    $('#loginForm').hidden = false; $('#recForm').hidden = true;
     showErr('#liErr', msg || '');
     (kurulu ? $('#liUser') : $('#liName')).focus();
+  }
+  function showRecover(){
+    $('#loginT').textContent = 'Öğretmen hesabını kurtar';
+    $('#loginForm').hidden = true; $('#loginHelp').hidden = true; $('#setupNote').hidden = true; $('#recForm').hidden = false;
+    showErr('#rcErr', ''); $('#rcCode').focus();
   }
   function enter(r){
     kurulu = true;
@@ -879,6 +895,17 @@ dialog form{padding:1.15rem}
     } finally { b.disabled = false; b.textContent = kurulu ? 'Giriş yap' : label; }
   });
   $('#outBtn').addEventListener('click', () => logout(''));
+  $('#forgotBtn').addEventListener('click', showRecover);
+  $('#rcBack').addEventListener('click', () => showLogin(''));
+  $('#recForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const code = $('#rcCode').value, name = $('#rcName').value, user = $('#rcUser').value, pass = $('#rcPass').value;
+    if (!code.trim() || !name.trim() || !user.trim() || !pass) { showErr('#rcErr', 'Dört alanı da doldur.'); return; }
+    const b = $('#rcBtn'); b.disabled = true; showErr('#rcErr', '');
+    try { enter(await gas('yoneticiKurtar', code, name, user, pass)); toast('Öğretmen hesabın yenilendi.'); }
+    catch (err) { showErr('#rcErr', errMsg(err)); }
+    finally { b.disabled = false; }
+  });
 
   // ---------------------------------------------------------------- sheet tabs + status bar
   function renderTabs(){
