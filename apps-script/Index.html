@@ -1,0 +1,1399 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<title>Çalışma Programı</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Arimo:wght@400;700&family=Montserrat:wght@600;700;800&display=swap">
+<style>
+/* Layout: Excel çalışma kitabı — mavi üst çubuk ve şerit; sayfada lacivert-mavi haftalık program tablosu (ders × gün; kaynak/konu/soru), konu takibi ve ayarlar; altta sayfa sekmeleri ve durum çubuğu. Bilerek tek (açık) tema. */
+:root{
+  color-scheme:light;
+  --app:#F3F3F3; --ink:#1F1F1F; --muted:#5F5F5F; --line:#D4D4D4; --btn-line:#C4C4C4;
+  --brand:#1F4E8C; --brand-2:#2B5DAB; --brand-3:#E8F0FB; --pressed:#CCE0F7; --sel:#1E5BC6;
+  --navy:#0F2B4C; --day:#9DC3E6; --day-today:#CFE2F5; --subj:#DCE6F2; --wk-line:#BFCDE0;
+  --ok-bg:#DDF3E4; --ok:#2B8A3E; --no-bg:#F9DADD; --no:#C92A2A; --gold:#FFC000;
+  --sum-bg:#E2F0D9; --sum:#3A7D22; --sigma:#2E7D32; --band:#EEF3FB; --border:#B4C6E7; --bar:#9BC2E6;
+  --f:"Arimo",Arial,"Segoe UI",sans-serif;
+  --f-lab:"Montserrat","Arimo",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--app);color:var(--ink);font:15px/1.4 var(--f);-webkit-font-smoothing:antialiased}
+[hidden]{display:none!important}
+button,input,select,textarea{font:inherit;color:inherit}
+h1,h2,h3{margin:0;font-family:var(--f-lab);font-weight:800;text-wrap:balance}
+p{margin:0}
+a{color:var(--brand-2)}
+.muted{color:var(--muted)}
+.gutter{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+/* Controls */
+.btn{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:.35rem;border:1px solid var(--btn-line);border-radius:3px;background:#FFFFFF;padding:.36rem .72rem;font-size:.9rem;line-height:1.2;cursor:pointer;white-space:nowrap;text-decoration:none;color:var(--ink)}
+.btn:hover{background:var(--brand-3);border-color:var(--border)}
+.btn.primary{background:var(--brand-2);border-color:var(--brand-2);color:#FFFFFF;font-weight:700}
+.btn.primary:hover{background:var(--brand);border-color:var(--brand)}
+.btn.danger{color:var(--no)}
+.btn.danger:hover{background:var(--no-bg);border-color:#F2A7B1}
+.btn.kill{background:#C00000;border-color:#C00000;color:#FFFFFF;font-weight:700}
+.btn.link{border:0;background:none;padding:.1rem .2rem;color:var(--brand-2);text-decoration:underline;text-underline-offset:2px}
+.btn.link:hover{background:var(--brand-3)}
+.btn.wide{width:100%;padding:.62rem;font-size:1rem}
+.btn.sm{padding:.22rem .5rem;font-size:.82rem}
+.btn:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:2px solid var(--sel);outline-offset:1px}
+input[type="text"],input[type="password"],input[type="number"],select,textarea{border:1px solid var(--btn-line);border-radius:2px;background:#FFFFFF;padding:.42rem .55rem;min-width:0;width:100%}
+select.sm,input.sm{width:auto;padding:.26rem .4rem}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--sel);box-shadow:0 0 0 1px var(--sel)}
+.field{display:flex;flex-direction:column;gap:.3rem;min-width:0}
+.field label,.flabel{font-weight:700;font-size:.9rem}
+.err{background:var(--no-bg);color:var(--no);padding:.45rem .6rem;font-size:.9rem}
+.good{background:var(--ok-bg);color:var(--ok);padding:.6rem .75rem;font-size:.92rem}
+.info{background:var(--brand-3);border:1px solid var(--border);padding:.6rem .75rem;font-size:.92rem}
+.ask{display:inline-flex;flex-wrap:wrap;align-items:center;gap:.4rem;font-size:.88rem}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem}
+
+/* Login */
+.login{min-height:100vh;display:flex;flex-direction:column}
+.topbar{background:var(--brand);color:#FFFFFF}
+.topbar-in{display:flex;align-items:center;gap:.6rem;min-height:46px}
+.logo{display:inline-flex;align-items:center;gap:.5rem;font:800 1rem var(--f-lab);white-space:nowrap}
+.logo svg{width:20px;height:20px;flex:none}
+.login-main{flex:1;display:flex;justify-content:center;align-items:flex-start;padding-block:9vh 40px}
+.card{width:100%;max-width:24rem;background:#FFFFFF;border:1px solid var(--line);border-top:4px solid var(--brand-2);padding:1.5rem;display:flex;flex-direction:column;gap:1rem}
+.card h1{font-size:1.5rem}
+.card form{display:flex;flex-direction:column;gap:.9rem}
+
+/* App frame */
+.app{min-height:100vh;display:flex;flex-direction:column}
+.topbar .sp{flex:1}
+.who{display:flex;align-items:center;gap:.45rem;min-width:0;font-size:.9rem}
+.who b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:12rem}
+.role{font-size:.74rem;background:rgb(255 255 255 / .18);padding:.1rem .5rem;border-radius:2px;white-space:nowrap}
+.tbtn{appearance:none;border:0;background:transparent;color:#FFFFFF;padding:.35rem .6rem;border-radius:2px;cursor:pointer;font-size:.9rem}
+.tbtn:hover{background:rgb(255 255 255 / .16)}
+.tbtn:focus-visible{outline-color:#FFFFFF}
+.ribbon{background:#FFFFFF;border-bottom:1px solid var(--line)}
+.ribbon-in{display:flex;flex-wrap:wrap;align-items:stretch;padding-block:.45rem}
+.grp{display:flex;flex-direction:column;justify-content:space-between;gap:.35rem;padding:.1rem .85rem;border-right:1px solid #E1E1E1;min-width:0}
+.grp:first-child{padding-left:0}
+.grp:last-child{border-right:0}
+.grp-c{display:flex;flex-wrap:wrap;gap:.3rem;align-items:center;min-height:2rem}
+.cap{font-size:.72rem;color:var(--muted);text-align:center}
+.ribbon .hint{font-size:.9rem;color:var(--muted);max-width:70ch}
+@media (max-width:719px){ .grp{border-right:0;padding:.25rem 0;width:100%} .cap{text-align:left} }
+
+.sheet{flex:1;padding-block:14px 28px;min-width:0}
+.sheet-title{display:flex;flex-wrap:wrap;align-items:baseline;gap:.2rem 1rem;margin-bottom:.7rem}
+.sheet-title h1{font-size:1.4rem}
+.box{background:#FFFFFF;border:1px solid var(--line)}
+.scroll{overflow-x:auto}
+.notice{margin-bottom:.75rem;display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1rem}
+.notice dl{margin:0;display:flex;flex-wrap:wrap;gap:.2rem 1.2rem}
+.notice dt{display:inline}
+.notice dd{display:inline;margin:0 0 0 .3rem;font-weight:700}
+
+/* Sub tabs inside a student */
+.subtabs{display:flex;gap:2px;border-bottom:2px solid var(--navy);margin-bottom:.9rem;overflow-x:auto}
+.subtab{appearance:none;border:1px solid var(--btn-line);border-bottom:0;background:#E9EDF3;padding:.45rem 1rem;font:700 .9rem var(--f-lab);cursor:pointer;white-space:nowrap;color:var(--navy)}
+.subtab:hover{background:var(--brand-3)}
+.subtab[aria-selected="true"]{background:var(--navy);border-color:var(--navy);color:#FFFFFF}
+
+/* Week navigation */
+.weeknav{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .6rem;margin-bottom:.7rem}
+.weeknav .wl{font:800 1.02rem var(--f-lab);color:var(--navy);min-width:11rem;text-align:center}
+.weeknav .tag{font-size:.76rem;font-weight:700;padding:.12rem .5rem;border-radius:2px;background:var(--brand-3);color:var(--brand-2)}
+.weeknav .sp{flex:1}
+
+/* Weekly program sheet */
+.wk{border-collapse:collapse;table-layout:fixed;width:100%;min-width:66rem;background:#FFFFFF;font-size:.8rem}
+.wk col.c-subj{width:10.5rem}
+.wk col.c-rl{width:6.8rem}
+.wk th,.wk td{border:1px solid var(--wk-line);padding:0 .35rem;height:1.72rem;text-align:center;vertical-align:middle;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wk thead th{background:var(--navy);color:#FFFFFF;font:800 .82rem var(--f-lab);letter-spacing:.01em;border-color:#2A4468}
+.wk thead th.date svg{width:12px;height:12px;vertical-align:-1px;margin-right:.35rem;opacity:.85}
+.wk thead tr.dayrow th{background:var(--day);color:var(--navy);font:800 .86rem var(--f-lab);text-transform:uppercase;border-color:#B8D2EC;height:1.9rem}
+.wk thead tr.dayrow th.today{background:var(--day-today)}
+.wk thead tr.dayrow th.today::after{content:" · bugün";font-weight:700;font-size:.7rem;text-transform:none}
+.wk th.owner{background:var(--navy);color:#FFFFFF;font:800 .9rem/1.2 var(--f-lab);white-space:normal;text-transform:uppercase;position:sticky;left:0;z-index:3}
+.wk th.subj{background:var(--subj);color:var(--navy);font:800 .84rem/1.2 var(--f-lab);white-space:normal;text-transform:uppercase;position:sticky;left:0;z-index:2}
+.wk th.rl{background:var(--navy);color:#FFFFFF;font:800 .62rem var(--f-lab);letter-spacing:.04em;text-transform:uppercase;border-color:#2A4468}
+.wk tbody.sgrp tr:first-child>*{border-top:3px solid var(--navy)}
+.wk td.c{text-transform:uppercase;position:relative}
+.wk td.c.k{font-size:.76rem}
+.wk td.c.t{font:700 .7rem/1.1 var(--f-lab);white-space:normal}
+.wk td.c.s{font-size:.8rem}
+.wk td.c.s .plan{color:var(--muted)}
+.wk td.act{cursor:pointer}
+.wk td.hl{box-shadow:inset 0 0 0 999px rgb(30 91 198 / .07)}
+.wk td.ok{background:var(--ok-bg)}
+.wk td.no{background:var(--no-bg)}
+.wk .mk{position:absolute;left:.3rem;top:50%;transform:translateY(-50%);font:700 .9rem var(--f)}
+.wk .mk.ok{color:var(--ok)}
+.wk .mk.no{color:var(--no)}
+.wk td.c.k.has-mk{padding-left:1.15rem}
+.wk tbody.tot tr:first-child>*{border-top:3px solid var(--navy)}
+.wk tbody.tot th.lbl{background:var(--navy);color:var(--gold);font:800 .74rem var(--f-lab);text-transform:uppercase;text-align:left;padding-left:.6rem;position:sticky;left:0;z-index:2;border-color:#2A4468;white-space:normal}
+.wk td.sum{background:var(--sum-bg);color:var(--sum);font:800 .9rem var(--f-lab);height:2.1rem}
+.wk td.sigma{background:var(--sigma);color:#FFFFFF;font:800 .95rem var(--f-lab)}
+.wk td.time{color:#7F7F7F;font-size:.8rem;height:2rem}
+.wk td.time.real{color:var(--ink);font-weight:700}
+.wk td.blank{background:#FFFFFF}
+.wk td.notes{padding:0;height:auto;white-space:normal;text-align:left;vertical-align:top}
+.wk td.notes textarea{display:block;border:0;border-radius:0;min-height:4.2rem;resize:vertical;padding:.5rem .6rem;background:#FFFFFF;text-transform:none}
+.wk td.notes .nt{padding:.5rem .6rem;white-space:pre-wrap;min-height:2.6rem}
+.legend{display:flex;flex-wrap:wrap;gap:.3rem 1.1rem;margin-top:.55rem;font-size:.84rem;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:.35rem}
+.lg{display:inline-block;width:1.1rem;height:.8rem;border:1px solid rgb(0 0 0 / .12)}
+.lg.ok{background:var(--ok-bg)} .lg.no{background:var(--no-bg)}
+
+/* Excel tables (lists, topics, settings) */
+.xt{width:100%;border-collapse:collapse;background:#FFFFFF;font-size:.9rem}
+.xt th{background:var(--navy);color:#FFFFFF;text-align:left;font:700 .8rem var(--f-lab);padding:.4rem .55rem;white-space:nowrap;border-right:1px solid #2A4468}
+.xt th:last-child{border-right:0}
+.xt td{padding:.3rem .55rem;border-bottom:1px solid var(--border);vertical-align:middle}
+.xt tbody tr:nth-child(odd) td{background-color:var(--band)}
+.xt tr.grph td{background-color:var(--subj)!important;font:800 .78rem var(--f-lab);color:var(--navy);text-transform:uppercase;letter-spacing:.03em}
+.xt tfoot td{border-top:2px solid var(--navy);border-bottom:0;background-color:#FFFFFF}
+.xt .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.xt .ctr{text-align:center}
+.xt .rn{width:2.3rem;text-align:center;color:var(--muted);background-color:#F2F2F2!important;border-right:1px solid var(--border);font-variant-numeric:tabular-nums}
+.xt .nw{white-space:nowrap}
+.xt td.databar{white-space:nowrap;background-image:linear-gradient(90deg,var(--bar) var(--w),transparent var(--w));background-repeat:no-repeat;background-size:calc(100% - 6px) calc(100% - 10px);background-position:3px 5px}
+.xt tr.sel td{background-color:var(--pressed)!important}
+.xt td.ok{background-color:var(--ok-bg)!important}
+.xt input[type="text"],.xt select{padding:.28rem .4rem}
+.chk{appearance:none;width:18px;height:18px;padding:0;border:1.5px solid #6B6B6B;border-radius:2px;background:#FFFFFF;display:inline-grid;place-items:center;cursor:pointer;color:transparent;vertical-align:middle}
+.chk svg{width:13px;height:13px}
+.chk:hover{border-color:var(--ok)}
+.chk[aria-pressed="true"]{background:var(--ok);border-color:var(--ok);color:#FFFFFF}
+.x{appearance:none;border:0;background:transparent;width:1.6rem;height:1.6rem;cursor:pointer;color:var(--muted);font-size:1.05rem;line-height:1;padding:0}
+.x:hover{background:var(--no-bg);color:var(--no)}
+.emptyrow td{color:var(--muted);font-style:italic}
+
+/* Topic tracker layout */
+.konu-grid{display:grid;grid-template-columns:minmax(16rem,22rem) minmax(0,1fr);gap:1.1rem;align-items:start}
+@media (max-width:900px){ .konu-grid{grid-template-columns:minmax(0,1fr)} }
+.konu-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:.2rem 1rem;margin-bottom:.5rem}
+.konu-head h2{font-size:1.15rem;color:var(--navy)}
+.kaynaklar{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem;margin-bottom:.6rem}
+.kchip{display:inline-flex;align-items:center;gap:.2rem;background:#FFFFFF;border:1px solid var(--border);padding:.12rem .2rem .12rem .55rem;font-size:.84rem;font-weight:700;text-transform:uppercase}
+.dersbtn{appearance:none;border:0;background:none;padding:0;font:inherit;color:var(--brand-2);text-decoration:underline;text-underline-offset:2px;cursor:pointer;text-align:left}
+.xt tr.sel .dersbtn{color:var(--navy);font-weight:700;text-decoration:none}
+
+/* Settings */
+.ayar{display:grid;gap:1.1rem;max-width:62rem}
+.ayar .set-row{display:flex;flex-wrap:wrap;gap:.8rem 1.5rem}
+.ayar .set-row .field{width:min(16rem,100%)}
+.mv{appearance:none;border:1px solid var(--btn-line);background:#FFFFFF;width:1.7rem;height:1.7rem;cursor:pointer;padding:0;line-height:1}
+.mv:hover{background:var(--brand-3)}
+.mv:disabled{opacity:.35;cursor:default}
+
+/* Sheet tabs + status bar */
+.foot{position:sticky;bottom:0;z-index:5}
+.tabs{display:flex;background:#E6E6E6;border-top:1px solid var(--btn-line);overflow-x:auto}
+.stab{appearance:none;flex:none;border:0;border-right:1px solid #CFCFCF;background:transparent;padding:.42rem .95rem;font-size:.9rem;white-space:nowrap;cursor:pointer;max-width:14rem;overflow:hidden;text-overflow:ellipsis}
+.stab:hover{background:#F3F3F3}
+.stab[aria-selected="true"]{background:#FFFFFF;color:var(--brand-2);font-weight:700;box-shadow:inset 0 -3px 0 var(--brand-2)}
+.status{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.2rem 1rem;background:var(--brand);color:#FFFFFF;font-size:.8rem;padding-top:.22rem;padding-bottom:calc(.22rem + env(safe-area-inset-bottom,0px))}
+.status button{appearance:none;border:0;background:transparent;color:inherit;padding:0;font-size:inherit;cursor:default}
+.status button[data-s="err"]{cursor:pointer;text-decoration:underline}
+.status .stats{font-variant-numeric:tabular-nums}
+
+/* Dialogs */
+dialog{border:1px solid var(--btn-line);border-radius:4px;background:#FFFFFF;color:var(--ink);padding:0;width:min(30rem,calc(100vw - 2rem));max-height:calc(100dvh - 2rem)}
+dialog::backdrop{background:rgb(0 0 0 / .4)}
+.dtitle{background:var(--navy);color:#FFFFFF;font:800 .95rem var(--f-lab);padding:.6rem .9rem;text-transform:uppercase}
+dialog form{display:flex;flex-direction:column;gap:.85rem;padding:1rem .9rem}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:.7rem}
+.seg{display:flex;flex-wrap:wrap;gap:.3rem}
+.seg label{position:relative}
+.seg input{position:absolute;opacity:0;width:1px;height:1px}
+.seg span{display:inline-flex;align-items:center;gap:.35rem;border:1px solid var(--btn-line);padding:.38rem .7rem;cursor:pointer;font-size:.9rem;background:#FFFFFF}
+.seg label:has(input:checked) span{background:var(--pressed);border-color:var(--sel);font-weight:700}
+.seg label:has(input:focus-visible) span{outline:2px solid var(--sel)}
+.seg .ok{color:var(--ok);font-weight:700} .seg .no{color:var(--no);font-weight:700}
+.daypick{display:flex;flex-wrap:wrap;gap:.25rem}
+.daypick label{display:inline-flex;align-items:center;gap:.25rem;border:1px solid var(--btn-line);padding:.2rem .45rem;font-size:.82rem;cursor:pointer}
+.daypick label:has(input:checked){background:var(--pressed);border-color:var(--sel)}
+.daypick input{margin:0}
+.ro{display:grid;grid-template-columns:auto 1fr;gap:.25rem .8rem;font-size:.92rem}
+.ro dt{color:var(--muted)}
+.ro dd{margin:0;font-weight:700;text-transform:uppercase}
+.drow{display:flex;gap:.45rem;align-items:center;flex-wrap:wrap}
+.drow .sp{flex:1}
+@media (max-width:719px){
+  dialog{margin:auto auto 0;width:100%;max-width:100%;border-radius:8px 8px 0 0;padding-bottom:env(safe-area-inset-bottom,0px)}
+  .two{grid-template-columns:1fr}
+  .who b{max-width:7rem}
+  .role{display:none}
+}
+@media (max-width:719px){
+  .wk{min-width:54rem}
+  .wk col.c-subj{width:7.4rem}
+  .wk col.c-rl{width:5.6rem}
+  .wk th.subj,.wk th.owner{font-size:.72rem}
+  .wk tbody.tot th.lbl{font-size:.62rem}
+  .wk th.rl{font-size:.56rem}
+}
+.toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#1F1F1F;color:#FFFFFF;padding:.55rem .95rem;border-radius:3px;font-size:.9rem;z-index:20;max-width:calc(100vw - 32px)}
+@media (prefers-reduced-motion: reduce){ *{animation:none!important;transition:none!important} }
+</style>
+</head>
+<body>
+
+<!-- ============ login (teacher + students, one page) ============ -->
+<div class="login" id="login" hidden>
+  <header class="topbar gutter"><div class="topbar-in"><span class="logo" data-logo></span></div></header>
+  <main class="login-main gutter">
+    <div class="card">
+      <h1 id="loginT">Giriş yap</h1>
+      <p class="info" id="setupNote" hidden>İlk kurulum: Aşağıya yazdığın bilgiler <b>öğretmen (yönetici)</b> hesabın olur. Öğrencilerin kullanıcı adlarını ve şifrelerini sonra sen oluşturacaksın.</p>
+      <form id="loginForm" autocomplete="on">
+        <div class="field" id="nameField" hidden><label for="liName">Adın soyadın</label><input type="text" id="liName" autocomplete="name"></div>
+        <div class="field"><label for="liUser">Kullanıcı adı</label><input type="text" id="liUser" autocomplete="username" autocapitalize="none" spellcheck="false"></div>
+        <div class="field"><label for="liPass">Şifre</label><input type="password" id="liPass" autocomplete="current-password"></div>
+        <p class="err" id="liErr" role="alert" hidden></p>
+        <button class="btn primary wide" type="submit" id="liBtn">Giriş yap</button>
+      </form>
+      <p class="muted" id="loginHelp" style="font-size:.86rem">Kullanıcı adını ve şifreni öğretmenin verir.</p>
+    </div>
+  </main>
+</div>
+
+<div class="login" id="boot"><header class="topbar gutter"><div class="topbar-in"><span class="logo" data-logo></span></div></header><main class="login-main gutter"><p class="muted">Yükleniyor…</p></main></div>
+
+<!-- ============ app ============ -->
+<div class="app" id="app" hidden>
+  <header class="topbar gutter">
+    <div class="topbar-in">
+      <span class="logo" data-logo></span>
+      <span class="sp"></span>
+      <span class="who"><b id="whoName"></b><span class="role" id="whoRole"></span></span>
+      <button type="button" class="tbtn" id="pwBtn">Şifre</button>
+      <button type="button" class="tbtn" id="outBtn">Çıkış</button>
+    </div>
+  </header>
+
+  <div class="ribbon gutter">
+    <div class="ribbon-in">
+      <div class="grp" data-rb="list">
+        <div class="grp-c"><button type="button" class="btn primary" id="newStuBtn">+ Yeni öğrenci</button></div>
+        <div class="cap">Öğrenciler</div>
+      </div>
+      <div class="grp" data-rb="list">
+        <div class="grp-c"><input type="text" id="siteUrl" readonly style="width:min(22rem,60vw)" aria-label="Öğrencilerin giriş adresi"><button type="button" class="btn" id="copyUrl">Kopyala</button></div>
+        <div class="cap">Öğrencilerin giriş adresi</div>
+      </div>
+      <div class="grp" data-rb="list">
+        <div class="grp-c"><a class="btn" id="sheetLink" href="#" target="_blank" rel="noopener">Verileri E-Tablolar'da aç</a></div>
+        <div class="cap">Veriler</div>
+      </div>
+      <div class="grp" data-rb="stu-admin">
+        <div class="grp-c"><button type="button" class="btn" id="resetPw">Şifre sıfırla</button><span id="delBox"></span></div>
+        <div class="cap">Öğrenci</div>
+      </div>
+      <div class="grp" data-rb="stu-admin">
+        <div class="grp-c"><p class="hint">Hücreye tıkla: kaynak, konu ve hedef soru sayısını yaz. Aynı bilgiyi birden çok güne tek seferde yazabilirsin.</p></div>
+        <div class="cap">Nasıl kullanılır</div>
+      </div>
+      <div class="grp" data-rb="stu-student">
+        <div class="grp-c"><p class="hint">Hücreye tıkla: yaptıysan ✓, yapamadıysan ✗ seç ve çözdüğün soru sayısını yaz. Konu takibinde bitirdiğin konuları işaretle.</p></div>
+        <div class="cap">Nasıl kullanılır</div>
+      </div>
+    </div>
+  </div>
+
+  <main class="sheet gutter">
+    <!-- teacher: students sheet -->
+    <section id="listView" hidden aria-labelledby="listT">
+      <div class="sheet-title"><h1 id="listT">Öğrenciler</h1><span class="muted" id="listSub"></span></div>
+      <div class="good notice" id="cred" hidden></div>
+      <form id="addForm" autocomplete="off"></form>
+      <div class="box scroll">
+        <table class="xt">
+          <thead><tr><th class="rn" aria-label="Sıra"></th><th>Ad Soyad</th><th>Kullanıcı adı</th><th>Şifre</th><th>Son hafta</th><th class="num">Soru</th><th style="min-width:7rem">Yapılan</th><th style="min-width:7rem">Konu</th><th>Son giriş</th><th>İşlem</th></tr></thead>
+          <tbody id="stuBody"></tbody>
+          <tfoot>
+            <tr>
+              <td class="rn">+</td>
+              <td><input type="text" id="anName" form="addForm" maxlength="40" placeholder="Ad Soyad" aria-label="Yeni öğrencinin adı soyadı"></td>
+              <td><input type="text" id="anUser" form="addForm" maxlength="20" placeholder="Kullanıcı adı" autocapitalize="none" spellcheck="false" aria-label="Yeni öğrencinin kullanıcı adı"></td>
+              <td><input type="text" id="anPass" form="addForm" maxlength="64" placeholder="Şifre (en az 4)" autocapitalize="none" spellcheck="false" aria-label="Yeni öğrencinin şifresi"></td>
+              <td colspan="5" class="muted" style="font-size:.84rem">Kullanıcı adı: harf, rakam, nokta ya da tire</td>
+              <td><button type="submit" form="addForm" class="btn primary" id="anBtn">Ekle</button></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <p class="err" id="anErr" role="alert" hidden style="margin-top:.5rem"></p>
+    </section>
+
+    <!-- one student -->
+    <section id="stuView" hidden aria-labelledby="sName">
+      <div class="sheet-title"><h1 id="sName"></h1><span class="muted" id="sSub"></span></div>
+      <nav class="subtabs" role="tablist" aria-label="Bölüm">
+        <button type="button" class="subtab" role="tab" data-sub="hafta">Haftalık program</button>
+        <button type="button" class="subtab" role="tab" data-sub="konu">Konu takibi</button>
+        <button type="button" class="subtab" role="tab" data-sub="ayar" id="ayarTab">Ayarlar</button>
+      </nav>
+
+      <!-- weekly program -->
+      <div id="haftaPane">
+        <div class="weeknav">
+          <button type="button" class="btn" id="wkPrev" aria-label="Önceki hafta">◀ Önceki</button>
+          <span class="wl" id="wkLabel"></span>
+          <button type="button" class="btn" id="wkNext" aria-label="Sonraki hafta">Sonraki ▶</button>
+          <span class="tag" id="wkTag"></span>
+          <button type="button" class="btn link" id="wkNow">Bu haftaya dön</button>
+          <span class="sp"></span>
+          <label class="muted" for="wkSel" style="font-size:.86rem">Kayıtlı haftalar</label>
+          <select id="wkSel" class="sm"></select>
+          <span id="wkCopyBox"><button type="button" class="btn" id="wkCopy">Geçen haftadan kopyala</button></span>
+          <span id="wkDelBox"><button type="button" class="btn danger" id="wkDel">Haftayı sil</button></span>
+        </div>
+        <p class="info" id="wkEmpty" hidden style="margin-bottom:.7rem"></p>
+        <div class="box scroll"><table class="wk" id="wk"></table></div>
+        <div class="legend"><span><i class="lg ok"></i>✓ Yaptı</span><span><i class="lg no"></i>✗ Yapmadı</span><span>Soru satırında hedef "20 SORU", çözülen sayı ise yalnızca rakam olarak görünür.</span></div>
+      </div>
+
+      <!-- topic tracker -->
+      <div id="konuPane" hidden>
+        <div class="konu-grid">
+          <div>
+            <div class="box scroll">
+              <table class="xt">
+                <thead><tr><th>Ders</th><th class="num">Konu</th><th style="min-width:6rem">Bitti</th></tr></thead>
+                <tbody id="dersBody"></tbody>
+                <tfoot><tr><td><b>Toplam</b></td><td class="num" id="dersTop"></td><td class="databar" id="dersPct"></td></tr></tfoot>
+              </table>
+            </div>
+          </div>
+          <div>
+            <div class="konu-head"><h2 id="konuT"></h2><span class="muted" id="konuSub"></span></div>
+            <div class="kaynaklar" id="kaynakBar"></div>
+            <form id="konuForm" autocomplete="off"></form>
+            <form id="kaynakForm" autocomplete="off"></form>
+            <div class="box scroll">
+              <table class="xt" id="konuTable">
+                <thead id="konuHead"></thead>
+                <tbody id="konuBody"></tbody>
+                <tfoot id="konuFoot"></tfoot>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- settings (teacher) -->
+      <div id="ayarPane" hidden>
+        <div class="ayar">
+          <div class="set-row">
+            <div class="field"><label for="aAlan">Alan</label><select id="aAlan"></select></div>
+            <div class="field"><label for="aBas">Haftanın ilk günü</label><select id="aBas"></select></div>
+          </div>
+          <section aria-labelledby="rowsT">
+            <p class="flabel" id="rowsT" style="margin-bottom:.35rem">Haftalık programdaki satırlar</p>
+            <form id="rowForm" autocomplete="off"></form>
+            <div class="box scroll">
+              <table class="xt">
+                <thead><tr><th class="rn" aria-label="Sıra"></th><th>Satır adı</th><th>Ders</th><th class="ctr">Konu satırı</th><th>Sıra / sil</th></tr></thead>
+                <tbody id="rowBody"></tbody>
+                <tfoot><tr>
+                  <td class="rn">+</td>
+                  <td><input type="text" id="nrName" form="rowForm" maxlength="40" placeholder="Örn. AYT FİZİK" aria-label="Yeni satır adı"></td>
+                  <td><select id="nrDers" form="rowForm" aria-label="Yeni satırın dersi"></select></td>
+                  <td class="ctr"><input type="checkbox" id="nrKonu" form="rowForm" checked aria-label="Konu satırı olsun"></td>
+                  <td><button type="submit" form="rowForm" class="btn primary">Ekle</button></td>
+                </tr></tfoot>
+              </table>
+            </div>
+          </section>
+          <section aria-labelledby="cpT">
+            <p class="flabel" id="cpT" style="margin-bottom:.35rem">Başka öğrencinin ayarlarını kopyala</p>
+            <div class="row"><select id="cpFrom" class="sm" aria-label="Ayarları kopyalanacak öğrenci"></select><span id="cpAsk"><button type="button" class="btn" id="cpBtn">Satırları ve kaynakları kopyala</button></span></div>
+            <p class="muted" style="font-size:.84rem;margin-top:.35rem">Satırlar, alan, haftanın ilk günü, kaynaklar ve eklenen konular kopyalanır. Konu işaretleri kopyalanmaz.</p>
+          </section>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <nav class="tabs gutter" id="tabs" role="tablist" aria-label="Sayfalar"></nav>
+    <div class="status gutter">
+      <button type="button" id="sync" data-s="ok">Hazır</button>
+      <span class="stats" id="stats"></span>
+    </div>
+  </footer>
+</div>
+
+<!-- cell dialog -->
+<dialog id="ced" aria-labelledby="cT">
+  <div class="dtitle" id="cT">Hücre</div>
+  <form id="cForm" autocomplete="off">
+    <div id="cEdit">
+      <div class="field" style="margin-bottom:.7rem"><label for="cK">Kaynak adı</label><input type="text" id="cK" list="dlK" maxlength="40"><datalist id="dlK"></datalist></div>
+      <div class="field" id="cTF" style="margin-bottom:.7rem"><label for="cTo">Konu</label><input type="text" id="cTo" list="dlT" maxlength="60"><datalist id="dlT"></datalist></div>
+      <div class="field"><label for="cS">Hedef soru sayısı</label><input type="number" id="cS" min="0" max="9999" inputmode="numeric"></div>
+    </div>
+    <dl class="ro" id="cRo" hidden></dl>
+    <fieldset style="border:0;margin:0;padding:0">
+      <legend class="flabel" style="margin-bottom:.35rem;padding:0">Durum</legend>
+      <div class="seg">
+        <label><input type="radio" name="cD" value="1"><span class="ok">✓ Yaptı</span></label>
+        <label><input type="radio" name="cD" value="-1"><span class="no">✗ Yapmadı</span></label>
+        <label><input type="radio" name="cD" value="0"><span>İşaretsiz</span></label>
+      </div>
+    </fieldset>
+    <div class="field"><label for="cC" id="cCL">Çözülen soru sayısı</label><input type="number" id="cC" min="0" max="9999" inputmode="numeric"></div>
+    <div class="field" id="cDaysF"><span class="flabel">Kaynak, konu ve hedefi şu günlere de yaz</span><div class="daypick" id="cDays"></div></div>
+    <div class="drow">
+      <button type="button" class="btn danger" id="cClr">Hücreyi temizle</button>
+      <span class="sp"></span>
+      <button type="button" class="btn" id="cCancel">Vazgeç</button>
+      <button type="submit" class="btn primary">Kaydet</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- time dialog -->
+<dialog id="sed" aria-labelledby="sT">
+  <div class="dtitle" id="sT">Çalışma süresi</div>
+  <form id="sForm" autocomplete="off">
+    <div class="two">
+      <div class="field" id="sHF"><label for="sH">Hedef (saat)</label><input type="number" id="sH" min="0" max="24" step="0.5" inputmode="decimal"></div>
+      <div class="field"><label for="sG" id="sGL">Çalışılan (saat)</label><input type="number" id="sG" min="0" max="24" step="0.5" inputmode="decimal"></div>
+    </div>
+    <div class="drow"><span class="sp"></span><button type="button" class="btn" id="sCancel">Vazgeç</button><button type="submit" class="btn primary">Kaydet</button></div>
+  </form>
+</dialog>
+
+<!-- password dialog -->
+<dialog id="pw" aria-labelledby="pwT">
+  <div class="dtitle" id="pwT">Şifre</div>
+  <form id="pwForm">
+    <div class="field" id="pwOldF"><label for="pwOld">Mevcut şifren</label><input type="password" id="pwOld" autocomplete="current-password"></div>
+    <div class="field"><label for="pwNew" id="pwNewL">Yeni şifre</label><input type="text" id="pwNew" autocomplete="new-password" autocapitalize="none" spellcheck="false"></div>
+    <p class="err" id="pwErr" role="alert" hidden></p>
+    <p class="good" id="pwRes" hidden></p>
+    <div class="drow"><span class="sp"></span><button type="button" class="btn" id="pwCancel">Vazgeç</button><button type="submit" class="btn primary" id="pwSave">Kaydet</button></div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+(() => {
+  'use strict';
+  // ---------------------------------------------------------------- curriculum
+  const M = {
+    'tyt-tur': ['TYT Türkçe', ['Sözcükte Anlam','Söz Yorumu','Deyim ve Atasözü','Cümlede Anlam','Paragrafta Anlatım Biçimleri','Paragrafta Konu – Ana Düşünce','Paragrafta Yapı','Ses Bilgisi','Yazım Kuralları','Noktalama İşaretleri','Sözcükte Yapı – Ekler','İsimler','Sıfatlar','Zamirler','Zarflar','Edat – Bağlaç – Ünlem','Fiiller (Kip – Kişi – Zaman)','Ek Fiil','Fiilimsiler','Fiilde Çatı','Sözcük Grupları','Cümlenin Ögeleri','Cümle Türleri','Anlatım Bozukluğu']],
+    'tyt-mat': ['TYT Matematik', ['Temel Kavramlar','Sayı Basamakları','Bölme ve Bölünebilme','EBOB – EKOK','Rasyonel Sayılar','Basit Eşitsizlikler','Mutlak Değer','Üslü Sayılar','Köklü Sayılar','Çarpanlara Ayırma','Oran – Orantı','Denklem Çözme','Sayı Problemleri','Kesir Problemleri','Yaş Problemleri','Hareket Problemleri','İşçi Problemleri','Yüzde – Kâr – Zarar Problemleri','Karışım Problemleri','Grafik Problemleri','Rutin Olmayan Problemler','Kümeler','Kartezyen Çarpım','Mantık','Fonksiyonlar','Polinomlar','İkinci Dereceden Denklemler','Permütasyon','Kombinasyon','Binom','Olasılık','Veri – İstatistik']],
+    'tyt-geo': ['TYT Geometri', ['Doğruda ve Üçgende Açılar','Dik Üçgen ve Pisagor','Özel Üçgenler','İkizkenar ve Eşkenar Üçgen','Açıortay – Kenarortay','Üçgende Eşlik ve Benzerlik','Üçgende Alan','Açı – Kenar Bağıntıları','Çokgenler','Dörtgenler','Yamuk','Paralelkenar','Eşkenar Dörtgen – Deltoid','Dikdörtgen – Kare','Çemberde Açı','Çemberde Uzunluk','Dairede Çevre ve Alan','Noktanın Analitiği','Doğrunun Analitiği','Prizmalar','Piramitler','Küre – Silindir – Koni']],
+    'tyt-fiz': ['TYT Fizik', ['Fizik Bilimine Giriş','Madde ve Özellikleri','Sıvıların Kaldırma Kuvveti','Basınç','Isı, Sıcaklık ve Genleşme','Hareket','Newton\'un Hareket Yasaları','İş, Güç ve Enerji','Elektrostatik','Elektrik Akımı ve Devreler','Manyetizma','Dalgalar','Aydınlanma ve Gölge','Düzlem Ayna','Küresel Aynalar','Kırılma','Mercekler','Renkler']],
+    'tyt-kim': ['TYT Kimya', ['Kimya Bilimi','Atom ve Yapısı','Periyodik Sistem','Kimyasal Türler Arası Etkileşimler','Maddenin Halleri','Doğa ve Kimya','Kimyanın Temel Kanunları','Kimyasal Hesaplamalar (Mol)','Kimyasal Tepkimeler','Karışımlar','Asitler, Bazlar ve Tuzlar','Kimya Her Yerde']],
+    'tyt-biy': ['TYT Biyoloji', ['Canlıların Ortak Özellikleri','Canlıların Temel Bileşenleri','Hücre ve Organelleri','Hücre Zarından Madde Geçişi','Canlıların Sınıflandırılması','Hücre Bölünmeleri (Mitoz – Mayoz)','Eşeysiz ve Eşeyli Üreme','Kalıtım','Ekosistem Ekolojisi','Güncel Çevre Sorunları']],
+    'tyt-tar': ['TYT Tarih', ['Tarih ve Zaman','İnsanlığın İlk Dönemleri','Orta Çağ\'da Dünya','İlk ve Orta Çağlarda Türk Dünyası','İslam Medeniyetinin Doğuşu','İlk Türk İslam Devletleri','Selçuklu Türkiyesi','Beylikten Devlete Osmanlı','Dünya Gücü Osmanlı','Değişim Çağında Avrupa ve Osmanlı','Uluslararası İlişkilerde Denge Stratejisi','Devrimler Çağında Devlet – Toplum İlişkileri','Sermaye ve Emek','XIX. ve XX. Yüzyılda Gündelik Hayat','XX. Yüzyıl Başlarında Osmanlı ve Dünya','Milli Mücadele','Atatürkçülük ve Türk İnkılabı']],
+    'tyt-cog': ['TYT Coğrafya', ['Doğa ve İnsan','Dünya\'nın Şekli ve Hareketleri','Coğrafi Konum','Harita Bilgisi','Atmosfer ve Sıcaklık','Basınç ve Rüzgârlar','Nem, Yağış ve Buharlaşma','İklim Tipleri','İç ve Dış Kuvvetler','Türkiye\'nin Yer Şekilleri','Su, Toprak ve Bitki','Nüfus','Göç','Yerleşme','Ekonomik Faaliyetler','Bölgeler','Ulaşım Yolları','Doğal Afetler']],
+    'tyt-fel': ['TYT Felsefe', ['Felsefenin Konusu','Bilgi Felsefesi','Varlık Felsefesi','Ahlak Felsefesi','Sanat Felsefesi','Din Felsefesi','Siyaset Felsefesi','Bilim Felsefesi','MÖ 6. yy – MS 2. yy Felsefesi','MS 2. – 15. yy Felsefesi','15. – 17. yy Felsefesi','18. – 19. yy Felsefesi','20. yy Felsefesi']],
+    'tyt-din': ['TYT Din Kültürü', ['Bilgi ve İnanç','Din ve İslam','İslam ve İbadet','Gençlik ve Değerler','Allah – İnsan İlişkisi','Hz. Muhammed','Vahiy ve Akıl','İslam Düşüncesinde Yorumlar','Din, Kültür ve Medeniyet','Ahlaki Tutum ve Davranışlar','Yaşayan Dinler']],
+    'ayt-mat': ['AYT Matematik', ['Fonksiyonlar','Polinomlar','İkinci Dereceden Denklemler','Karmaşık Sayılar','Parabol','Eşitsizlikler','Trigonometri','Logaritma','Diziler','Limit ve Süreklilik','Türev','İntegral','Permütasyon – Kombinasyon – Olasılık']],
+    'ayt-geo': ['AYT Geometri', ['Üçgenler (Tekrar)','Çokgenler ve Dörtgenler','Çember ve Daire','Noktanın Analitiği','Doğrunun Analitiği','Dönüşüm Geometrisi','Çemberin Analitiği','Katı Cisimler']],
+    'ayt-fiz': ['AYT Fizik', ['Vektörler','Bağıl Hareket','Newton\'un Hareket Yasaları','Bir Boyutta Sabit İvmeli Hareket','Atışlar','İş, Güç ve Enerji','İtme ve Momentum','Tork ve Denge','Kütle Merkezi','Basit Makineler','Elektriksel Kuvvet ve Alan','Elektriksel Potansiyel','Düzgün Elektrik Alan ve Sığa','Manyetizma ve Elektromanyetik İndüksiyon','Alternatif Akım ve Transformatörler','Çembersel Hareket','Basit Harmonik Hareket','Dalga Mekaniği','Atom Fiziği ve Radyoaktivite','Modern Fizik','Modern Fiziğin Teknolojideki Uygulamaları']],
+    'ayt-kim': ['AYT Kimya', ['Modern Atom Teorisi','Gazlar','Sıvı Çözeltiler ve Çözünürlük','Kimyasal Tepkimelerde Enerji','Kimyasal Tepkimelerde Hız','Kimyasal Tepkimelerde Denge','Asit – Baz Dengesi','Çözünürlük Dengesi','Kimya ve Elektrik','Karbon Kimyasına Giriş','Organik Bileşikler','Enerji Kaynakları ve Bilimsel Gelişmeler']],
+    'ayt-biy': ['AYT Biyoloji', ['Sinir Sistemi','Endokrin Sistem','Duyu Organları','Destek ve Hareket Sistemi','Sindirim Sistemi','Dolaşım ve Bağışıklık Sistemi','Solunum Sistemi','Boşaltım Sistemi','Üreme Sistemi ve Embriyonik Gelişim','Komünite ve Popülasyon Ekolojisi','Nükleik Asitler ve Genetik Şifre','Protein Sentezi','Canlılık ve Enerji','Fotosentez ve Kemosentez','Hücresel Solunum','Bitki Biyolojisi','Canlılar ve Çevre']],
+    'ayt-edb': ['AYT Edebiyat', ['Güzel Sanatlar ve Edebiyat','Şiir Bilgisi','Söz Sanatları','Nazım Biçimleri ve Türleri','Olay Çevresinde Oluşan Metinler','Öğretici Metinler','İslamiyet Öncesi Türk Edebiyatı','Geçiş Dönemi Türk Edebiyatı','Halk Edebiyatı','Divan Edebiyatı','Tanzimat Edebiyatı','Servet-i Fünun ve Fecr-i Ati','Milli Edebiyat','Cumhuriyet Dönemi Türk Edebiyatı','Edebi Akımlar','Dünya Edebiyatı']],
+    'ayt-tar': ['AYT Tarih', ['Tarih Bilimi','Uygarlığın Doğuşu ve İlk Uygarlıklar','İlk Türk Devletleri','İslam Tarihi ve Uygarlığı','Türk – İslam Devletleri','Türkiye Tarihi (Selçuklu)','Beylikten Devlete (1300–1453)','Dünya Gücü Osmanlı (1453–1600)','Arayış Yılları (17. yy)','Avrupa ve Osmanlı (18. yy)','En Uzun Yüzyıl (1800–1922)','1881\'den 1919\'a Mustafa Kemal','Milli Mücadele','Atatürk İlke ve İnkılapları','Atatürk Dönemi Dış Politika','II. Dünya Savaşı','Soğuk Savaş Dönemi','Yumuşama Dönemi ve Sonrası','Küreselleşen Dünya']],
+    'ayt-cog': ['AYT Coğrafya', ['Ekosistem','Nüfus Politikaları','Türkiye\'de Nüfus ve Yerleşme','Ekonomik Faaliyetler ve Doğal Kaynaklar','Türkiye Ekonomisi','Türkiye\'nin İşlevsel Bölgeleri','Uluslararası Ulaşım Hatları','Kültür Bölgeleri','Küresel ve Bölgesel Örgütler','Çevre ve Toplum','Doğal Afetler']]
+  };
+  const TYT = ['tyt-tur','tyt-mat','tyt-geo','tyt-fiz','tyt-kim','tyt-biy','tyt-tar','tyt-cog','tyt-fel','tyt-din'];
+  const AYT = { say: ['ayt-mat','ayt-geo','ayt-fiz','ayt-kim','ayt-biy'], ea: ['ayt-mat','ayt-geo','ayt-edb','ayt-tar','ayt-cog'], soz: ['ayt-edb','ayt-tar','ayt-cog'], hepsi: ['ayt-mat','ayt-geo','ayt-fiz','ayt-kim','ayt-biy','ayt-edb','ayt-tar','ayt-cog'] };
+  const ALANLAR = [['say','Sayısal'],['ea','Eşit Ağırlık'],['soz','Sözel'],['hepsi','Tümü']];
+  const DAYS = ['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'];
+  const DAYS_S = ['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
+  const MONTHS = ['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+  const MONTHS_S = ['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'];
+  const TOKEN_KEY = 'cp-oturum', LAST_KEY = 'cp-son';
+  const LOGO = '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="1" y="2" width="18" height="16" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M1 7h18M1 12h18M7 2v16M13 2v16" stroke="currentColor" stroke-width="1.3"/></svg><span>Çalışma Programı</span>';
+  const CAL = '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="3" width="13" height="11.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M1.5 6.5h13M5 1.5v3M11 1.5v3" stroke="currentColor" stroke-width="1.5"/></svg>';
+  const CHECK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+  const $ = s => document.querySelector(s);
+  const $$ = s => [...document.querySelectorAll(s)];
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const pad = n => String(n).padStart(2, '0');
+  const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+  const lsDel = k => { try { localStorage.removeItem(k); } catch (e) {} };
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
+  const up = s => String(s || '').toLocaleUpperCase('tr');
+  $$('[data-logo]').forEach(n => { n.innerHTML = LOGO; });
+
+  // ---------------------------------------------------------------- dates (ISO yyyy-mm-dd, calculated in UTC)
+  const toUTC = s => { const [y, m, d] = s.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)); };
+  const toIso = d => d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate());
+  const addDays = (s, n) => { const d = toUTC(s); d.setUTCDate(d.getUTCDate() + n); return toIso(d); };
+  const dowOf = s => (toUTC(s).getUTCDay() + 6) % 7;
+  const dotDate = s => { const [y, m, d] = s.split('-'); return d + '.' + m + '.' + y; };
+  const TODAY = (() => { const n = new Date(); return n.getFullYear() + '-' + pad(n.getMonth() + 1) + '-' + pad(n.getDate()); })();
+  function weekLabel(s, short){
+    const a = toUTC(s), b = toUTC(addDays(s, 6)); const Mo = short ? MONTHS_S : MONTHS;
+    if (a.getUTCMonth() === b.getUTCMonth()) return a.getUTCDate() + '–' + b.getUTCDate() + ' ' + Mo[a.getUTCMonth()] + (short ? '' : ' ' + b.getUTCFullYear());
+    return a.getUTCDate() + ' ' + Mo[a.getUTCMonth()] + ' – ' + b.getUTCDate() + ' ' + Mo[b.getUTCMonth()] + (short ? '' : ' ' + b.getUTCFullYear());
+  }
+  function ago(ts){
+    if (!ts) return 'Henüz girmedi';
+    const m = Math.round((Date.now() - ts) / 60000);
+    if (m < 2) return 'Şimdi'; if (m < 60) return m + ' dk önce';
+    const h = Math.round(m / 60); if (h < 24) return h + ' saat önce';
+    return Math.round(h / 24) + ' gün önce';
+  }
+
+  // ---------------------------------------------------------------- server
+  const HAS_GAS = typeof google !== 'undefined' && !!(google.script && google.script.run);
+  function gas(fn, ...args){
+    return new Promise((resolve, reject) => {
+      if (!HAS_GAS) { reject(new Error('Bu sayfa Google Apps Script üzerinde çalışır.')); return; }
+      google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[fn](...args);
+    });
+  }
+  const errMsg = e => String((e && e.message) || e || 'Bilinmeyen hata').replace(/^(Exception|Error|ScriptError|Hata):\s*/i, '');
+
+  // ---------------------------------------------------------------- data cleaning
+  const strArr = (a, max) => Array.isArray(a) ? a.filter(x => typeof x === 'string' && x.trim()).map(x => x.trim().slice(0, max)) : [];
+  function cleanTakip(o){
+    o = o && typeof o === 'object' ? o : {};
+    const t = {
+      v: 2,
+      alan: ALANLAR.some(a => a[0] === o.alan) ? o.alan : 'say',
+      basGun: Number.isInteger(o.basGun) && o.basGun >= 0 && o.basGun < 7 ? o.basGun : 0,
+      satirlar: (Array.isArray(o.satirlar) ? o.satirlar : []).filter(r => r && typeof r.id === 'string' && typeof r.ad === 'string')
+        .map(r => ({ id: r.id, ad: r.ad.slice(0, 40), ders: M[r.ders] ? r.ders : 'tyt-mat', konu: r.konu !== false })),
+      kaynaklar: {}, ekKonular: {}, konular: {}
+    };
+    for (const d of Object.keys(M)) {
+      const k = strArr(o.kaynaklar && o.kaynaklar[d], 40); if (k.length) t.kaynaklar[d] = k;
+      const e = strArr(o.ekKonular && o.ekKonular[d], 60); if (e.length) t.ekKonular[d] = e;
+      const kd = o.konular && o.konular[d];
+      if (kd && typeof kd === 'object') {
+        const out = {};
+        for (const [name, v] of Object.entries(kd)) {
+          if (!v || typeof v !== 'object') continue;
+          const x = {}; if (v.k) x.k = 1;
+          if (v.r && typeof v.r === 'object') { const r = {}; for (const [rn, rv] of Object.entries(v.r)) if (rv) r[rn] = 1; if (Object.keys(r).length) x.r = r; }
+          if (Object.keys(x).length) out[name] = x;
+        }
+        if (Object.keys(out).length) t.konular[d] = out;
+      }
+    }
+    return t;
+  }
+  function cleanHafta(o){
+    o = o && typeof o === 'object' ? o : {};
+    const h = {}, sure = {};
+    for (const [key, c] of Object.entries(o.h || {})) {
+      if (!/^[\w-]+:[0-6]$/.test(key) || !c || typeof c !== 'object') continue;
+      const x = {};
+      if (typeof c.k === 'string' && c.k.trim()) x.k = c.k.trim().slice(0, 40);
+      if (typeof c.t === 'string' && c.t.trim()) x.t = c.t.trim().slice(0, 60);
+      if (Number.isFinite(c.s)) x.s = c.s;
+      if (c.d === 1 || c.d === -1) x.d = c.d;
+      if (Number.isFinite(c.c)) x.c = c.c;
+      if (Object.keys(x).length) h[key] = x;
+    }
+    for (let i = 0; i < 7; i++) {
+      const s = o.sure && (o.sure[i] || o.sure[String(i)]); if (!s) continue;
+      const x = {}; if (Number.isFinite(s.h)) x.h = s.h; if (Number.isFinite(s.g)) x.g = s.g;
+      if (Object.keys(x).length) sure[i] = x;
+    }
+    return { v: 2, h, sure, not: typeof o.not === 'string' ? o.not.slice(0, 2000) : '' };
+  }
+  const numOrNull = v => { if (v === '' || v == null) return null; const n = Number(v); return Number.isFinite(n) && n >= 0 ? Math.round(n * 10) / 10 : null; };
+
+  // ---------------------------------------------------------------- state
+  const S = {
+    token: null, me: null, admin: false, students: [], adres: '', tabloUrl: '', newPw: {}, confirmStu: null,
+    view: 'list', sub: 'hafta', cur: null,
+    takip: null, takipRev: 0, takipSaved: '',
+    hafta: '', haftaCur: '', haftaDoc: null, haftaRev: 0, haftaSaved: '', haftalar: [],
+    ders: 'tyt-mat'
+  };
+  let kurulu = true;
+  const alanDersleri = (t = S.takip) => TYT.concat(AYT[t ? t.alan : 'say'] || AYT.say);
+  const konuListesi = (d, t = S.takip) => M[d][1].concat((t && t.ekKonular[d]) || []);
+  const kaynakList = d => (S.takip && S.takip.kaynaklar[d]) || [];
+  function konuOzet(t = S.takip){
+    let bitti = 0, toplam = 0; const per = {};
+    if (!t) return { bitti, toplam, per };
+    for (const d of alanDersleri(t)) {
+      const ks = konuListesi(d, t), kd = t.konular[d] || {};
+      const b = ks.filter(k => kd[k] && kd[k].k).length;
+      per[d] = { b, n: ks.length }; bitti += b; toplam += ks.length;
+    }
+    return { bitti, toplam, per };
+  }
+  function haftaOzet(doc){
+    let soru = 0, yapildi = 0, planli = 0; const gun = [0,0,0,0,0,0,0];
+    if (doc) for (const [key, c] of Object.entries(doc.h)) {
+      if (c.k || c.t || c.s) planli++;
+      if (c.d === 1) yapildi++;
+      if (Number.isFinite(c.c)) { soru += c.c; gun[+key.split(':')[1]] += c.c; }
+    }
+    return { soru, yapildi, planli, gun };
+  }
+
+  // ---------------------------------------------------------------- feedback
+  let toastT;
+  function toast(msg){ const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 3400); }
+  function showErr(sel, msg){ const e = $(sel); e.textContent = msg || ''; e.hidden = !msg; }
+  function fail(e, prefix){
+    const m = errMsg(e);
+    if (m.indexOf('OTURUM') >= 0) { logout('Oturumun sona erdi. Tekrar giriş yap.', true); return; }
+    toast((prefix || '') + m);
+  }
+  async function copyText(text, input){
+    try { await navigator.clipboard.writeText(text); toast('Kopyalandı.'); }
+    catch (e) { if (input) { input.focus(); input.select(); } toast('Seçildi. Ctrl+C ile kopyala.'); }
+  }
+  function askInline(box, question, yesText, onYes){
+    const orig = [...box.childNodes];
+    const a = el('span', 'ask'); a.append(el('span', '', question));
+    const y = el('button', 'btn kill', yesText); y.type = 'button';
+    const n = el('button', 'btn', 'Vazgeç'); n.type = 'button';
+    const restore = () => { box.replaceChildren(...orig); };
+    y.addEventListener('click', () => { restore(); onYes(); });
+    n.addEventListener('click', () => { restore(); if (orig[0] && orig[0].focus) orig[0].focus(); });
+    a.append(y, n); box.replaceChildren(a); n.focus();
+  }
+
+  // ---------------------------------------------------------------- saving
+  const SYNC = { ok: 'Hazır', dirty: 'Değişiklik var…', saving: 'Kaydediliyor…', saved: 'Kaydedildi', loading: 'Yükleniyor…', err: 'Kaydedilemedi · tekrar denemek için tıkla' };
+  let syncT;
+  function setSync(s){
+    const b = $('#sync'); b.dataset.s = s; b.textContent = SYNC[s];
+    clearTimeout(syncT); if (s === 'saved') syncT = setTimeout(() => { if (b.dataset.s === 'saved') setSync('ok'); }, 2500);
+  }
+  function makeSaver(o){
+    let t = null, busy = false, again = false;
+    async function flush(){
+      clearTimeout(t); t = null;
+      const snap = o.snapshot(); if (!snap) return;
+      if (busy) { again = true; return; }
+      if (snap.str === o.saved()) { if (!busy) setSync('ok'); return; }
+      busy = true; setSync('saving');
+      let r;
+      try { r = await o.send(snap); }
+      catch (e) { busy = false; again = false; setSync('err'); fail(e, 'Kaydedilemedi: '); return; }
+      busy = false;
+      o.apply(snap, r, again);
+      if (again) { again = false; flush(); } else setSync('saved');
+    }
+    return {
+      queue(){ clearTimeout(t); setSync('dirty'); t = setTimeout(flush, 700); },
+      flush,
+      async now(){ if (t) await flush(); while (busy) await sleep(100); if (again) { again = false; await flush(); while (busy) await sleep(100); } },
+      cancel(){ clearTimeout(t); t = null; again = false; }
+    };
+  }
+  const weekSaver = makeSaver({
+    snapshot: () => (S.cur && S.haftaDoc && S.token) ? { u: S.cur.u, hafta: S.hafta, str: JSON.stringify(S.haftaDoc) } : null,
+    saved: () => S.haftaSaved,
+    send: snap => gas('haftaKaydet', S.token, snap.u, snap.hafta, snap.str, S.haftaRev),
+    apply: (snap, r, again) => {
+      if (!S.cur || S.cur.u !== snap.u || S.hafta !== snap.hafta) return;
+      S.haftaRev = r.rev; S.haftaSaved = r.json;
+      if (!S.haftalar.includes(snap.hafta)) { S.haftalar.push(snap.hafta); S.haftalar.sort(); }
+      if (r.json !== snap.str && !again && JSON.stringify(S.haftaDoc) === snap.str) { S.haftaDoc = cleanHafta(JSON.parse(r.json)); S.haftaSaved = JSON.stringify(S.haftaDoc) === r.json ? r.json : S.haftaSaved; renderWeek(); }
+      if (S.sub === 'hafta') renderWeekNav();
+    }
+  });
+  const takipSaver = makeSaver({
+    snapshot: () => (S.cur && S.takip && S.token) ? { u: S.cur.u, str: JSON.stringify(S.takip), oz: konuOzet() } : null,
+    saved: () => S.takipSaved,
+    send: snap => gas('takipKaydet', S.token, snap.u, snap.str, S.takipRev, { bitti: snap.oz.bitti, toplam: snap.oz.toplam }),
+    apply: (snap, r, again) => {
+      if (!S.cur || S.cur.u !== snap.u) return;
+      S.takipRev = r.rev; S.takipSaved = r.json;
+      if (r.json !== snap.str && !again && JSON.stringify(S.takip) === snap.str) { S.takip = cleanTakip(JSON.parse(r.json)); renderSub(); }
+    }
+  });
+  async function saveAll(){ await weekSaver.now(); await takipSaver.now(); }
+  window.addEventListener('pagehide', () => { weekSaver.flush(); takipSaver.flush(); });
+
+  // ---------------------------------------------------------------- screens
+  function show(id){ ['boot', 'login', 'app'].forEach(x => { $('#' + x).hidden = x !== id; }); }
+  function showLogin(msg){
+    show('login');
+    $('#loginT').textContent = kurulu ? 'Giriş yap' : 'Öğretmen hesabını oluştur';
+    $('#setupNote').hidden = kurulu; $('#nameField').hidden = kurulu; $('#loginHelp').hidden = !kurulu;
+    $('#liBtn').textContent = kurulu ? 'Giriş yap' : 'Hesabı oluştur ve gir';
+    $('#liPass').autocomplete = kurulu ? 'current-password' : 'new-password';
+    $('#liPass').value = '';
+    showErr('#liErr', msg || '');
+    (kurulu ? $('#liUser') : $('#liName')).focus();
+  }
+  function enter(r){
+    kurulu = true;
+    S.token = r.jeton; lsSet(TOKEN_KEY, r.jeton);
+    S.me = r.kisi; S.admin = r.kisi.r === 'a';
+    $('#whoName').textContent = S.me.n;
+    $('#whoRole').textContent = S.admin ? 'Öğretmen' : 'Öğrenci';
+    $('#ayarTab').hidden = !S.admin;
+    show('app');
+    if (S.admin) {
+      S.students = r.ogrenciler || []; S.adres = r.adres || ''; S.tabloUrl = r.tabloUrl || '';
+      $('#siteUrl').value = S.adres; $('#sheetLink').href = S.tabloUrl || '#';
+      const last = lsGet(LAST_KEY);
+      if (last && last !== '__list' && S.students.some(s => s.u === last)) openStudent(last); else openList();
+    } else {
+      S.view = 'stu'; S.cur = { u: S.me.u, n: S.me.n }; S.sub = 'hafta';
+      setView(); loadStudent(r.ogrenci);
+    }
+  }
+  async function logout(msg, expired){
+    if (!expired) { try { await saveAll(); } catch (e) {} }
+    weekSaver.cancel(); takipSaver.cancel();
+    lsDel(TOKEN_KEY);
+    Object.assign(S, { token: null, me: null, cur: null, students: [], newPw: {}, takip: null, haftaDoc: null });
+    closeDialog($('#ced')); closeDialog($('#sed')); closeDialog($('#pw'));
+    showLogin(msg);
+  }
+  function setView(){
+    $$('[data-rb]').forEach(g => {
+      const t = g.dataset.rb;
+      g.hidden = !((t === 'list' && S.admin && S.view === 'list') || (t === 'stu-admin' && S.admin && S.view === 'stu') || (t === 'stu-student' && !S.admin));
+    });
+    $('#listView').hidden = S.view !== 'list';
+    $('#stuView').hidden = S.view !== 'stu';
+    renderTabs(); renderStatus();
+  }
+
+  // ---------------------------------------------------------------- boot / login
+  async function boot(){
+    if (!HAS_GAS) { show('login'); showErr('#liErr', 'Bu sayfa Google Apps Script üzerinde çalışır.'); return; }
+    const t = lsGet(TOKEN_KEY);
+    try {
+      const r = await gas('baslat', t || '');
+      kurulu = !!r.kurulu;
+      if (!kurulu) showLogin();
+      else if (!r.kisi) { if (t) lsDel(TOKEN_KEY); showLogin(t ? 'Oturumun sona erdi. Tekrar giriş yap.' : ''); }
+      else enter(r);
+    } catch (e) { showLogin('Sunucuya ulaşılamadı: ' + errMsg(e)); }
+  }
+  $('#loginForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const u = $('#liUser').value, p = $('#liPass').value;
+    if (!u.trim() || !p || (!kurulu && !$('#liName').value.trim())) { showErr('#liErr', kurulu ? 'Kullanıcı adını ve şifreni yaz.' : 'Adını, kullanıcı adını ve şifreni yaz.'); return; }
+    const b = $('#liBtn'); const label = b.textContent; b.disabled = true; b.textContent = 'Bekle…'; showErr('#liErr', '');
+    try { enter(kurulu ? await gas('giris', u, p) : await gas('kurulum', $('#liName').value, u, p)); }
+    catch (err) {
+      const m = errMsg(err);
+      if (!kurulu && m.indexOf('zaten var') >= 0) { kurulu = true; showLogin(m); } else { showErr('#liErr', m); $('#liPass').select(); }
+    } finally { b.disabled = false; b.textContent = kurulu ? 'Giriş yap' : label; }
+  });
+  $('#outBtn').addEventListener('click', () => logout(''));
+
+  // ---------------------------------------------------------------- sheet tabs + status bar
+  function renderTabs(){
+    const bar = $('#tabs'); bar.replaceChildren();
+    const add = (label, key, on) => { const b = el('button', 'stab', label); b.type = 'button'; b.setAttribute('role', 'tab'); b.dataset.key = key; b.setAttribute('aria-selected', String(on)); bar.append(b); };
+    if (S.admin) { add('Öğrenciler', '__list', S.view === 'list'); S.students.forEach(s => add(s.n, s.u, S.view === 'stu' && S.cur && S.cur.u === s.u)); }
+    else add('Programım', '__me', true);
+    const on = bar.querySelector('[aria-selected="true"]'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+  $('#tabs').addEventListener('click', e => {
+    const b = e.target.closest('.stab'); if (!b || !S.admin) return;
+    if (b.dataset.key === '__list') { if (S.view !== 'list') openList(); }
+    else if (!S.cur || S.cur.u !== b.dataset.key || S.view !== 'stu') openStudent(b.dataset.key);
+  });
+  function renderStatus(){
+    const st = $('#stats');
+    if (S.view === 'list') { st.textContent = 'Öğrenci: ' + S.students.length; return; }
+    if (!S.takip) { st.textContent = ''; return; }
+    if (S.sub === 'konu') { const k = konuOzet(); st.textContent = 'Konu: ' + k.bitti + ' / ' + k.toplam + ' bitti (%' + pct(k.bitti, k.toplam) + ')'; return; }
+    const h = haftaOzet(S.haftaDoc);
+    st.textContent = weekLabel(S.hafta, true) + '   ·   Toplam soru: ' + h.soru + '   ·   ✓ ' + h.yapildi + ' / ' + h.planli;
+  }
+  $('#sync').addEventListener('click', () => { if ($('#sync').dataset.s === 'err') { weekSaver.flush(); takipSaver.flush(); } });
+
+  // ---------------------------------------------------------------- students sheet (teacher)
+  async function openList(){
+    await saveAll();
+    S.view = 'list'; S.cur = null; S.takip = null; S.haftaDoc = null; lsSet(LAST_KEY, '__list');
+    setView(); renderList();
+    try {
+      const r = await gas('ogrenciler', S.token);
+      S.students = r.ogrenciler; S.tabloUrl = r.tabloUrl || S.tabloUrl; $('#sheetLink').href = S.tabloUrl || '#';
+      renderTabs(); if (S.view === 'list') renderList();
+    } catch (e) { fail(e); }
+  }
+  function renderList(){
+    $('#listSub').textContent = S.students.length + ' öğrenci';
+    const body = $('#stuBody'); body.replaceChildren();
+    if (!S.students.length) {
+      const tr = el('tr', 'emptyrow'); const td = el('td', '', 'Henüz öğrenci yok. Aşağıdaki boş satıra ad soyad, kullanıcı adı ve şifre yazıp Ekle\'ye bas.'); td.colSpan = 10; tr.append(td); body.append(tr);
+    }
+    S.students.forEach((s, i) => {
+      const tr = el('tr'); tr.dataset.u = s.u;
+      tr.append(el('td', 'rn', String(i + 1)));
+      const nm = el('td'); const open = el('button', 'btn link', s.n); open.type = 'button'; open.dataset.act = 'open'; nm.append(open);
+      const pw = el('td', 'nw');
+      if (S.newPw[s.u]) pw.append(el('b', '', S.newPw[s.u]), el('span', 'muted', ' (yeni)')); else pw.append(el('span', 'muted', '••••••'));
+      const rs = el('button', 'btn link', 'Sıfırla'); rs.type = 'button'; rs.dataset.act = 'pw'; pw.append(' ', rs);
+      const h = s.hafta;
+      const yp = h ? pct(h.yapildi, h.planli) : 0;
+      const yap = el('td', 'databar', h && h.planli ? '%' + yp + ' (' + h.yapildi + '/' + h.planli + ')' : '–'); yap.style.setProperty('--w', yp + '%');
+      const kp = s.konu ? pct(s.konu.bitti, s.konu.toplam) : 0;
+      const kon = el('td', 'databar', s.konu && s.konu.toplam ? '%' + kp : '–'); kon.style.setProperty('--w', kp + '%');
+      const act = el('td', 'nw');
+      if (S.confirmStu === s.u) {
+        const a = el('span', 'ask'); a.append(el('span', '', 'Silinsin mi?'));
+        const y = el('button', 'btn kill', 'Sil'); y.type = 'button'; y.dataset.act = 'delyes';
+        const n = el('button', 'btn', 'Vazgeç'); n.type = 'button'; n.dataset.act = 'delno';
+        a.append(y, n); act.append(a);
+      } else {
+        const o = el('button', 'btn', 'Aç'); o.type = 'button'; o.dataset.act = 'open';
+        const d = el('button', 'btn danger', 'Sil'); d.type = 'button'; d.dataset.act = 'del';
+        act.append(o, ' ', d);
+      }
+      tr.append(nm, el('td', 'nw', s.u), pw, el('td', 'nw', h ? weekLabel(h.hafta, true) : '–'), el('td', 'num', h ? String(h.soru) : '–'), yap, kon, el('td', 'nw', ago(s.son)), act);
+      body.append(tr);
+    });
+    renderStatus();
+  }
+  $('#stuBody').addEventListener('click', async e => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    const u = b.closest('tr').dataset.u; const s = S.students.find(x => x.u === u); if (!s) return;
+    const act = b.dataset.act;
+    if (act === 'open') openStudent(u);
+    else if (act === 'pw') openPw('reset', s);
+    else if (act === 'del') { S.confirmStu = u; renderList(); const y = $('#stuBody [data-act="delyes"]'); if (y) y.focus(); }
+    else if (act === 'delno') { S.confirmStu = null; renderList(); }
+    else if (act === 'delyes') {
+      b.disabled = true;
+      try { const r = await gas('ogrenciSil', S.token, u); S.students = r.ogrenciler; delete S.newPw[u]; S.confirmStu = null; renderList(); renderTabs(); toast(s.n + ' silindi.'); }
+      catch (err) { S.confirmStu = null; renderList(); fail(err); }
+    }
+  });
+  $('#newStuBtn').addEventListener('click', () => { $('#anName').focus(); $('#anName').scrollIntoView({ block: 'center' }); });
+  $('#copyUrl').addEventListener('click', () => copyText(S.adres, $('#siteUrl')));
+  $('#addForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const name = $('#anName').value.trim(), user = $('#anUser').value.trim(), pass = $('#anPass').value;
+    if (!name || !user || !pass) { showErr('#anErr', 'Ad soyad, kullanıcı adı ve şifrenin üçünü de yaz.'); return; }
+    const b = $('#anBtn'); b.disabled = true; showErr('#anErr', '');
+    try {
+      const r = await gas('ogrenciEkle', S.token, name, user, pass);
+      S.students = r.ogrenciler; S.newPw[r.yeni] = pass;
+      $('#anName').value = ''; $('#anUser').value = ''; $('#anPass').value = '';
+      showCred(name, r.yeni, pass); renderList(); renderTabs(); $('#anName').focus();
+    } catch (err) { if (errMsg(err).indexOf('OTURUM') >= 0) fail(err); else showErr('#anErr', errMsg(err)); }
+    finally { b.disabled = false; }
+  });
+  function showCred(name, user, pass){
+    const c = $('#cred'); c.replaceChildren();
+    const t = el('span'); t.append(el('b', '', name), document.createTextNode(' eklendi. Bu bilgileri öğrencine ver:'));
+    const dl = el('dl');
+    [['Kullanıcı adı:', user], ['Şifre:', pass]].forEach(([k, v]) => { const w = el('div'); w.append(el('dt', '', k), el('dd', '', v)); dl.append(w); });
+    const cp = el('button', 'btn', 'Bilgileri kopyala'); cp.type = 'button';
+    cp.addEventListener('click', () => copyText('Çalışma Programı\nAdres: ' + S.adres + '\nKullanıcı adı: ' + user + '\nŞifre: ' + pass));
+    const x = el('button', 'btn link', 'Kapat'); x.type = 'button'; x.addEventListener('click', () => { c.hidden = true; });
+    c.append(t, dl, cp, x); c.hidden = false;
+  }
+
+  // ---------------------------------------------------------------- one student
+  async function openStudent(u, keepSub){
+    await saveAll();
+    const s = S.students.find(x => x.u === u); if (!s) return;
+    S.view = 'stu'; S.cur = { u, n: s.n }; if (!keepSub) S.sub = 'hafta'; lsSet(LAST_KEY, u);
+    S.takip = null; S.haftaDoc = null;
+    $('#sName').textContent = s.n; $('#sSub').textContent = '@' + s.u;
+    resetDelBox(); setView(); renderSubtabs();
+    $('#stuView').style.opacity = '.45'; setSync('loading');
+    try { const r = await gas('ogrenciAc', S.token, u); if (S.cur && S.cur.u === u) loadStudent(r); }
+    catch (e) { fail(e); }
+    finally { $('#stuView').style.opacity = ''; }
+  }
+  function loadStudent(r){
+    S.takip = cleanTakip(JSON.parse(r.takip)); S.takipRev = r.takipRev; S.takipSaved = r.takip;
+    S.haftaCur = r.hafta; S.hafta = r.hafta;
+    S.haftaDoc = r.haftaJson ? cleanHafta(JSON.parse(r.haftaJson)) : null; S.haftaRev = r.haftaRev; S.haftaSaved = r.haftaJson || '';
+    S.haftalar = r.haftalar || [];
+    if (!alanDersleri().includes(S.ders)) S.ders = alanDersleri()[0];
+    if (!S.admin) { $('#sName').textContent = 'Programım'; $('#sSub').textContent = S.me.n; }
+    renderSubtabs(); renderSub(); setSync('ok');
+  }
+  function renderSubtabs(){
+    $$('.subtab').forEach(b => b.setAttribute('aria-selected', String(b.dataset.sub === S.sub)));
+    $('#haftaPane').hidden = S.sub !== 'hafta'; $('#konuPane').hidden = S.sub !== 'konu'; $('#ayarPane').hidden = S.sub !== 'ayar';
+  }
+  function renderSub(){
+    if (!S.takip) return;
+    if (S.sub === 'hafta') renderWeek(); else if (S.sub === 'konu') renderKonu(); else renderAyar();
+    renderStatus();
+  }
+  $$('.subtab').forEach(b => b.addEventListener('click', () => { S.sub = b.dataset.sub; renderSubtabs(); renderSub(); }));
+
+  function resetDelBox(){
+    const box = $('#delBox'); box.replaceChildren();
+    const b = el('button', 'btn danger', 'Öğrenciyi sil'); b.type = 'button';
+    b.addEventListener('click', () => askInline(box, S.cur.n + ' ve bütün kayıtları silinsin mi?', 'Sil', async () => {
+      const u = S.cur.u, name = S.cur.n;
+      try { weekSaver.cancel(); takipSaver.cancel(); const r = await gas('ogrenciSil', S.token, u); S.students = r.ogrenciler; delete S.newPw[u]; S.cur = null; toast(name + ' silindi.'); openList(); }
+      catch (e) { fail(e); }
+    }));
+    box.append(b);
+  }
+
+  // ---------------------------------------------------------------- weekly program
+  function renderWeekNav(){
+    $('#wkLabel').textContent = weekLabel(S.hafta);
+    const rel = S.hafta === S.haftaCur ? 'Bu hafta' : (S.hafta < S.haftaCur ? 'Geçmiş hafta' : 'Gelecek hafta');
+    $('#wkTag').textContent = rel; $('#wkNow').hidden = S.hafta === S.haftaCur;
+    const sel = $('#wkSel'); sel.replaceChildren();
+    const list = Array.from(new Set(S.haftalar.concat([S.hafta, S.haftaCur]))).sort().reverse();
+    list.forEach(h => { const o = el('option', '', weekLabel(h) + (S.haftalar.includes(h) ? '' : ' (boş)')); o.value = h; sel.append(o); });
+    sel.value = S.hafta;
+    $('#wkCopyBox').hidden = !S.admin || !prevWeek();
+    $('#wkDelBox').hidden = !S.admin || !S.haftaDoc;
+  }
+  const prevWeek = () => S.haftalar.filter(h => h < S.hafta).pop() || null;
+  function cellText(c, part){
+    if (!c) return '';
+    if (part === 'k') return c.k || '';
+    if (part === 't') return c.t || '';
+    if (Number.isFinite(c.c)) return String(c.c);
+    return Number.isFinite(c.s) ? c.s + ' SORU' : '';
+  }
+  function renderWeek(){
+    if (!S.takip) return;
+    renderWeekNav();
+    const d = S.haftaDoc, rows = S.takip.satirlar;
+    const empty = !d || !Object.keys(d.h).length;
+    $('#wkEmpty').hidden = !empty;
+    $('#wkEmpty').textContent = S.admin
+      ? 'Bu hafta için henüz program yok. Hücrelere tıklayarak yazmaya başla' + (prevWeek() ? ' ya da "Geçen haftadan kopyala" ile önceki haftanın kaynak ve konularını getir.' : '.')
+      : 'Öğretmenin bu hafta için henüz program hazırlamadı.';
+    const tbl = $('#wk'); tbl.replaceChildren();
+    const cg = el('colgroup'); cg.append(el('col', 'c-subj')); for (let i = 0; i < 7; i++) cg.append(el('col')); cg.append(el('col', 'c-rl')); tbl.append(cg);
+    const days = [...Array(7)].map((_, i) => addDays(S.hafta, i));
+    const th = el('thead');
+    const r1 = el('tr'); const owner = el('th', 'owner', S.cur ? S.cur.n : ''); owner.rowSpan = 2; r1.append(owner);
+    days.forEach(x => { const c = el('th', 'date'); c.innerHTML = CAL; c.append(dotDate(x)); r1.append(c); });
+    const rh = el('th', 'rl'); rh.rowSpan = 2; r1.append(rh);
+    const r2 = el('tr', 'dayrow'); days.forEach(x => r2.append(el('th', x === TODAY ? 'today' : '', DAYS[dowOf(x)])));
+    th.append(r1, r2); tbl.append(th);
+    const LBL = { k: 'Kaynak adı', t: 'Konu', s: 'Soru sayısı' };
+    for (const row of rows) {
+      const tb = el('tbody', 'sgrp');
+      const parts = row.konu ? ['k', 't', 's'] : ['k', 's'];
+      parts.forEach((part, pi) => {
+        const tr = el('tr');
+        if (pi === 0) { const h = el('th', 'subj', row.ad); h.rowSpan = parts.length; h.scope = 'rowgroup'; tr.append(h); }
+        for (let i = 0; i < 7; i++) {
+          const key = row.id + ':' + i; const c = d && d.h[key];
+          const td = el('td', 'c ' + part); td.dataset.key = key;
+          if (c && c.d === 1) td.classList.add('ok'); else if (c && c.d === -1) td.classList.add('no');
+          const has = !!(c && (c.k || c.t || Number.isFinite(c.s) || c.d || Number.isFinite(c.c)));
+          if (S.admin || has) td.classList.add('act');
+          if (part === 'k') {
+            if (c && c.d) { td.classList.add('has-mk'); td.append(el('span', 'mk ' + (c.d === 1 ? 'ok' : 'no'), c.d === 1 ? '✓' : '✗')); }
+            td.append(document.createTextNode(cellText(c, 'k')));
+            if (S.admin || has) { td.tabIndex = 0; td.setAttribute('role', 'button'); td.setAttribute('aria-label', row.ad + ', ' + DAYS[dowOf(days[i])] + (has ? ': ' + [c.k, c.t].filter(Boolean).join(', ') + (c.d === 1 ? ', yaptı' : c.d === -1 ? ', yapmadı' : '') : ': boş')); }
+          } else if (part === 's' && c && !Number.isFinite(c.c) && Number.isFinite(c.s)) {
+            td.append(el('span', 'plan', cellText(c, 's')));
+          } else td.textContent = cellText(c, part);
+          if (c && (part !== 'k')) td.title = cellText(c, part);
+          if (c && part === 'k' && c.k) td.title = c.k;
+          tr.append(td);
+        }
+        tr.append(el('th', 'rl', LBL[part]));
+        tb.append(tr);
+      });
+      tbl.append(tb);
+    }
+    const oz = haftaOzet(d);
+    const tt = el('tbody', 'tot');
+    const s1 = el('tr'); s1.append(el('th', 'lbl', 'Toplam soru sayısı'));
+    oz.gun.forEach(n => s1.append(el('td', 'sum', n ? n + ' SORU' : '')));
+    s1.append(el('td', 'sigma', 'Σ ' + oz.soru)); tt.append(s1);
+    const s2 = el('tr'); s2.append(el('th', 'lbl', 'Toplam çalışma süresi'));
+    for (let i = 0; i < 7; i++) {
+      const s = d && d.sure[i]; const td = el('td', 'time'); td.dataset.day = i;
+      if (s && Number.isFinite(s.g)) { td.classList.add('real'); td.textContent = s.g + ' SAAT'; }
+      else if (s && Number.isFinite(s.h)) td.textContent = 'OR. ' + s.h + ' SAAT';
+      if (S.admin || d) { td.classList.add('act'); td.tabIndex = 0; td.setAttribute('role', 'button'); td.setAttribute('aria-label', DAYS[dowOf(days[i])] + ' çalışma süresi'); }
+      s2.append(td);
+    }
+    s2.append(el('td', 'blank')); tt.append(s2);
+    const s3 = el('tr'); s3.append(el('th', 'lbl', 'Notlar'));
+    const nt = el('td', 'notes'); nt.colSpan = 8;
+    if (S.admin) { const ta = el('textarea'); ta.id = 'wkNot'; ta.maxLength = 2000; ta.placeholder = 'Öğrenciye not yaz…'; ta.value = d ? d.not : ''; ta.setAttribute('aria-label', 'Notlar'); nt.append(ta); }
+    else nt.append(el('div', 'nt', d && d.not ? d.not : '—'));
+    s3.append(nt); tt.append(s3); tbl.append(tt);
+    renderStatus();
+  }
+  function ensureDoc(){ if (!S.haftaDoc) S.haftaDoc = { v: 2, h: {}, sure: {}, not: '' }; return S.haftaDoc; }
+  function commitWeek(){ renderWeek(); weekSaver.queue(); updateListRow(); }
+  function updateListRow(){
+    if (!S.admin || !S.cur) return;
+    const s = S.students.find(x => x.u === S.cur.u); if (!s) return;
+    if (S.haftaDoc && (!s.hafta || S.hafta >= s.hafta.hafta)) { const o = haftaOzet(S.haftaDoc); s.hafta = { hafta: S.hafta, soru: o.soru, yapildi: o.yapildi, planli: o.planli }; }
+    const k = konuOzet(); s.konu = { bitti: k.bitti, toplam: k.toplam };
+  }
+  async function loadWeek(key){
+    await weekSaver.now();
+    S.hafta = key; S.haftaDoc = null; S.haftaRev = 0; S.haftaSaved = '';
+    $('#haftaPane').style.opacity = '.45'; renderWeek(); setSync('loading');
+    try {
+      const r = await gas('haftaGetir', S.token, S.cur.u, key);
+      if (S.hafta === key) { S.haftaDoc = r.json ? cleanHafta(JSON.parse(r.json)) : null; S.haftaRev = r.rev; S.haftaSaved = r.json || ''; renderWeek(); setSync('ok'); }
+    } catch (e) { fail(e); }
+    finally { $('#haftaPane').style.opacity = ''; }
+  }
+  $('#wkPrev').addEventListener('click', () => loadWeek(addDays(S.hafta, -7)));
+  $('#wkNext').addEventListener('click', () => loadWeek(addDays(S.hafta, 7)));
+  $('#wkNow').addEventListener('click', () => loadWeek(S.haftaCur));
+  $('#wkSel').addEventListener('change', e => loadWeek(e.target.value));
+  $('#wkCopy').addEventListener('click', () => {
+    const prev = prevWeek(); if (!prev) return;
+    const go = async () => {
+      try {
+        const r = await gas('haftaGetir', S.token, S.cur.u, prev);
+        if (!r.json) { toast('Geçen haftanın programı bulunamadı.'); return; }
+        const src = cleanHafta(JSON.parse(r.json)); const doc = ensureDoc();
+        doc.h = {}; doc.sure = {};
+        for (const [key, c] of Object.entries(src.h)) { const x = {}; if (c.k) x.k = c.k; if (c.t) x.t = c.t; if (Number.isFinite(c.s)) x.s = c.s; if (Object.keys(x).length) doc.h[key] = x; }
+        for (const [i, s] of Object.entries(src.sure)) if (Number.isFinite(s.h)) doc.sure[i] = { h: s.h };
+        commitWeek(); toast(weekLabel(prev, true) + ' haftasının kaynak ve konuları kopyalandı. İşaretler boş.');
+      } catch (e) { fail(e); }
+    };
+    if (S.haftaDoc && Object.keys(S.haftaDoc.h).length) askInline($('#wkCopyBox'), 'Bu haftadaki hücrelerin yerine geçsin mi?', 'Kopyala', go); else go();
+  });
+  $('#wkDel').addEventListener('click', () => askInline($('#wkDelBox'), 'Bu haftanın programı silinsin mi?', 'Sil', async () => {
+    try { weekSaver.cancel(); S.haftalar = await gas('haftaSil', S.token, S.cur.u, S.hafta); S.haftaDoc = null; S.haftaSaved = ''; S.haftaRev = 0; renderWeek(); toast('Hafta silindi.'); }
+    catch (e) { fail(e); }
+  }));
+
+  // highlight the three sub-cells of a day cell together
+  $('#wk').addEventListener('mouseover', e => {
+    const td = e.target.closest('td.c.act'); $$('#wk td.hl').forEach(x => x.classList.remove('hl'));
+    if (td) $$('#wk td[data-key="' + td.dataset.key + '"]').forEach(x => x.classList.add('hl'));
+  });
+  $('#wk').addEventListener('mouseleave', () => $$('#wk td.hl').forEach(x => x.classList.remove('hl')));
+  $('#wk').addEventListener('click', e => {
+    const td = e.target.closest('td.act'); if (!td) return;
+    if (td.dataset.key) openCell(td.dataset.key); else if (td.dataset.day != null) openSure(+td.dataset.day);
+  });
+  $('#wk').addEventListener('keydown', e => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const td = e.target.closest('td.act'); if (!td || e.target.tagName === 'TEXTAREA') return;
+    e.preventDefault(); if (td.dataset.key) openCell(td.dataset.key); else if (td.dataset.day != null) openSure(+td.dataset.day);
+  });
+  $('#wk').addEventListener('change', e => {
+    if (e.target.id !== 'wkNot' || !S.admin) return;
+    const v = e.target.value.slice(0, 2000); const doc = ensureDoc();
+    if (v !== doc.not) { doc.not = v; weekSaver.queue(); renderWeekNav(); }
+  });
+
+  // ---------------------------------------------------------------- cell dialog
+  let cellKey = null;
+  function openDialog(d){ try { d.showModal(); } catch (e) { d.setAttribute('open', ''); } }
+  function closeDialog(d){ try { if (d.open) d.close(); } catch (e) { d.removeAttribute('open'); } }
+  function openCell(key){
+    const [rid, di] = key.split(':'); const day = +di;
+    const row = S.takip.satirlar.find(r => r.id === rid); if (!row) return;
+    const c = (S.haftaDoc && S.haftaDoc.h[key]) || {};
+    cellKey = key;
+    const date = addDays(S.hafta, day);
+    $('#cT').textContent = row.ad + ' · ' + DAYS[dowOf(date)] + ' ' + dotDate(date);
+    $('#cEdit').hidden = !S.admin; $('#cRo').hidden = S.admin; $('#cDaysF').hidden = !S.admin; $('#cClr').hidden = !S.admin;
+    if (S.admin) {
+      $('#cK').value = c.k || ''; $('#cTo').value = c.t || ''; $('#cS').value = Number.isFinite(c.s) ? c.s : '';
+      $('#cTF').hidden = !row.konu;
+      const dk = $('#dlK'); dk.replaceChildren(); kaynakList(row.ders).forEach(k => { const o = el('option'); o.value = k; dk.append(o); });
+      const dt = $('#dlT'); dt.replaceChildren(); konuListesi(row.ders).forEach(k => { const o = el('option'); o.value = k; dt.append(o); });
+      const days = $('#cDays'); days.replaceChildren();
+      for (let i = 0; i < 7; i++) {
+        const lab = el('label'); const cb = el('input'); cb.type = 'checkbox'; cb.value = i; cb.id = 'cday-' + i;
+        if (i === day) { cb.checked = true; cb.disabled = true; }
+        lab.append(cb, document.createTextNode(DAYS_S[dowOf(addDays(S.hafta, i))])); days.append(lab);
+      }
+      $('#cCL').textContent = 'Çözülen soru sayısı';
+    } else {
+      const ro = $('#cRo'); ro.replaceChildren();
+      [['Kaynak', c.k], row.konu ? ['Konu', c.t] : null, ['Hedef', Number.isFinite(c.s) ? c.s + ' soru' : '']].filter(Boolean).forEach(([k, v]) => ro.append(el('dt', '', k), el('dd', '', v || '—')));
+      $('#cCL').textContent = 'Çözdüğün soru sayısı';
+    }
+    const dv = c.d === 1 ? '1' : c.d === -1 ? '-1' : '0';
+    $$('input[name="cD"]').forEach(r => { r.checked = r.value === dv; });
+    $('#cC').value = Number.isFinite(c.c) ? c.c : '';
+    openDialog($('#ced'));
+    (S.admin ? $('#cK') : $('#cC')).focus();
+  }
+  $('#cCancel').addEventListener('click', () => closeDialog($('#ced')));
+  $('#cClr').addEventListener('click', () => { if (S.haftaDoc && cellKey) delete S.haftaDoc.h[cellKey]; closeDialog($('#ced')); commitWeek(); });
+  $('#cForm').addEventListener('submit', e => {
+    e.preventDefault(); if (!cellKey) return;
+    const doc = S.admin ? ensureDoc() : S.haftaDoc; if (!doc) { closeDialog($('#ced')); return; }
+    const dSel = ($('input[name="cD"]:checked') || {}).value;
+    const cv = numOrNull($('#cC').value);
+    const tidy = (key, x) => { if (Object.keys(x).length) doc.h[key] = x; else delete doc.h[key]; };
+    if (S.admin) {
+      const k = $('#cK').value.trim().slice(0, 40), t = $('#cTF').hidden ? '' : $('#cTo').value.trim().slice(0, 60), s = numOrNull($('#cS').value);
+      const rid = cellKey.split(':')[0];
+      $$('#cDays input:checked').forEach(cb => {
+        const key = rid + ':' + cb.value; const x = Object.assign({}, doc.h[key] || {});
+        if (k) x.k = k; else delete x.k;
+        if (t) x.t = t; else delete x.t;
+        if (s !== null) x.s = Math.round(s); else delete x.s;
+        tidy(key, x);
+      });
+    }
+    const x = Object.assign({}, doc.h[cellKey] || {});
+    if (dSel === '1') x.d = 1; else if (dSel === '-1') x.d = -1; else delete x.d;
+    if (cv !== null) x.c = Math.round(cv); else delete x.c;
+    tidy(cellKey, x);
+    closeDialog($('#ced')); commitWeek();
+  });
+
+  // ---------------------------------------------------------------- time dialog
+  let sureDay = null;
+  function openSure(i){
+    if (!S.admin && !S.haftaDoc) return;
+    sureDay = i; const s = (S.haftaDoc && S.haftaDoc.sure[i]) || {};
+    $('#sT').textContent = 'Çalışma süresi · ' + DAYS[dowOf(addDays(S.hafta, i))];
+    $('#sHF').hidden = !S.admin; $('#sH').value = Number.isFinite(s.h) ? s.h : ''; $('#sG').value = Number.isFinite(s.g) ? s.g : '';
+    $('#sGL').textContent = S.admin ? 'Çalışılan (saat)' : 'Bugün kaç saat çalıştın?';
+    openDialog($('#sed')); (S.admin ? $('#sH') : $('#sG')).focus();
+  }
+  $('#sCancel').addEventListener('click', () => closeDialog($('#sed')));
+  $('#sForm').addEventListener('submit', e => {
+    e.preventDefault(); if (sureDay === null) return;
+    const doc = S.admin ? ensureDoc() : S.haftaDoc; if (!doc) return;
+    const x = Object.assign({}, doc.sure[sureDay] || {});
+    if (S.admin) { const h = numOrNull($('#sH').value); if (h !== null) x.h = Math.min(24, h); else delete x.h; }
+    const g = numOrNull($('#sG').value); if (g !== null) x.g = Math.min(24, g); else delete x.g;
+    if (Object.keys(x).length) doc.sure[sureDay] = x; else delete doc.sure[sureDay];
+    closeDialog($('#sed')); commitWeek();
+  });
+
+  // ---------------------------------------------------------------- topic tracker
+  function renderKonu(){
+    const oz = konuOzet(); const dersler = alanDersleri();
+    if (!dersler.includes(S.ders)) S.ders = dersler[0];
+    const body = $('#dersBody'); body.replaceChildren();
+    const group = (title, list) => {
+      const g = el('tr', 'grph'); const td = el('td', '', title); td.colSpan = 3; g.append(td); body.append(g);
+      list.forEach(d => {
+        const p = oz.per[d]; const tr = el('tr', d === S.ders ? 'sel' : ''); tr.dataset.ders = d;
+        const n = el('td'); const b = el('button', 'dersbtn', M[d][0]); b.type = 'button'; b.dataset.ders = d; n.append(b);
+        const bar = el('td', 'databar', '%' + pct(p.b, p.n)); bar.style.setProperty('--w', pct(p.b, p.n) + '%');
+        tr.append(n, el('td', 'num', p.b + '/' + p.n), bar); body.append(tr);
+      });
+    };
+    group('TYT', TYT); group('AYT · ' + ALANLAR.find(a => a[0] === S.takip.alan)[1], AYT[S.takip.alan]);
+    $('#dersTop').textContent = oz.bitti + '/' + oz.toplam; $('#dersPct').textContent = '%' + pct(oz.bitti, oz.toplam); $('#dersPct').style.setProperty('--w', pct(oz.bitti, oz.toplam) + '%');
+
+    const d = S.ders, ks = konuListesi(d), kd = S.takip.konular[d] || {}, kay = kaynakList(d), ek = S.takip.ekKonular[d] || [];
+    $('#konuT').textContent = M[d][0];
+    $('#konuSub').textContent = oz.per[d].b + ' / ' + oz.per[d].n + ' konu bitti';
+    // resources bar
+    const kb = $('#kaynakBar'); kb.replaceChildren();
+    kb.append(el('span', 'flabel', 'Kaynaklar:'));
+    if (!kay.length) kb.append(el('span', 'muted', S.admin ? 'Henüz kaynak yok. Ekle:' : 'Öğretmenin henüz kaynak eklemedi.'));
+    kay.forEach(k => {
+      const ch = el('span', 'kchip', k);
+      if (S.admin) { const x = el('button', 'x', '×'); x.type = 'button'; x.dataset.delres = k; x.setAttribute('aria-label', k + ' kaynağını sil'); ch.append(x); }
+      kb.append(ch);
+    });
+    if (S.admin) {
+      const i = el('input', 'sm'); i.type = 'text'; i.id = 'newRes'; i.maxLength = 40; i.placeholder = 'Kaynak adı (örn. ACİL)'; i.setAttribute('form', 'kaynakForm'); i.setAttribute('aria-label', 'Yeni kaynak adı');
+      const b = el('button', 'btn primary sm', '+ Kaynak ekle'); b.type = 'submit'; b.setAttribute('form', 'kaynakForm');
+      kb.append(i, b);
+    }
+    // table
+    const head = $('#konuHead'); head.replaceChildren();
+    const hr = el('tr'); hr.append(el('th', 'rn', '#'), el('th', '', 'Konu'), el('th', 'ctr', 'Bitti'));
+    kay.forEach(k => hr.append(el('th', 'ctr', up(k)))); head.append(hr);
+    const tb = $('#konuBody'); tb.replaceChildren();
+    ks.forEach((k, i) => {
+      const v = kd[k] || {}; const tr = el('tr');
+      tr.append(el('td', 'rn', String(i + 1)));
+      const nm = el('td'); nm.append(document.createTextNode(k));
+      if (S.admin && ek.includes(k)) { const x = el('button', 'x', '×'); x.type = 'button'; x.dataset.delkonu = k; x.setAttribute('aria-label', k + ' konusunu sil'); nm.append(' ', x); }
+      tr.append(nm);
+      const mk = (on, res) => {
+        const td = el('td', 'ctr' + (on ? ' ok' : '')); const b = el('button', 'chk'); b.type = 'button'; b.innerHTML = CHECK;
+        b.dataset.konu = k; b.dataset.res = res; b.setAttribute('aria-pressed', String(!!on));
+        b.setAttribute('aria-label', k + (res === '_' ? ': konu bitti' : ': ' + res + ' bitti')); td.append(b); return td;
+      };
+      tr.append(mk(v.k, '_'));
+      kay.forEach(r => tr.append(mk(v.r && v.r[r], r)));
+      tb.append(tr);
+    });
+    const ft = $('#konuFoot'); ft.replaceChildren();
+    if (S.admin) {
+      const tr = el('tr'); const a = el('td', 'rn', '+'); const b = el('td'); b.colSpan = 2 + kay.length;
+      const i = el('input', 'sm'); i.type = 'text'; i.id = 'newKonu'; i.maxLength = 60; i.placeholder = 'Listede olmayan bir konu ekle'; i.setAttribute('form', 'konuForm'); i.style.width = 'min(22rem,70%)'; i.setAttribute('aria-label', 'Yeni konu');
+      const btn = el('button', 'btn primary sm', 'Konu ekle'); btn.type = 'submit'; btn.setAttribute('form', 'konuForm');
+      b.append(i, ' ', btn); tr.append(a, b); ft.append(tr);
+    }
+    renderStatus();
+  }
+  $('#dersBody').addEventListener('click', e => { const b = e.target.closest('[data-ders]'); if (b) { S.ders = b.dataset.ders; renderKonu(); } });
+  $('#konuBody').addEventListener('click', e => {
+    const b = e.target.closest('.chk'); if (b) {
+      const d = S.ders, k = b.dataset.konu, r = b.dataset.res;
+      const all = S.takip.konular[d] || (S.takip.konular[d] = {}); const v = all[k] || (all[k] = {});
+      if (r === '_') { if (v.k) delete v.k; else v.k = 1; }
+      else { v.r = v.r || {}; if (v.r[r]) delete v.r[r]; else v.r[r] = 1; if (!Object.keys(v.r).length) delete v.r; }
+      if (!Object.keys(v).length) delete all[k];
+      if (!Object.keys(all).length) delete S.takip.konular[d];
+      commitTakip(); return;
+    }
+    const x = e.target.closest('[data-delkonu]'); if (x && S.admin) {
+      const k = x.dataset.delkonu, d = S.ders;
+      S.takip.ekKonular[d] = (S.takip.ekKonular[d] || []).filter(n => n !== k); if (!S.takip.ekKonular[d].length) delete S.takip.ekKonular[d];
+      if (S.takip.konular[d]) delete S.takip.konular[d][k];
+      commitTakip(); toast(k + ' silindi.');
+    }
+  });
+  $('#kaynakBar').addEventListener('click', e => {
+    const x = e.target.closest('[data-delres]'); if (!x || !S.admin) return;
+    const r = x.dataset.delres, d = S.ders;
+    askInline(x.parentNode, r + ' silinsin mi?', 'Sil', () => {
+      S.takip.kaynaklar[d] = kaynakList(d).filter(n => n !== r); if (!S.takip.kaynaklar[d].length) delete S.takip.kaynaklar[d];
+      const all = S.takip.konular[d] || {};
+      for (const k of Object.keys(all)) { if (all[k].r) { delete all[k].r[r]; if (!Object.keys(all[k].r).length) delete all[k].r; } if (!Object.keys(all[k]).length) delete all[k]; }
+      commitTakip(); toast(r + ' silindi.');
+    });
+  });
+  $('#kaynakForm').addEventListener('submit', e => {
+    e.preventDefault(); const i = $('#newRes'); if (!i) return;
+    const v = i.value.trim().slice(0, 40); if (!v) { i.focus(); return; }
+    const d = S.ders; const list = kaynakList(d);
+    if (list.some(n => up(n) === up(v))) { toast('Bu kaynak zaten var.'); return; }
+    S.takip.kaynaklar[d] = list.concat([v]); commitTakip(); const n = $('#newRes'); if (n) n.focus();
+  });
+  $('#konuForm').addEventListener('submit', e => {
+    e.preventDefault(); const i = $('#newKonu'); if (!i) return;
+    const v = i.value.trim().slice(0, 60); if (!v) { i.focus(); return; }
+    const d = S.ders;
+    if (konuListesi(d).some(n => up(n) === up(v))) { toast('Bu konu zaten listede.'); return; }
+    S.takip.ekKonular[d] = (S.takip.ekKonular[d] || []).concat([v]); commitTakip(); const n = $('#newKonu'); if (n) n.focus();
+  });
+  function commitTakip(){ renderSub(); takipSaver.queue(); updateListRow(); }
+
+  // ---------------------------------------------------------------- settings (teacher)
+  function dersOptions(sel, value){
+    sel.replaceChildren();
+    const g1 = el('optgroup'); g1.label = 'TYT'; TYT.forEach(d => { const o = el('option', '', M[d][0]); o.value = d; g1.append(o); });
+    const g2 = el('optgroup'); g2.label = 'AYT'; AYT.hepsi.forEach(d => { const o = el('option', '', M[d][0]); o.value = d; g2.append(o); });
+    sel.append(g1, g2); if (value) sel.value = value;
+  }
+  function renderAyar(){
+    if (!S.admin) return;
+    const al = $('#aAlan'); al.replaceChildren(); ALANLAR.forEach(([v, t]) => { const o = el('option', '', t); o.value = v; al.append(o); }); al.value = S.takip.alan;
+    const bs = $('#aBas'); bs.replaceChildren(); DAYS.forEach((t, i) => { const o = el('option', '', t); o.value = i; bs.append(o); }); bs.value = S.takip.basGun;
+    const body = $('#rowBody'); body.replaceChildren();
+    const rows = S.takip.satirlar;
+    rows.forEach((r, i) => {
+      const tr = el('tr'); tr.dataset.id = r.id;
+      const n = el('td'); const ni = el('input'); ni.type = 'text'; ni.value = r.ad; ni.maxLength = 40; ni.id = 'rn-' + r.id; ni.dataset.f = 'ad'; ni.setAttribute('aria-label', 'Satır adı'); n.append(ni);
+      const ds = el('td'); const sel = el('select'); sel.id = 'rd-' + r.id; sel.dataset.f = 'ders'; sel.setAttribute('aria-label', 'Ders'); dersOptions(sel, r.ders); ds.append(sel);
+      const kc = el('td', 'ctr'); const cb = el('input'); cb.type = 'checkbox'; cb.checked = r.konu; cb.id = 'rk-' + r.id; cb.dataset.f = 'konu'; cb.setAttribute('aria-label', 'Konu satırı'); kc.append(cb);
+      const ac = el('td', 'nw');
+      const u = el('button', 'mv', '↑'); u.type = 'button'; u.dataset.mv = '-1'; u.disabled = i === 0; u.setAttribute('aria-label', 'Yukarı taşı');
+      const dn = el('button', 'mv', '↓'); dn.type = 'button'; dn.dataset.mv = '1'; dn.disabled = i === rows.length - 1; dn.setAttribute('aria-label', 'Aşağı taşı');
+      const x = el('button', 'x', '×'); x.type = 'button'; x.dataset.del = '1'; x.setAttribute('aria-label', r.ad + ' satırını sil');
+      ac.append(u, ' ', dn, ' ', x);
+      tr.append(el('td', 'rn', String(i + 1)), n, ds, kc, ac); body.append(tr);
+    });
+    if (!rows.length) { const tr = el('tr', 'emptyrow'); const td = el('td', '', 'Satır yok. Aşağıdan ekle.'); td.colSpan = 5; tr.append(td); body.append(tr); }
+    dersOptions($('#nrDers'), $('#nrDers').value || 'tyt-mat');
+    const cp = $('#cpFrom'); cp.replaceChildren();
+    S.students.filter(s => s.u !== S.cur.u).forEach(s => { const o = el('option', '', s.n); o.value = s.u; cp.append(o); });
+    $('#cpBtn').disabled = !cp.options.length;
+  }
+  $('#aAlan').addEventListener('change', e => { S.takip.alan = e.target.value; commitTakip(); });
+  $('#aBas').addEventListener('change', async e => {
+    S.takip.basGun = +e.target.value; takipSaver.queue(); await takipSaver.now();
+    toast('Haftanın ilk günü ' + DAYS[S.takip.basGun] + ' oldu.'); openStudent(S.cur.u, true);
+  });
+  $('#rowBody').addEventListener('change', e => {
+    const tr = e.target.closest('tr[data-id]'); if (!tr) return; const r = S.takip.satirlar.find(x => x.id === tr.dataset.id); if (!r) return;
+    const f = e.target.dataset.f;
+    if (f === 'ad') { const v = e.target.value.trim().slice(0, 40); if (!v) { e.target.value = r.ad; return; } r.ad = v; }
+    else if (f === 'ders') r.ders = e.target.value;
+    else if (f === 'konu') r.konu = e.target.checked;
+    takipSaver.queue();
+  });
+  $('#rowBody').addEventListener('click', e => {
+    const tr = e.target.closest('tr[data-id]'); if (!tr) return; const rows = S.takip.satirlar; const i = rows.findIndex(x => x.id === tr.dataset.id); if (i < 0) return;
+    const mv = e.target.closest('[data-mv]');
+    if (mv) { const j = i + Number(mv.dataset.mv); if (j < 0 || j >= rows.length) return; [rows[i], rows[j]] = [rows[j], rows[i]]; commitTakip(); const b = $('#rowBody tr[data-id="' + rows[j].id + '"] [data-mv="' + mv.dataset.mv + '"]'); if (b && !b.disabled) b.focus(); return; }
+    if (e.target.closest('[data-del]')) {
+      const cell = e.target.closest('td');
+      askInline(cell, 'Silinsin mi?', 'Sil', () => { S.takip.satirlar = rows.filter(x => x.id !== tr.dataset.id); commitTakip(); });
+    }
+  });
+  $('#rowForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const ad = $('#nrName').value.trim().slice(0, 40); if (!ad) { $('#nrName').focus(); return; }
+    S.takip.satirlar.push({ id: 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), ad: up(ad), ders: $('#nrDers').value, konu: $('#nrKonu').checked });
+    $('#nrName').value = ''; commitTakip(); $('#nrName').focus();
+  });
+  $('#cpBtn').addEventListener('click', () => {
+    const from = S.students.find(s => s.u === $('#cpFrom').value); if (!from) return;
+    askInline($('#cpAsk'), S.cur.n + ' öğrencisinin satırları ve kaynakları, ' + from.n + ' öğrencisininkilerle değişsin mi?', 'Kopyala', async () => {
+      try {
+        const r = await gas('ogrenciAc', S.token, from.u); const src = cleanTakip(JSON.parse(r.takip));
+        const basDegisti = src.basGun !== S.takip.basGun;
+        Object.assign(S.takip, { alan: src.alan, basGun: src.basGun, satirlar: src.satirlar, kaynaklar: src.kaynaklar, ekKonular: src.ekKonular });
+        commitTakip(); toast(from.n + ' öğrencisinin ayarları kopyalandı.');
+        if (basDegisti) { await takipSaver.now(); openStudent(S.cur.u, true); }
+      } catch (e) { fail(e); }
+    });
+  });
+
+  // ---------------------------------------------------------------- password dialog
+  let pwMode = 'self', pwTarget = null;
+  function openPw(mode, target){
+    pwMode = mode; pwTarget = target || (S.cur ? S.students.find(s => s.u === S.cur.u) : null);
+    const self = mode === 'self'; if (!self && !pwTarget) return;
+    $('#pwT').textContent = self ? 'Şifreni değiştir' : pwTarget.n + ' için yeni şifre';
+    $('#pwOldF').hidden = !self; $('#pwOld').value = ''; $('#pwNew').value = '';
+    $('#pwNew').type = self ? 'password' : 'text';
+    $('#pwNewL').textContent = 'Yeni şifre (en az ' + (self && S.admin ? 6 : 4) + ' karakter)';
+    showErr('#pwErr', ''); $('#pwRes').hidden = true; $('#pwSave').hidden = false; $('#pwCancel').textContent = 'Vazgeç';
+    openDialog($('#pw')); (self ? $('#pwOld') : $('#pwNew')).focus();
+  }
+  $('#pwBtn').addEventListener('click', () => openPw('self'));
+  $('#resetPw').addEventListener('click', () => openPw('reset'));
+  $('#pwCancel').addEventListener('click', () => closeDialog($('#pw')));
+  $('#pwForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const nw = $('#pwNew').value; const b = $('#pwSave'); b.disabled = true; showErr('#pwErr', '');
+    try {
+      if (pwMode === 'self') { const tok = await gas('sifremiDegistir', S.token, $('#pwOld').value, nw); S.token = tok; lsSet(TOKEN_KEY, tok); closeDialog($('#pw')); toast('Şifren değişti.'); }
+      else {
+        await gas('sifreSifirla', S.token, pwTarget.u, nw); S.newPw[pwTarget.u] = nw;
+        const r = $('#pwRes'); r.replaceChildren();
+        r.append(document.createTextNode('Yeni şifre kaydedildi: '), el('b', '', nw), document.createTextNode('. Öğrencine ilet. Açık olan eski girişleri kapandı.'));
+        r.hidden = false; b.hidden = true; $('#pwCancel').textContent = 'Tamam';
+        if (S.view === 'list') renderList();
+      }
+    } catch (err) { if (errMsg(err).indexOf('OTURUM') >= 0) { closeDialog($('#pw')); fail(err); } else showErr('#pwErr', errMsg(err)); }
+    finally { b.disabled = false; }
+  });
+
+  boot();
+})();
+</script>
+</body>
+</html>

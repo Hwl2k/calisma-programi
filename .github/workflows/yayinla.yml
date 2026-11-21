@@ -1,0 +1,47 @@
+# apps-script/ klasöründe bir değişiklik main dalına geldiğinde siteyi Google'a yükler.
+name: Google'a yayınla
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps-script/**'
+      - '.clasp.json'
+      - '.github/workflows/yayinla.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: yayinla
+  cancel-in-progress: false
+
+jobs:
+  yayinla:
+    runs-on: ubuntu-latest
+    env:
+      DEPLOYMENT_ID: AKfycbwp1a5a1sPHI0htQHCEGRUvwtE-pb7PD51c30ebVnxq5bQPblQrlGIknHz9ap_tc19z
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: clasp kur
+        run: npm install -g @google/clasp@3.4.1
+
+      - name: Google anahtarını yerleştir
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+        run: |
+          if [ -z "$CLASPRC_JSON" ]; then
+            echo "::error::CLASPRC_JSON anahtarı eklenmemiş. Settings > Secrets and variables > Actions bölümünden ekle."
+            exit 1
+          fi
+          printf '%s' "$CLASPRC_JSON" > ~/.clasprc.json
+          chmod 600 ~/.clasprc.json
+
+      - name: Kodu Google'a yükle
+        run: clasp push --force
+
+      - name: Siteyi yeni sürüme güncelle
+        run: clasp update-deployment "$DEPLOYMENT_ID" --description "GitHub ${GITHUB_SHA::7}"
