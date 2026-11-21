@@ -6,7 +6,7 @@
 <title>Çalışma Programı</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Arimo:wght@400;700&family=Montserrat:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Arimo:wght@400;700&family=Montserrat:wght@600;700;800&display=swap">
 <style>
 /* Layout: Excel çalışma kitabı — mavi üst çubuk ve şerit; sayfada lacivert-mavi haftalık program tablosu (ders × gün; kaynak/konu/soru), konu takibi ve ayarlar; altta sayfa sekmeleri ve durum çubuğu. Bilerek tek (açık) tema. */
 :root{
@@ -240,6 +240,93 @@ dialog form{display:flex;flex-direction:column;gap:.85rem;padding:1rem .9rem}
 }
 .toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#1F1F1F;color:#FFFFFF;padding:.55rem .95rem;border-radius:3px;font-size:.9rem;z-index:20;max-width:calc(100vw - 32px)}
 @media (prefers-reduced-motion: reduce){ *{animation:none!important;transition:none!important} }
+
+/* ---------------- Modern görünüm: yumuşak köşeler, hafif gölgeler ---------------- */
+:root{
+  --r-sm:8px; --r:12px; --r-lg:16px;
+  --app:#F4F6FA; --line:#E3E8F0; --btn-line:#D5DCE6;
+  --shadow:0 1px 2px rgb(16 24 40 / .05),0 6px 20px rgb(16 24 40 / .06);
+  --shadow-lg:0 18px 50px rgb(16 24 40 / .18);
+  --ring:0 0 0 3px rgb(43 93 171 / .18);
+  --f:"Inter","Arimo",Arial,"Segoe UI",sans-serif;
+}
+body{letter-spacing:-.005em}
+.btn{border-radius:10px;padding:.5rem .95rem;font-weight:500;transition:background .15s,border-color .15s,box-shadow .15s}
+.btn:hover{box-shadow:0 1px 3px rgb(16 24 40 / .08)}
+.btn.primary{font-weight:600;box-shadow:0 1px 2px rgb(43 93 171 / .35)}
+.btn.primary:hover{box-shadow:0 4px 12px rgb(43 93 171 / .3)}
+.btn.sm{border-radius:8px}
+.btn.link,.btn.link:hover{border-radius:6px;box-shadow:none}
+.btn.wide{border-radius:12px;padding:.75rem}
+input[type="text"],input[type="password"],input[type="number"],select,textarea{border-radius:10px;border-color:var(--btn-line);padding:.55rem .7rem;transition:border-color .15s,box-shadow .15s}
+input:focus,select:focus,textarea:focus{border-color:var(--brand-2);box-shadow:var(--ring)}
+select.sm,input.sm{border-radius:8px;padding:.32rem .5rem}
+.err,.good,.info{border-radius:12px}
+.ask{gap:.5rem}
+
+/* login */
+.login{background:radial-gradient(900px 420px at 50% -8%,#DCE7F8,transparent 70%),var(--app)}
+.topbar{background:linear-gradient(90deg,#1B4583,#2B5DAB)}
+.card{border:0;border-radius:20px;box-shadow:var(--shadow-lg);padding:2rem;position:relative;overflow:hidden}
+.card::before{content:"";position:absolute;inset:0 0 auto;height:5px;background:linear-gradient(90deg,#1B4583,#4C8DF6)}
+.tbtn{border-radius:8px}
+.role{border-radius:999px;padding:.12rem .6rem}
+
+/* toolbar */
+.ribbon{background:transparent;border-bottom:0;padding-top:12px}
+.ribbon-in{background:#FFFFFF;border-radius:var(--r-lg);box-shadow:var(--shadow);padding:.6rem 1rem}
+.grp{border-right-color:#EEF1F6}
+.cap{color:#8590A2}
+
+/* containers */
+.box{border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow);overflow:hidden}
+.box.scroll{overflow-x:auto}
+.sheet-title h1{letter-spacing:-.02em}
+
+/* section switcher */
+.subtabs{display:inline-flex;max-width:100%;gap:4px;padding:4px;margin-bottom:1rem;border-bottom:0;background:#E7ECF4;border-radius:14px}
+.subtab{border:0;border-radius:10px;background:transparent;padding:.5rem 1.1rem;color:#41506A;font-weight:700}
+.subtab:hover{background:rgb(255 255 255 / .65)}
+.subtab[aria-selected="true"]{background:#FFFFFF;border:0;color:var(--navy);box-shadow:0 1px 3px rgb(16 24 40 / .14)}
+.weeknav .tag{border-radius:999px;padding:.18rem .65rem}
+
+/* weekly program: same layout, softer lines */
+.wk th,.wk td{border-color:#D8E1EE}
+.wk thead th{border-color:#26446B}
+.wk td.act:hover{box-shadow:inset 0 0 0 2px rgb(43 93 171 / .35)}
+
+/* lists, topics, settings: light modern headers */
+.xt th{background:#F3F6FB;color:#4A5873;font:700 .72rem var(--f-lab);text-transform:uppercase;letter-spacing:.05em;border-right:0;border-bottom:1px solid var(--line);padding:.6rem .7rem}
+.xt td{padding:.5rem .7rem;border-bottom-color:#EDF1F7}
+.xt tbody tr:nth-child(odd) td{background-color:transparent}
+.xt tbody tr:hover td{background-color:#F7F9FD}
+.xt .rn{background-color:transparent!important;border-right:0;color:#98A2B3}
+.xt tfoot td{border-top:1px solid var(--line);background-color:#FAFBFD}
+.xt td.databar{background-size:calc(100% - 10px) calc(100% - 16px);background-position:5px 8px}
+.xt tr.grph td{border-bottom:0}
+.chk{border-radius:6px;border-color:#B6C0CF}
+.x,.mv{border-radius:8px}
+.kchip{border-radius:999px;border-color:var(--line);padding:.18rem .25rem .18rem .75rem;box-shadow:0 1px 2px rgb(16 24 40 / .05)}
+.lg{border-radius:4px}
+.palette label{border-radius:50%}
+
+/* dialogs */
+dialog{border:0;border-radius:20px;box-shadow:var(--shadow-lg);overflow:hidden}
+dialog::backdrop{background:rgb(15 23 42 / .45);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.dtitle{background:linear-gradient(90deg,var(--navy),#1E4E8C);padding:.95rem 1.15rem;letter-spacing:.02em}
+dialog form{padding:1.15rem}
+.seg span{border-radius:10px;padding:.45rem .8rem}
+.daypick label{border-radius:8px;padding:.25rem .55rem}
+.toast{border-radius:12px;box-shadow:var(--shadow-lg);padding:.65rem 1.05rem}
+@media (max-width:719px){ dialog{border-radius:20px 20px 0 0} }
+
+/* sheet tabs as pills */
+.tabs{gap:6px;padding-top:7px;padding-bottom:7px;background:rgb(244 246 250 / .94);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-top:1px solid var(--line)}
+.stab{border:0;border-radius:999px;padding:.42rem 1rem;background:#FFFFFF;box-shadow:0 1px 2px rgb(16 24 40 / .07)}
+.stab:hover{background:#EEF3FB}
+.stab[aria-selected="true"]{background:var(--brand-2);color:#FFFFFF;box-shadow:0 3px 10px rgb(43 93 171 / .35)}
+.status{background:linear-gradient(90deg,#1B4583,#2B5DAB)}
+@media (prefers-reduced-motion: reduce){ *{transition:none!important} }
 </style>
 </head>
 <body>
