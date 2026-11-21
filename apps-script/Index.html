@@ -287,10 +287,6 @@ dialog form{display:flex;flex-direction:column;gap:.85rem;padding:1rem .9rem}
         <div class="grp-c"><input type="text" id="siteUrl" readonly style="width:min(22rem,60vw)" aria-label="Öğrencilerin giriş adresi"><button type="button" class="btn" id="copyUrl">Kopyala</button></div>
         <div class="cap">Öğrencilerin giriş adresi</div>
       </div>
-      <div class="grp" data-rb="list">
-        <div class="grp-c"><a class="btn" id="sheetLink" href="#" target="_blank" rel="noopener">Verileri E-Tablolar'da aç</a></div>
-        <div class="cap">Veriler</div>
-      </div>
       <div class="grp" data-rb="stu-admin">
         <div class="grp-c"><button type="button" class="btn" id="resetPw">Şifre sıfırla</button><span id="delBox"></span></div>
         <div class="cap">Öğrenci</div>
@@ -349,7 +345,7 @@ dialog form{display:flex;flex-direction:column;gap:.85rem;padding:1rem .9rem}
           <span class="tag" id="wkTag"></span>
           <button type="button" class="btn link" id="wkNow">Bu haftaya dön</button>
           <span class="sp"></span>
-          <label class="muted" for="wkSel" style="font-size:.86rem">Kayıtlı haftalar</label>
+          <label class="muted" for="wkSel" style="font-size:.86rem" id="wkSelL">Kayıtlı haftalar</label>
           <select id="wkSel" class="sm"></select>
           <span id="wkCopyBox"><button type="button" class="btn" id="wkCopy">Geçen haftadan kopyala</button></span>
           <span id="wkDelBox"><button type="button" class="btn danger" id="wkDel">Haftayı sil</button></span>
@@ -616,7 +612,7 @@ dialog form{display:flex;flex-direction:column;gap:.85rem;padding:1rem .9rem}
 
   // ---------------------------------------------------------------- state
   const S = {
-    token: null, me: null, admin: false, students: [], adres: '', tabloUrl: '', newPw: {}, confirmStu: null,
+    token: null, me: null, admin: false, students: [], adres: '', doluluk: 0, newPw: {}, confirmStu: null,
     view: 'list', sub: 'hafta', cur: null,
     takip: null, takipRev: 0, takipSaved: '',
     hafta: '', haftaCur: '', haftaDoc: null, haftaRev: 0, haftaSaved: '', haftalar: [],
@@ -745,8 +741,8 @@ dialog form{display:flex;flex-direction:column;gap:.85rem;padding:1rem .9rem}
     $('#ayarTab').hidden = !S.admin;
     show('app');
     if (S.admin) {
-      S.students = r.ogrenciler || []; S.adres = r.adres || ''; S.tabloUrl = r.tabloUrl || '';
-      $('#siteUrl').value = S.adres; $('#sheetLink').href = S.tabloUrl || '#';
+      S.students = r.ogrenciler || []; S.adres = r.adres || ''; S.doluluk = r.doluluk || 0;
+      $('#siteUrl').value = S.adres;
       const last = lsGet(LAST_KEY);
       if (last && last !== '__list' && S.students.some(s => s.u === last)) openStudent(last); else openList();
     } else {
@@ -812,7 +808,7 @@ dialog form{display:flex;flex-direction:column;gap:.85rem;padding:1rem .9rem}
   });
   function renderStatus(){
     const st = $('#stats');
-    if (S.view === 'list') { st.textContent = 'Öğrenci: ' + S.students.length; return; }
+    if (S.view === 'list') { st.textContent = 'Öğrenci: ' + S.students.length + '   ·   Depolama: %' + S.doluluk + ' dolu'; return; }
     if (!S.takip) { st.textContent = ''; return; }
     if (S.sub === 'konu') { const k = konuOzet(); st.textContent = 'Konu: ' + k.bitti + ' / ' + k.toplam + ' bitti (%' + pct(k.bitti, k.toplam) + ')'; return; }
     const h = haftaOzet(S.haftaDoc);
@@ -827,7 +823,7 @@ dialog form{display:flex;flex-direction:column;gap:.85rem;padding:1rem .9rem}
     setView(); renderList();
     try {
       const r = await gas('ogrenciler', S.token);
-      S.students = r.ogrenciler; S.tabloUrl = r.tabloUrl || S.tabloUrl; $('#sheetLink').href = S.tabloUrl || '#';
+      S.students = r.ogrenciler; S.doluluk = r.doluluk || 0;
       renderTabs(); if (S.view === 'list') renderList();
     } catch (e) { fail(e); }
   }
@@ -875,7 +871,7 @@ dialog form{display:flex;flex-direction:column;gap:.85rem;padding:1rem .9rem}
     else if (act === 'delno') { S.confirmStu = null; renderList(); }
     else if (act === 'delyes') {
       b.disabled = true;
-      try { const r = await gas('ogrenciSil', S.token, u); S.students = r.ogrenciler; delete S.newPw[u]; S.confirmStu = null; renderList(); renderTabs(); toast(s.n + ' silindi.'); }
+      try { const r = await gas('ogrenciSil', S.token, u); S.students = r.ogrenciler; S.doluluk = r.doluluk || 0; delete S.newPw[u]; S.confirmStu = null; renderList(); renderTabs(); toast(s.n + ' silindi.'); }
       catch (err) { S.confirmStu = null; renderList(); fail(err); }
     }
   });
@@ -888,7 +884,7 @@ dialog form{display:flex;flex-direction:column;gap:.85rem;padding:1rem .9rem}
     const b = $('#anBtn'); b.disabled = true; showErr('#anErr', '');
     try {
       const r = await gas('ogrenciEkle', S.token, name, user, pass);
-      S.students = r.ogrenciler; S.newPw[r.yeni] = pass;
+      S.students = r.ogrenciler; S.doluluk = r.doluluk || 0; S.newPw[r.yeni] = pass;
       $('#anName').value = ''; $('#anUser').value = ''; $('#anPass').value = '';
       showCred(name, r.yeni, pass); renderList(); renderTabs(); $('#anName').focus();
     } catch (err) { if (errMsg(err).indexOf('OTURUM') >= 0) fail(err); else showErr('#anErr', errMsg(err)); }
@@ -923,6 +919,7 @@ dialog form{display:flex;flex-direction:column;gap:.85rem;padding:1rem .9rem}
     S.haftaCur = r.hafta; S.hafta = r.hafta;
     S.haftaDoc = r.haftaJson ? cleanHafta(JSON.parse(r.haftaJson)) : null; S.haftaRev = r.haftaRev; S.haftaSaved = r.haftaJson || '';
     S.haftalar = r.haftalar || [];
+    $('#wkSelL').textContent = 'Kayıtlı haftalar (son ' + (r.maxHafta || 8) + ')';
     if (!alanDersleri().includes(S.ders)) S.ders = alanDersleri()[0];
     if (!S.admin) { $('#sName').textContent = 'Programım'; $('#sSub').textContent = S.me.n; }
     renderSubtabs(); renderSub(); setSync('ok');
@@ -943,7 +940,7 @@ dialog form{display:flex;flex-direction:column;gap:.85rem;padding:1rem .9rem}
     const b = el('button', 'btn danger', 'Öğrenciyi sil'); b.type = 'button';
     b.addEventListener('click', () => askInline(box, S.cur.n + ' ve bütün kayıtları silinsin mi?', 'Sil', async () => {
       const u = S.cur.u, name = S.cur.n;
-      try { weekSaver.cancel(); takipSaver.cancel(); const r = await gas('ogrenciSil', S.token, u); S.students = r.ogrenciler; delete S.newPw[u]; S.cur = null; toast(name + ' silindi.'); openList(); }
+      try { weekSaver.cancel(); takipSaver.cancel(); const r = await gas('ogrenciSil', S.token, u); S.students = r.ogrenciler; S.doluluk = r.doluluk || 0; delete S.newPw[u]; S.cur = null; toast(name + ' silindi.'); openList(); }
       catch (e) { fail(e); }
     }));
     box.append(b);

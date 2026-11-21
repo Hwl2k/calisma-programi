@@ -1,9 +1,9 @@
 /**
  * Haftalık Çalışma Programı — öğretmen ve öğrenci girişli Google Apps Script web uygulaması.
  *
- * Kullanıcılar "Komut dosyası özellikleri"nde (ScriptProperties) tutulur; şifrelerin yalnızca
- * tuzlanmış özeti (hash) saklanır. Haftalık programlar ve konu takibi, ilk kullanımda Drive'da
- * otomatik oluşturulan "Çalışma Programı – Veriler" adlı Google E-Tablo'da saklanır.
+ * Bütün veriler bu projenin "Komut dosyası özellikleri"nde (ScriptProperties) saklanır, böylece
+ * uygulama Drive ya da E-Tablolar izni istemez. Programlar sıkıştırılarak saklanır; her öğrenci
+ * için son MAX_HAFTA hafta tutulur. Şifrelerin yalnızca tuzlanmış özeti (hash) saklanır.
  *
  * Öğretmen (yönetici): öğrenci ekler, programları ve konu takibini düzenler.
  * Öğrenci: yalnızca kendi programını görür; ✓/✗ işaretini, çözdüğü soru sayısını,
@@ -12,11 +12,11 @@
 
 var OTURUM_GUN = 30;
 var OZET_TUR = 300;
+var MAX_HAFTA = 8;              // öğrenci başına saklanan hafta sayısı
+var PARCA = 8000;               // bir özellik değeri en fazla 9 KB olabilir (base64 = 1 bayt/karakter)
+var KOTA = 500000;              // ScriptProperties toplam sınırı (bayt)
 var SAAT_DILIMI = 'Europe/Istanbul';
-var SAYFA_HAFTA = 'Haftalar';
-var SAYFA_TAKIP = 'Takip';
-var BASLIK_HAFTA = ['Öğrenci', 'Hafta', 'Veri', 'Sürüm', 'Güncelleme', 'Soru', 'Yapılan', 'Planlanan'];
-var BASLIK_TAKIP = ['Öğrenci', 'Veri', 'Sürüm', 'Güncelleme', 'Biten konu', 'Toplam konu'];
+var ADRES = 'https://script.google.com/macros/s/AKfycbwp1a5a1sPHI0htQHCEGRUvwtE-pb7PD51c30ebVnxq5bQPblQrlGIknHz9ap_tc19z/exec';
 var VARSAYILAN_SATIRLAR = [
   ['TYT MATEMATİK', 'tyt-mat', true], ['AYT MATEMATİK', 'ayt-mat', true], ['TYT FİZİK', 'tyt-fiz', true],
   ['TYT KİMYA', 'tyt-kim', true], ['TYT BİYOLOJİ', 'tyt-biy', true], ['PARAGRAF', 'tyt-tur', false],
@@ -141,71 +141,56 @@ function hedefOgrenci_(o, u) {
   return u;
 }
 
-// ---------------------------------------------------------------- e-tablo
+// ---------------------------------------------------------------- sıkıştırılmış kayıtlar
+// Bir kayıt: "anahtar" → {n, rev, ...özet}; "anahtar_0", "anahtar_1"… → gzip + base64 parçaları.
+// Kullanıcı adlarında "_" bulunmadığından anahtarlar birbirine karışmaz.
 
-function tablo_() {
+function sikistir_(json) { return Utilities.base64Encode(Utilities.gzip(Utilities.newBlob(json, 'application/json')).getBytes()); }
+function ac_(s) { return Utilities.ungzip(Utilities.newBlob(Utilities.base64Decode(s), 'application/x-gzip')).getDataAsString(); }
+
+function kayitOku_(anahtar, hepsi) {
+  var oku = hepsi ? function (k) { return hepsi[k] || null; } : function (k) { return ozellik_().getProperty(k); };
+  var m = oku(anahtar);
+  if (!m) return null;
+  var meta = JSON.parse(m);
+  var s = '';
+  for (var i = 0; i < meta.n; i++) s += oku(anahtar + '_' + i) || '';
+  return { json: ac_(s), meta: meta };
+}
+
+function kayitYaz_(anahtar, json, meta) {
+  var z = sikistir_(json);
+  var parcalar = [];
+  for (var i = 0; i < z.length; i += PARCA) parcalar.push(z.slice(i, i + PARCA));
   var p = ozellik_();
-  var id = p.getProperty('tablo');
-  if (id) { try { return SpreadsheetApp.openById(id); } catch (e) { /* silinmiş olabilir: yeniden oluştur */ } }
-  return kilitle_(function () {
-    var id2 = p.getProperty('tablo');
-    if (id2 && id2 !== id) { try { return SpreadsheetApp.openById(id2); } catch (e) {} }
-    var ss = SpreadsheetApp.create('Çalışma Programı – Veriler');
-    var h = ss.getSheets()[0];
-    h.setName(SAYFA_HAFTA);
-    basliklar_(h, BASLIK_HAFTA);
-    basliklar_(ss.insertSheet(SAYFA_TAKIP), BASLIK_TAKIP);
-    p.setProperty('tablo', ss.getId());
-    // Eski sürümün saatlik programları artık kullanılmıyor.
-    var hepsi = p.getProperties();
-    for (var k in hepsi) if (k.indexOf('p_') === 0) p.deleteProperty(k);
-    return ss;
-  });
+  var eskiM = p.getProperty(anahtar);
+  var eskiN = eskiM ? JSON.parse(eskiM).n : 0;
+  var yeni = {};
+  for (var j = 0; j < parcalar.length; j++) yeni[anahtar + '_' + j] = parcalar[j];
+  meta.n = parcalar.length;
+  yeni[anahtar] = JSON.stringify(meta);
+  try { p.setProperties(yeni); }
+  catch (e) { throw new Error('Depolama alanı doldu. Kullanılmayan öğrencileri ya da eski haftaları silerek yer aç.'); }
+  for (var k = parcalar.length; k < eskiN; k++) p.deleteProperty(anahtar + '_' + k);
 }
 
-function basliklar_(sh, basliklar) {
-  sh.getRange(1, 1, sh.getMaxRows(), basliklar.length).setNumberFormat('@');
-  sh.getRange(1, 1, 1, basliklar.length).setValues([basliklar]).setFontWeight('bold');
-  sh.setFrozenRows(1);
+function kayitSil_(anahtar) {
+  var p = ozellik_();
+  var m = p.getProperty(anahtar);
+  if (!m) return;
+  var n = JSON.parse(m).n;
+  for (var i = 0; i < n; i++) p.deleteProperty(anahtar + '_' + i);
+  p.deleteProperty(anahtar);
 }
 
-function sayfa_(ad) { return tablo_().getSheetByName(ad); }
-
-function metin_(x) {
-  if (Object.prototype.toString.call(x) === '[object Date]') return Utilities.formatDate(x, SAAT_DILIMI, 'yyyy-MM-dd');
-  return String(x);
-}
-
-function satirBul_(sh, u, hafta) {
-  var n = sh.getLastRow();
-  if (n < 2) return 0;
-  var v = sh.getRange(2, 1, n - 1, hafta == null ? 1 : 2).getValues();
-  for (var i = 0; i < v.length; i++) {
-    if (metin_(v[i][0]) === u && (hafta == null || metin_(v[i][1]) === hafta)) return i + 2;
-  }
-  return 0;
-}
-
-function satirYaz_(sh, satir, degerler) {
-  if (!satir) {
-    satir = sh.getLastRow() + 1;
-    if (satir > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), 100);
-  }
-  var r = sh.getRange(satir, 1, 1, degerler.length);
-  r.setNumberFormat('@');
-  r.setValues([degerler.map(function (x) { return String(x); })]);
-  return satir;
-}
-
-function satirlariSil_(sh, u) {
-  var n = sh.getLastRow();
-  if (n < 2) return;
-  var v = sh.getRange(2, 1, n - 1, 1).getValues();
-  for (var i = v.length - 1; i >= 0; i--) if (metin_(v[i][0]) === u) sh.deleteRow(i + 2);
+function doluluk_(hepsi) {
+  var bayt = 0;
+  for (var k in hepsi) bayt += k.length + String(hepsi[k]).length;
+  return Math.min(100, Math.ceil(bayt / (KOTA / 100)));
 }
 
 function jsonKontrol_(json, ad) {
-  if (typeof json !== 'string' || json.length > 45000) throw new Error(ad + ' çok büyük.');
+  if (typeof json !== 'string' || json.length > 60000) throw new Error(ad + ' çok büyük.');
   var o = JSON.parse(json);
   if (!o || typeof o !== 'object' || Array.isArray(o)) throw new Error(ad + ' bozuk.');
   return o;
@@ -234,12 +219,11 @@ function bosTakip_() {
   });
 }
 
+function haftaKey_(u, hafta) { return 'h_' + u + '_' + hafta; }
+
 function haftaOku_(u, hafta) {
-  var sh = sayfa_(SAYFA_HAFTA);
-  var r = satirBul_(sh, u, hafta);
-  if (!r) return null;
-  var v = sh.getRange(r, 3, 1, 2).getValues()[0];
-  return { satir: r, json: String(v[0]), rev: Number(v[1]) || 0 };
+  var r = kayitOku_(haftaKey_(u, hafta));
+  return r ? { json: r.json, rev: Number(r.meta.rev) || 0 } : null;
 }
 
 function haftaOzet_(o) {
@@ -254,27 +238,30 @@ function haftaOzet_(o) {
   return { soru: soru, yapildi: yap, planli: pl };
 }
 
-function haftaYaz_(u, hafta, json, rev, satir) {
-  var oz = haftaOzet_(JSON.parse(json));
-  satirYaz_(sayfa_(SAYFA_HAFTA), satir || 0, [u, hafta, json, rev, new Date().toISOString(), oz.soru, oz.yapildi, oz.planli]);
-}
-
-function haftalar_(u) {
-  var sh = sayfa_(SAYFA_HAFTA);
-  var n = sh.getLastRow();
-  if (n < 2) return [];
-  var v = sh.getRange(2, 1, n - 1, 2).getValues();
-  var out = [];
-  for (var i = 0; i < v.length; i++) if (metin_(v[i][0]) === u) out.push(metin_(v[i][1]));
+function haftalar_(u, hepsi) {
+  hepsi = hepsi || ozellik_().getProperties();
+  var on = 'h_' + u + '_', out = [];
+  for (var k in hepsi) {
+    if (k.indexOf(on) !== 0) continue;
+    var h = k.slice(on.length);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(h)) out.push(h);
+  }
   return out.sort();
 }
 
+function haftaYaz_(u, hafta, json, rev) {
+  var oz = haftaOzet_(JSON.parse(json));
+  kayitYaz_(haftaKey_(u, hafta), json, { rev: rev, soru: oz.soru, yapildi: oz.yapildi, planli: oz.planli });
+  var liste = haftalar_(u);
+  while (liste.length > MAX_HAFTA) {           // en eski haftaları sil
+    var eski = liste.shift();
+    if (eski !== hafta) kayitSil_(haftaKey_(u, eski));
+  }
+}
+
 function takipOku_(u) {
-  var sh = sayfa_(SAYFA_TAKIP);
-  var r = satirBul_(sh, u);
-  if (!r) return null;
-  var v = sh.getRange(r, 2, 1, 5).getValues()[0];
-  return { satir: r, json: String(v[0]), rev: Number(v[1]) || 0, bitti: Number(v[3]) || 0, toplam: Number(v[4]) || 0 };
+  var r = kayitOku_('t_' + u);
+  return r ? { json: r.json, rev: Number(r.meta.rev) || 0, bitti: Number(r.meta.bitti) || 0, toplam: Number(r.meta.toplam) || 0 } : null;
 }
 
 function ogrenciVerisi_(u) {
@@ -286,41 +273,36 @@ function ogrenciVerisi_(u) {
   return {
     takip: takipJson, takipRev: t ? t.rev : 0,
     hafta: hafta, haftaJson: h ? h.json : null, haftaRev: h ? h.rev : 0,
-    haftalar: haftalar_(u)
+    haftalar: haftalar_(u), maxHafta: MAX_HAFTA
   };
 }
 
 function ogrenciListesi_() {
-  var hepsi = ozellik_().getProperties();
-  var hs = sayfa_(SAYFA_HAFTA), ts = sayfa_(SAYFA_TAKIP);
-  var son = {}, tk = {};
+  var p = ozellik_();
+  var hepsi = p.getProperties();
+  // Eski sürümlerden kalan saatlik programları temizle.
+  var temizlendi = false;
+  for (var x in hepsi) if (x.indexOf('p_') === 0) { p.deleteProperty(x); temizlendi = true; }
+  if (temizlendi) hepsi = p.getProperties();
+
   var bugun = Utilities.formatDate(new Date(), SAAT_DILIMI, 'yyyy-MM-dd');
-  var n = hs.getLastRow();
-  if (n >= 2) {
-    var a = hs.getRange(2, 1, n - 1, 2).getValues();
-    var b = hs.getRange(2, 6, n - 1, 3).getValues();
-    for (var i = 0; i < a.length; i++) {
-      var u = metin_(a[i][0]), h = metin_(a[i][1]);
-      if (h > bugun) continue; // ileriye hazırlanmış haftalar değil, içinde bulunulan hafta
-      if (!son[u] || h > son[u].hafta) son[u] = { hafta: h, soru: Number(b[i][0]) || 0, yapildi: Number(b[i][1]) || 0, planli: Number(b[i][2]) || 0 };
-    }
-  }
-  var m = ts.getLastRow();
-  if (m >= 2) {
-    var c = ts.getRange(2, 1, m - 1, 1).getValues();
-    var d = ts.getRange(2, 5, m - 1, 2).getValues();
-    for (var j = 0; j < c.length; j++) tk[metin_(c[j][0])] = { bitti: Number(d[j][0]) || 0, toplam: Number(d[j][1]) || 0 };
-  }
   var liste = [];
   for (var key in hepsi) {
     if (key.indexOf('u_') !== 0) continue;
     var k = JSON.parse(hepsi[key]);
     if (k.r !== 's') continue;
-    var uu = key.slice(2);
-    liste.push({ u: uu, n: k.n, son: k.son || 0, hafta: son[uu] || null, konu: tk[uu] || null });
+    var u = key.slice(2);
+    var son = null;
+    haftalar_(u, hepsi).forEach(function (h) {
+      if (h > bugun) return; // ileriye hazırlanmış haftalar değil, içinde bulunulan hafta
+      var m = JSON.parse(hepsi[haftaKey_(u, h)]);
+      son = { hafta: h, soru: Number(m.soru) || 0, yapildi: Number(m.yapildi) || 0, planli: Number(m.planli) || 0 };
+    });
+    var tm = hepsi['t_' + u] ? JSON.parse(hepsi['t_' + u]) : null;
+    liste.push({ u: u, n: k.n, son: k.son || 0, hafta: son, konu: tm ? { bitti: Number(tm.bitti) || 0, toplam: Number(tm.toplam) || 0 } : null });
   }
-  liste.sort(function (x, y) { return x.n.localeCompare(y.n, 'tr'); });
-  return { ogrenciler: liste, tabloUrl: tablo_().getUrl() };
+  liste.sort(function (a, b) { return a.n.localeCompare(b.n, 'tr'); });
+  return { ogrenciler: liste, doluluk: doluluk_(hepsi) };
 }
 
 function oturumVerisi_(u, k, jeton) {
@@ -328,8 +310,8 @@ function oturumVerisi_(u, k, jeton) {
   if (k.r === 'a') {
     var l = ogrenciListesi_();
     r.ogrenciler = l.ogrenciler;
-    r.tabloUrl = l.tabloUrl;
-    r.adres = ScriptApp.getService().getUrl();
+    r.doluluk = l.doluluk;
+    r.adres = ADRES;
   } else {
     r.ogrenci = ogrenciVerisi_(u);
   }
@@ -356,7 +338,6 @@ function kurulum(ad, kullanici, sifre) {
     var mevcut = kisiOku_(u);
     if (mevcut && mevcut.r === 's') throw new Error('Bu kullanıcı adı bir öğrenciye ait. Başka bir ad seç.');
     gizli_();
-    tablo_();
     var k = yeniKisi_(ad, sifre, 'a');
     k.son = Date.now();
     kisiYaz_(u, k);
@@ -440,7 +421,7 @@ function haftaKaydet(jeton, u, hafta, json, rev) {
       }
     }
     var yeni = JSON.stringify(sonuc);
-    haftaYaz_(u, hafta, yeni, rv + 1, mevcut ? mevcut.satir : 0);
+    haftaYaz_(u, hafta, yeni, rv + 1);
     return { json: yeni, rev: rv + 1 };
   });
 }
@@ -450,8 +431,7 @@ function haftaSil(jeton, u, hafta) {
   u = hedefOgrenci_(o, u);
   hafta = haftaAnahtar_(hafta);
   return kilitle_(function () {
-    var mevcut = haftaOku_(u, hafta);
-    if (mevcut) sayfa_(SAYFA_HAFTA).deleteRow(mevcut.satir);
+    kayitSil_(haftaKey_(u, hafta));
     return haftalar_(u);
   });
 }
@@ -477,7 +457,7 @@ function takipKaydet(jeton, u, json, rev, ozet) {
       if (gelen.konular && typeof gelen.konular === 'object' && !Array.isArray(gelen.konular)) sonuc.konular = gelen.konular;
     }
     var yeni = JSON.stringify(sonuc);
-    satirYaz_(sayfa_(SAYFA_TAKIP), mevcut ? mevcut.satir : 0, [u, yeni, rv + 1, new Date().toISOString(), bitti, toplam]);
+    kayitYaz_('t_' + u, yeni, { rev: rv + 1, bitti: bitti, toplam: toplam });
     return { json: yeni, rev: rv + 1 };
   });
 }
@@ -507,9 +487,11 @@ function ogrenciSil(jeton, u) {
   return kilitle_(function () {
     var k = kisiOku_(u);
     if (!k || k.r !== 's') throw new Error('Öğrenci bulunamadı.');
-    ozellik_().deleteProperty('u_' + u);
-    satirlariSil_(sayfa_(SAYFA_HAFTA), u);
-    satirlariSil_(sayfa_(SAYFA_TAKIP), u);
+    var p = ozellik_();
+    var hepsi = p.getProperties();
+    for (var key in hepsi) {
+      if (key === 'u_' + u || key === 't_' + u || key.indexOf('t_' + u + '_') === 0 || key.indexOf('h_' + u + '_') === 0) p.deleteProperty(key);
+    }
     return ogrenciListesi_();
   });
 }

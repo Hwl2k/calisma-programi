@@ -5,7 +5,7 @@
 - **Site:** <https://hwl2k.github.io/calisma-programi/>
 - **Doğrudan adres** (kısa adres açılmazsa ya da telefonda giriş hatırlanmazsa):
   <https://script.google.com/macros/s/AKfycbwp1a5a1sPHI0htQHCEGRUvwtE-pb7PD51c30ebVnxq5bQPblQrlGIknHz9ap_tc19z/exec>
-- **Veriler:** Öğretmenin Google Drive'ındaki "Çalışma Programı – Veriler" e-tablosu. Kullanıcılar ve şifre özetleri Apps Script projesinin özelliklerinde durur; bu depoda veri ya da şifre yoktur.
+- **Veriler:** Apps Script projesinin kendi saklama alanında ("Komut dosyası özellikleri") sıkıştırılmış olarak durur; her öğrenci için son 8 hafta tutulur. Drive ya da E-Tablolar izni gerekmez. Şifrelerin yalnızca özeti saklanır; bu depoda veri ya da şifre yoktur.
 
 ## Klasörler
 
