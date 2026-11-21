@@ -1,4 +1,5 @@
 # apps-script/ klasöründe bir değişiklik main dalına geldiğinde siteyi Google'a yükler.
+# El ile çalıştırmak için: GitHub > Actions > "Google'a yayınla" > Run workflow.
 name: Google'a yayınla
 
 on:
