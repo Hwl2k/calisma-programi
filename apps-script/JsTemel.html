@@ -88,11 +88,13 @@
   const icon = (n, cls) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"' + (cls ? ' class="' + cls + '"' : '') + '>' + (IP[n] || '') + '</svg>';
   // Logo: Abacus'taki YKS Takip simgesi (daire içinde "YKS")
   const LOGO = '<span class="mark"><svg viewBox="0 0 256 256" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="17" stroke-linecap="square" stroke-linejoin="miter"><path d="M30 98 L52 130 L74 98 M52 130 L52 166"/><path d="M108 98 V166 M154 98 L116 132 L154 166"/><path d="M222 106 C214 96 184 94 184 114 C184 134 224 126 224 148 C224 170 192 170 182 158"/></g></svg></span>';
-  // Tema: 'koyu' (varsayılan, Abacus görünümü) ya da 'acik'
-  const tema = () => document.documentElement.dataset.theme === 'acik' ? 'acik' : 'koyu';
+  // Tema: 'yesil' (varsayılan, Uber Eats tarzı), 'koyu' (Abacus görünümü) ya da 'acik' (mavi kurumsal)
+  const TEMALAR = ['yesil', 'koyu', 'acik'];
+  const tema = () => TEMALAR.includes(document.documentElement.dataset.theme) ? document.documentElement.dataset.theme : 'yesil';
   function temaUygula(t){
+    if (!TEMALAR.includes(t)) t = 'yesil';
     document.documentElement.dataset.theme = t; lsSet('cp-tema', t);
-    const b = document.getElementById('themeBtn'); if (b) b.textContent = t === 'koyu' ? 'Açık temaya geç' : 'Koyu temaya geç';
+    $$('#temaSec [data-tema]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tema === t)));
   }
 
   // ---------------------------------------------------------------- küçük yardımcılar

@@ -521,4 +521,103 @@ dialog form>*{flex-shrink:0}
 [data-theme="koyu"] dialog::backdrop{background:rgb(0 0 0/.7)}
 [data-theme="koyu"] .syncpill[data-s="err"]{border-color:#5C2323}
 [data-theme="koyu"] .btn.danger:hover{border-color:#5C2323}
+
+/* ---------------- Yeşil tema (Uber Eats tarzı): beyaz zemin, siyah yazı ve düğmeler, yeşil vurgular, hap düğmeler ---------------- */
+:root[data-theme="yesil"]{
+  color-scheme:light;
+  --bg:#FFFFFF; --surface:#FFFFFF; --surface-2:#F6F6F6; --ink:#000000; --ink-2:#333333; --muted:#6B6B6B; --faint:#A6A6A6;
+  --line:#EEEEEE; --line-2:#DDDDDD; --line-soft:#F3F3F3; --hover:#F6F6F6;
+  --brand:#000000; --brand-2:#000000; --brand-50:#F3F3F3; --brand-100:#EEEEEE; --on-brand:#FFFFFF;
+  --nav:#FFFFFF; --nav-2:#F3F3F3; --nav-ink:#333333; --nav-av:#06C167;
+  --green:#06C167; --gold:#06C167;
+  --ok:#05944F; --ok-50:#E6F4EC; --no:#E11900; --no-50:#FFEFED; --warn:#9F6402; --warn-50:#FFF4DB;
+  --series:#05A357; --grid:#EEEEEE;
+  --navy:#000000; --day:#EEEEEE; --day-today:#CDF3DF; --subj:#F6F6F6; --wk-line:#E2E2E2; --day-ink:#000000; --subj-ink:#000000;
+  --shadow:none; --shadow-lg:0 16px 48px rgb(0 0 0/.16); --ring:0 0 0 3px rgb(6 193 103/.35);
+  --info-ink:#000000; --seg-bg:#EEEEEE; --badge-bg:#EEEEEE; --appbar:rgb(255 255 255/.94); --tip-bg:#000000; --tip-ink:#FFFFFF;
+  --mark-bg:#000000; --mark-ink:#FFFFFF;
+  --f:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif; --f-d:"Inter",system-ui,sans-serif;
+}
+[data-theme="yesil"] body{letter-spacing:-.011em}
+[data-theme="yesil"] h1{font-size:1.65rem;font-weight:800;letter-spacing:-.03em}
+[data-theme="yesil"] h2{font-weight:700}
+[data-theme="yesil"] .btn{border-radius:999px;background:#EEEEEE;border-color:#EEEEEE;font-weight:600}
+[data-theme="yesil"] .btn:hover{background:#E2E2E2;border-color:#E2E2E2}
+[data-theme="yesil"] .btn.primary{background:#000000;border-color:#000000;color:#FFFFFF;box-shadow:none}
+[data-theme="yesil"] .btn.primary:hover{background:#333333;border-color:#333333;box-shadow:none}
+[data-theme="yesil"] .btn.ghost{background:transparent;border-color:transparent}
+[data-theme="yesil"] .btn.ghost:hover{background:#F3F3F3}
+[data-theme="yesil"] .btn.danger{background:#FFEFED;border-color:#FFEFED;color:#E11900}
+[data-theme="yesil"] .btn.kill{background:#E11900;border-color:#E11900;color:#FFFFFF}
+[data-theme="yesil"] input[type="text"],[data-theme="yesil"] input[type="password"],[data-theme="yesil"] input[type="number"],[data-theme="yesil"] input[type="search"],[data-theme="yesil"] input[type="date"],[data-theme="yesil"] select,[data-theme="yesil"] textarea{background:#F3F3F3;border-color:#F3F3F3;border-radius:8px}
+[data-theme="yesil"] input:focus,[data-theme="yesil"] select:focus,[data-theme="yesil"] textarea:focus{background:#FFFFFF;border-color:#000000;box-shadow:none}
+[data-theme="yesil"] .card{border-color:#EEEEEE}
+[data-theme="yesil"] .kpi{background:#F6F6F6;border-color:#F6F6F6}
+[data-theme="yesil"] .kpi-v{font-size:1.75rem;font-weight:800;letter-spacing:-.03em}
+[data-theme="yesil"] .seg{border-radius:999px}
+[data-theme="yesil"] .seg button,[data-theme="yesil"] .seg label span{border-radius:999px;color:#333333}
+[data-theme="yesil"] .seg button[aria-pressed="true"],[data-theme="yesil"] .seg button[aria-selected="true"],[data-theme="yesil"] .seg label:has(input:checked) span{background:#000000;color:#FFFFFF;box-shadow:none}
+[data-theme="yesil"] .badge.brand{background:#06C167;color:#000000}
+[data-theme="yesil"] .meter i{background:#05A357}
+[data-theme="yesil"] .meter.warn i{background:#FFC043}
+[data-theme="yesil"] .meter.no i{background:#E11900}
+[data-theme="yesil"] .side{color:#000000}
+[data-theme="yesil"] .info{background:#F6F6F6;border-color:#EEEEEE}
+[data-theme="yesil"] .login-art{background:#06C167;color:#000000}
+[data-theme="yesil"] .art-t{color:#000000;font-size:2.6rem;font-weight:800;letter-spacing:-.04em}
+[data-theme="yesil"] .art-p{color:rgb(0 0 0/.75)}
+[data-theme="yesil"] .art-list li{color:#000000;font-weight:500}
+[data-theme="yesil"] .art-list li::before{background:#000000}
+[data-theme="yesil"] .login-main{background:#FFFFFF}
+[data-theme="yesil"] .login-card{box-shadow:none;border:1px solid #EEEEEE}
+[data-theme="yesil"] .login-card h1{font-size:1.9rem}
+[data-theme="yesil"] .login-brand{color:#000000}
+[data-theme="yesil"] .side{border-right:1px solid #EEEEEE}
+[data-theme="yesil"] .side-brand{border-bottom-color:#EEEEEE}
+[data-theme="yesil"] .side-brand small{color:#6B6B6B}
+[data-theme="yesil"] .side-nav .navh{color:#A6A6A6}
+[data-theme="yesil"] .nv{color:#333333;border-radius:999px}
+[data-theme="yesil"] .nv:hover{background:#F3F3F3;color:#000000}
+[data-theme="yesil"] .nv[aria-current="page"]{background:#000000;color:#FFFFFF;box-shadow:none}
+[data-theme="yesil"] .nv:focus-visible{outline-color:#000000}
+[data-theme="yesil"] .nv .nv-sub{color:#6B6B6B}
+[data-theme="yesil"] .side-user{background:#F6F6F6;color:#000000}
+[data-theme="yesil"] .side-user small{color:#6B6B6B}
+[data-theme="yesil"] .side-user .avatar{color:#000000}
+[data-theme="yesil"] .avatar{background:#EEEEEE;color:#000000}
+[data-theme="yesil"] .bb[aria-current="page"]{color:#000000}
+[data-theme="yesil"] .bb[aria-current="page"]::after{content:"";width:18px;height:3px;border-radius:999px;background:#06C167;margin-top:1px}
+[data-theme="yesil"] .tab[aria-selected="true"]{color:#000000;border-bottom:3px solid #000000}
+[data-theme="yesil"] .dchip{border-radius:14px}
+[data-theme="yesil"] .dchip.today{border-color:#06C167}
+[data-theme="yesil"] .dchip[aria-selected="true"]{background:#000000;border-color:#000000;color:#FFFFFF}
+[data-theme="yesil"] .dchip i.full{background:#06C167}
+[data-theme="yesil"] .task{border-color:#EEEEEE;border-left-color:#DDDDDD}
+[data-theme="yesil"] .task.ok{border-left-color:#06C167}
+[data-theme="yesil"] .task-act .sbtn{border-radius:999px;background:#EEEEEE;border-color:#EEEEEE}
+[data-theme="yesil"] .task-act .sbtn.ok[aria-pressed="true"]{background:#06C167;border-color:#06C167;color:#000000}
+[data-theme="yesil"] .chk[aria-pressed="true"]{background:#06C167;border-color:#06C167;color:#000000}
+[data-theme="yesil"] .ico{background:#F3F3F3;color:#000000}
+[data-theme="yesil"] .ex-date{background:#F3F3F3;color:#000000;border-radius:999px}
+[data-theme="yesil"] .ex-t .pills span{background:#F3F3F3;border-color:#F3F3F3}
+[data-theme="yesil"] .pill,[data-theme="yesil"] .kchip{background:#EEEEEE;border-color:#EEEEEE}
+[data-theme="yesil"] .msg.u{background:#000000;color:#FFFFFF}
+[data-theme="yesil"] .msg.m{border-color:#EEEEEE}
+[data-theme="yesil"] .chat-log{background:#FFFFFF}
+[data-theme="yesil"] .bot-av{background:#06C167;color:#000000}
+[data-theme="yesil"] .send{background:#000000;color:#FFFFFF;border-radius:999px}
+[data-theme="yesil"] .sugg button{background:#F3F3F3;border-color:#F3F3F3}
+[data-theme="yesil"] .sugg button:hover{border-color:#000000;color:#000000}
+[data-theme="yesil"] .wk thead th,[data-theme="yesil"] .wk th.rl,[data-theme="yesil"] .wk tbody.tot th.lbl{border-color:#222222}
+[data-theme="yesil"] .wk tbody.sgrp tr:first-child>*,[data-theme="yesil"] .wk tbody.tot tr:first-child>*{border-top-color:#000000}
+[data-theme="yesil"] .wk td.sigma{background:#06C167;color:#000000}
+[data-theme="yesil"] .dbtn[aria-pressed="true"]{border-left-color:#06C167}
+[data-theme="yesil"] .menu{border:1px solid #EEEEEE}
+[data-theme="yesil"] dialog{border-radius:16px}
+@media (max-width:719px){ [data-theme="yesil"] dialog{border-radius:16px 16px 0 0} }
+/* menüdeki tema seçimi */
+.menu-tema{display:flex;flex-direction:column;gap:.4rem;padding:.5rem .7rem .6rem;border-bottom:1px solid var(--line);margin-bottom:.3rem}
+.menu-tema small{color:var(--muted);font-size:.76rem}
+.menu-tema .seg{display:flex}
+.menu-tema .seg button{flex:1;justify-content:center;padding:.32rem .5rem;font-size:.8rem}
 </style>
