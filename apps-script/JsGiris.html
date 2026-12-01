@@ -1,0 +1,202 @@
+  // ================================================================ JsGiris: giriş, menüler, sayfa geçişleri
+  const SUBS = [
+    { k: 'ozet', ad: 'Özet', adO: 'Ana Sayfa', i: 'home' },
+    { k: 'program', ad: 'Program', i: 'cal' },
+    { k: 'deneme', ad: 'Denemeler', i: 'exam' },
+    { k: 'konu', ad: 'Konular', i: 'target' },
+    { k: 'asistan', ad: 'Asistan', i: 'spark' },
+    { k: 'ayar', ad: 'Ayarlar', i: 'sliders', staff: true }
+  ];
+  const VIEWS = [
+    { k: 'panel', ad: 'Panel', i: 'grid' },
+    { k: 'list', ad: 'Öğrenciler', i: 'users' },
+    { k: 'coaches', ad: 'Koçlar', i: 'brief', admin: true },
+    { k: 'settings', ad: 'Ayarlar', i: 'sliders', admin: true }
+  ];
+  const subOk = k => SUBS.some(s => s.k === k && (!s.staff || S.staff)) ? k : null;
+  const subAd = k => { const s = SUBS.find(x => x.k === k); return s ? (!S.staff && s.adO ? s.adO : s.ad) : ''; };
+
+  function show(id){ ['boot', 'login', 'app'].forEach(x => { $('#' + x).hidden = x !== id; }); }
+  function applyKurum(){
+    const ad = S.kurum || 'Çalışma Programı';
+    $$('[data-kurum]').forEach(n => { n.textContent = ad; });
+    document.title = ad;
+  }
+
+  // ---------------------------------------------------------------- giriş ekranı
+  function showLogin(msg){
+    show('login'); applyKurum();
+    $('#loginT').textContent = kurulu ? 'Giriş yap' : 'Yönetici hesabını oluştur';
+    $('#loginSub').textContent = kurulu ? 'Kullanıcı adın ve şifrenle gir.' : 'Kurumun ilk hesabı. Bu hesapla koç ve öğrenci hesaplarını açacaksın.';
+    $('#setupNote').hidden = kurulu; $('#nameField').hidden = kurulu; $('#loginHelp').hidden = !kurulu;
+    $('#liBtn').textContent = kurulu ? 'Giriş yap' : 'Hesabı oluştur ve gir';
+    $('#liPass').autocomplete = kurulu ? 'current-password' : 'new-password';
+    $('#liPass').value = '';
+    $('#loginForm').hidden = false; $('#recForm').hidden = true;
+    showErr('#liErr', msg || '');
+    (kurulu ? $('#liUser') : $('#liName')).focus();
+  }
+  function showRecover(){
+    $('#loginT').textContent = 'Yönetici hesabını kurtar'; $('#loginSub').textContent = '';
+    $('#loginForm').hidden = true; $('#loginHelp').hidden = true; $('#setupNote').hidden = true; $('#recForm').hidden = false;
+    showErr('#rcErr', ''); $('#rcCode').focus();
+  }
+
+  function enter(r){
+    kurulu = true;
+    S.token = r.jeton; lsSet(TOKEN_KEY, r.jeton);
+    S.me = r.kisi; S.rol = r.kisi.r; S.admin = S.rol === 'a'; S.staff = S.rol !== 's';
+    S.kurum = r.kurum || ''; S.yz = !!r.yz; S.kocAd = r.kocAd || '';
+    applyKurum();
+    const ini = initials(S.me.n);
+    $('#userAv').textContent = ini; $('#sideAv').textContent = ini;
+    $('#sideName').textContent = S.me.n; $('#menuName').textContent = S.me.n;
+    $('#menuRole').textContent = ROL_AD[S.rol] + (S.kocAd ? ' · Koçun: ' + S.kocAd : '');
+    $('#sideRole').textContent = ROL_AD[S.rol] + ' girişi';
+    renderNav(); show('app');
+    if (S.staff) {
+      S.students = r.ogrenciler || []; S.kocler = r.kocler || []; S.adres = r.adres || ''; S.doluluk = r.doluluk || 0;
+      $('#siteUrl').value = S.adres;
+      const last = lsGet(LAST_KEY) || '';
+      const v = last.indexOf('__') === 0 ? VIEWS.find(x => '__' + x.k === last && (!x.admin || S.admin)) : null;
+      if (v) go(v.k);
+      else if (last && S.students.some(s => s.u === last)) openStudent(last, subOk(lsGet(SUB_KEY)));
+      else go('panel');
+    } else {
+      S.view = 'stu'; S.cur = { u: S.me.u, n: S.me.n };
+      S.sub = subOk(lsGet(SUB_KEY)) || 'ozet';
+      setView(); loadStudent(r.ogrenci);
+    }
+  }
+  async function logout(msg, expired){
+    if (!expired) { try { await saveAll(); } catch (e) {} }
+    weekSaver.cancel(); takipSaver.cancel();
+    lsDel(TOKEN_KEY);
+    try { Object.keys(localStorage).filter(k => k.indexOf(CHAT_KEY) === 0).forEach(lsDel); } catch (e) {}
+    Object.assign(S, { token: null, me: null, cur: null, students: [], kocler: [], newPw: {}, takip: null, haftaDoc: null, denemeler: [], analiz: null, chat: {} });
+    ['#ced', '#sed', '#pw', '#addDlg', '#denDlg'].forEach(d => closeDialog($(d)));
+    closeMenu();
+    showLogin(msg);
+  }
+
+  async function boot(){
+    if (!HAS_GAS) { show('login'); showErr('#liErr', 'Bu sayfa Google Apps Script üzerinde çalışır.'); return; }
+    const t = lsGet(TOKEN_KEY);
+    try {
+      const r = await gas('baslat', t || '');
+      kurulu = !!r.kurulu; S.kurum = r.kurum || '';
+      if (!kurulu) showLogin();
+      else if (!r.kisi) { if (t) lsDel(TOKEN_KEY); showLogin(t ? 'Oturumun sona erdi. Tekrar giriş yap.' : ''); }
+      else enter(r);
+    } catch (e) { showLogin('Sunucuya ulaşılamadı: ' + errMsg(e)); }
+  }
+  $('#loginForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const u = $('#liUser').value, p = $('#liPass').value;
+    if (!u.trim() || !p || (!kurulu && !$('#liName').value.trim())) { showErr('#liErr', kurulu ? 'Kullanıcı adını ve şifreni yaz.' : 'Adını, kullanıcı adını ve şifreni yaz.'); return; }
+    const b = $('#liBtn'); const label = b.textContent; b.disabled = true; b.textContent = 'Bekle…'; showErr('#liErr', '');
+    try { enter(kurulu ? await gas('giris', u, p) : await gas('kurulum', $('#liName').value, u, p)); }
+    catch (err) {
+      const m = errMsg(err);
+      if (!kurulu && m.indexOf('zaten var') >= 0) { kurulu = true; showLogin(m); } else { showErr('#liErr', m); $('#liPass').select(); }
+    } finally { b.disabled = false; b.textContent = kurulu ? 'Giriş yap' : label; }
+  });
+  $('#forgotBtn').addEventListener('click', showRecover);
+  $('#rcBack').addEventListener('click', () => showLogin(''));
+  $('#recForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const code = $('#rcCode').value, name = $('#rcName').value, user = $('#rcUser').value, pass = $('#rcPass').value;
+    if (!code.trim() || !name.trim() || !user.trim() || !pass) { showErr('#rcErr', 'Dört alanı da doldur.'); return; }
+    const b = $('#rcBtn'); b.disabled = true; showErr('#rcErr', '');
+    try { enter(await gas('yoneticiKurtar', code, name, user, pass)); toast('Yönetici hesabın yenilendi.'); }
+    catch (err) { showErr('#rcErr', errMsg(err)); }
+    finally { b.disabled = false; }
+  });
+
+  // ---------------------------------------------------------------- menüler
+  function navItems(){
+    if (!S.staff) return SUBS.filter(s => !s.staff).map(s => ({ k: s.k, ad: s.adO || s.ad, i: s.i }));
+    return VIEWS.filter(v => !v.admin || S.admin);
+  }
+  function renderNav(){
+    const side = $('#sideNav'), bottom = $('#bottomNav'); side.replaceChildren(); bottom.replaceChildren();
+    side.append(el('div', 'navh', S.staff ? 'Yönetim' : 'Öğrenci'));
+    navItems().forEach(it => {
+      const a = el('button', 'nv'); a.type = 'button'; a.dataset.nav = it.k; a.innerHTML = icon(it.i); a.append(it.ad); side.append(a);
+      const b = el('button', 'bb'); b.type = 'button'; b.dataset.nav = it.k; b.innerHTML = icon(it.i); b.append(it.ad); bottom.append(b);
+    });
+    if (S.staff && S.view === 'stu' && S.cur) {
+      const a = el('button', 'nv'); a.type = 'button'; a.dataset.nav = '__stu'; a.innerHTML = icon('book');
+      a.append(S.cur.n); a.setAttribute('aria-current', 'page'); side.append(a);
+    }
+    markNav();
+  }
+  function markNav(){
+    const cur = S.staff ? (S.view === 'stu' ? (S.from === 'panel' ? 'panel' : 'list') : S.view) : S.sub;
+    $$('[data-nav]').forEach(b => {
+      const on = S.staff && S.view === 'stu' ? b.dataset.nav === '__stu' : b.dataset.nav === cur;
+      const bottomOn = b.classList.contains('bb') && b.dataset.nav === cur;
+      if (on || bottomOn) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    });
+  }
+  function onNav(e){
+    const b = e.target.closest('[data-nav]'); if (!b) return;
+    const k = b.dataset.nav;
+    if (k === '__stu') { if (S.sub !== 'ozet') setSub('ozet'); return; }
+    if (S.staff) go(k); else setSub(k);
+  }
+  $('#sideNav').addEventListener('click', onNav);
+  $('#bottomNav').addEventListener('click', onNav);
+  $('#backBtn').innerHTML = icon('back');
+  $('#backBtn').addEventListener('click', () => go(S.from === 'panel' ? 'panel' : 'list'));
+
+  function closeMenu(){ $('#userMenu').hidden = true; $('#userBtn').setAttribute('aria-expanded', 'false'); }
+  function toggleMenu(){ const m = $('#userMenu'); m.hidden = !m.hidden; $('#userBtn').setAttribute('aria-expanded', String(!m.hidden)); if (!m.hidden) $('#pwBtn').focus(); }
+  $('#userBtn').addEventListener('click', e => { e.stopPropagation(); toggleMenu(); });
+  $('#sideUser').addEventListener('click', e => { e.stopPropagation(); toggleMenu(); });
+  document.addEventListener('click', e => { if (!$('#userMenu').hidden && !e.target.closest('#userMenu')) closeMenu(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#userMenu').hidden) { closeMenu(); $('#userBtn').focus(); } });
+  $('#outBtn').addEventListener('click', () => { closeMenu(); logout(''); });
+  $('#pwBtn').addEventListener('click', () => { closeMenu(); openPw('self'); });
+  $('#sync').addEventListener('click', () => { if ($('#sync').dataset.s === 'err') { weekSaver.flush(); takipSaver.flush(); } });
+
+  // ---------------------------------------------------------------- görünümler
+  async function go(view){
+    if (S.view === 'stu' && S.cur) await saveAll();
+    S.view = view; S.cur = null; S.takip = null; S.haftaDoc = null; S.denemeler = []; S.analiz = null;
+    lsSet(LAST_KEY, '__' + view);
+    setView();
+    if (view === 'panel') renderPanel(); else if (view === 'list') renderList(); else if (view === 'coaches') renderCoaches(); else if (view === 'settings') loadSettings();
+    if (view !== 'settings') refreshList();
+    window.scrollTo(0, 0);
+  }
+  async function refreshList(){
+    try {
+      const r = await gas('ogrenciler', S.token);
+      applyList(r);
+    } catch (e) { fail(e); }
+  }
+  function applyList(r){
+    S.students = r.ogrenciler || []; S.doluluk = r.doluluk || 0; if (r.kocler) S.kocler = r.kocler;
+    if (S.view === 'panel') renderPanel(); else if (S.view === 'list') renderList(); else if (S.view === 'coaches') renderCoaches();
+  }
+  function setView(){
+    const v = S.view;
+    $('#vPanel').hidden = v !== 'panel'; $('#vList').hidden = v !== 'list'; $('#vCoaches').hidden = v !== 'coaches';
+    $('#vSettings').hidden = v !== 'settings'; $('#vStu').hidden = v !== 'stu';
+    $('#backBtn').hidden = !(S.staff && v === 'stu');
+    $('#appbarBrand').hidden = S.staff && v === 'stu';
+    renderNav(); setTitle();
+  }
+  function setTitle(){
+    let t = '', s = '';
+    if (S.view === 'stu') {
+      if (S.staff) { t = S.cur ? S.cur.n : ''; s = subAd(S.sub); }
+      else { t = subAd(S.sub); s = S.kurum || 'Çalışma Programı'; }
+    } else {
+      const v = VIEWS.find(x => x.k === S.view);
+      t = S.view === 'panel' ? (S.admin ? 'Yönetim Paneli' : 'Koç Paneli') : (v ? v.ad : '');
+      s = S.kurum || 'Çalışma Programı';
+    }
+    $('#pageT').textContent = t; $('#pageS').textContent = s;
+  }

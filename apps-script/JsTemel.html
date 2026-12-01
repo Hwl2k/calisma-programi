@@ -1,0 +1,415 @@
+  // ================================================================ JsTemel: müfredat, yardımcılar, durum, kaydetme, grafikler
+  const M = {
+    'tyt-tur': ['TYT Türkçe', ['Sözcükte Anlam','Söz Yorumu','Deyim ve Atasözü','Cümlede Anlam','Paragrafta Anlatım Biçimleri','Paragrafta Konu – Ana Düşünce','Paragrafta Yapı','Ses Bilgisi','Yazım Kuralları','Noktalama İşaretleri','Sözcükte Yapı – Ekler','İsimler','Sıfatlar','Zamirler','Zarflar','Edat – Bağlaç – Ünlem','Fiiller (Kip – Kişi – Zaman)','Ek Fiil','Fiilimsiler','Fiilde Çatı','Sözcük Grupları','Cümlenin Ögeleri','Cümle Türleri','Anlatım Bozukluğu']],
+    'tyt-mat': ['TYT Matematik', ['Temel Kavramlar','Sayı Basamakları','Bölme ve Bölünebilme','EBOB – EKOK','Rasyonel Sayılar','Basit Eşitsizlikler','Mutlak Değer','Üslü Sayılar','Köklü Sayılar','Çarpanlara Ayırma','Oran – Orantı','Denklem Çözme','Sayı Problemleri','Kesir Problemleri','Yaş Problemleri','Hareket Problemleri','İşçi Problemleri','Yüzde – Kâr – Zarar Problemleri','Karışım Problemleri','Grafik Problemleri','Rutin Olmayan Problemler','Kümeler','Kartezyen Çarpım','Mantık','Fonksiyonlar','Polinomlar','İkinci Dereceden Denklemler','Permütasyon','Kombinasyon','Binom','Olasılık','Veri – İstatistik']],
+    'tyt-geo': ['TYT Geometri', ['Doğruda ve Üçgende Açılar','Dik Üçgen ve Pisagor','Özel Üçgenler','İkizkenar ve Eşkenar Üçgen','Açıortay – Kenarortay','Üçgende Eşlik ve Benzerlik','Üçgende Alan','Açı – Kenar Bağıntıları','Çokgenler','Dörtgenler','Yamuk','Paralelkenar','Eşkenar Dörtgen – Deltoid','Dikdörtgen – Kare','Çemberde Açı','Çemberde Uzunluk','Dairede Çevre ve Alan','Noktanın Analitiği','Doğrunun Analitiği','Prizmalar','Piramitler','Küre – Silindir – Koni']],
+    'tyt-fiz': ['TYT Fizik', ['Fizik Bilimine Giriş','Madde ve Özellikleri','Sıvıların Kaldırma Kuvveti','Basınç','Isı, Sıcaklık ve Genleşme','Hareket','Newton\'un Hareket Yasaları','İş, Güç ve Enerji','Elektrostatik','Elektrik Akımı ve Devreler','Manyetizma','Dalgalar','Aydınlanma ve Gölge','Düzlem Ayna','Küresel Aynalar','Kırılma','Mercekler','Renkler']],
+    'tyt-kim': ['TYT Kimya', ['Kimya Bilimi','Atom ve Yapısı','Periyodik Sistem','Kimyasal Türler Arası Etkileşimler','Maddenin Halleri','Doğa ve Kimya','Kimyanın Temel Kanunları','Kimyasal Hesaplamalar (Mol)','Kimyasal Tepkimeler','Karışımlar','Asitler, Bazlar ve Tuzlar','Kimya Her Yerde']],
+    'tyt-biy': ['TYT Biyoloji', ['Canlıların Ortak Özellikleri','Canlıların Temel Bileşenleri','Hücre ve Organelleri','Hücre Zarından Madde Geçişi','Canlıların Sınıflandırılması','Hücre Bölünmeleri (Mitoz – Mayoz)','Eşeysiz ve Eşeyli Üreme','Kalıtım','Ekosistem Ekolojisi','Güncel Çevre Sorunları']],
+    'tyt-tar': ['TYT Tarih', ['Tarih ve Zaman','İnsanlığın İlk Dönemleri','Orta Çağ\'da Dünya','İlk ve Orta Çağlarda Türk Dünyası','İslam Medeniyetinin Doğuşu','İlk Türk İslam Devletleri','Selçuklu Türkiyesi','Beylikten Devlete Osmanlı','Dünya Gücü Osmanlı','Değişim Çağında Avrupa ve Osmanlı','Uluslararası İlişkilerde Denge Stratejisi','Devrimler Çağında Devlet – Toplum İlişkileri','Sermaye ve Emek','XIX. ve XX. Yüzyılda Gündelik Hayat','XX. Yüzyıl Başlarında Osmanlı ve Dünya','Milli Mücadele','Atatürkçülük ve Türk İnkılabı']],
+    'tyt-cog': ['TYT Coğrafya', ['Doğa ve İnsan','Dünya\'nın Şekli ve Hareketleri','Coğrafi Konum','Harita Bilgisi','Atmosfer ve Sıcaklık','Basınç ve Rüzgârlar','Nem, Yağış ve Buharlaşma','İklim Tipleri','İç ve Dış Kuvvetler','Türkiye\'nin Yer Şekilleri','Su, Toprak ve Bitki','Nüfus','Göç','Yerleşme','Ekonomik Faaliyetler','Bölgeler','Ulaşım Yolları','Doğal Afetler']],
+    'tyt-fel': ['TYT Felsefe', ['Felsefenin Konusu','Bilgi Felsefesi','Varlık Felsefesi','Ahlak Felsefesi','Sanat Felsefesi','Din Felsefesi','Siyaset Felsefesi','Bilim Felsefesi','MÖ 6. yy – MS 2. yy Felsefesi','MS 2. – 15. yy Felsefesi','15. – 17. yy Felsefesi','18. – 19. yy Felsefesi','20. yy Felsefesi']],
+    'tyt-din': ['TYT Din Kültürü', ['Bilgi ve İnanç','Din ve İslam','İslam ve İbadet','Gençlik ve Değerler','Allah – İnsan İlişkisi','Hz. Muhammed','Vahiy ve Akıl','İslam Düşüncesinde Yorumlar','Din, Kültür ve Medeniyet','Ahlaki Tutum ve Davranışlar','Yaşayan Dinler']],
+    'ayt-mat': ['AYT Matematik', ['Fonksiyonlar','Polinomlar','İkinci Dereceden Denklemler','Karmaşık Sayılar','Parabol','Eşitsizlikler','Trigonometri','Logaritma','Diziler','Limit ve Süreklilik','Türev','İntegral','Permütasyon – Kombinasyon – Olasılık']],
+    'ayt-geo': ['AYT Geometri', ['Üçgenler (Tekrar)','Çokgenler ve Dörtgenler','Çember ve Daire','Noktanın Analitiği','Doğrunun Analitiği','Dönüşüm Geometrisi','Çemberin Analitiği','Katı Cisimler']],
+    'ayt-fiz': ['AYT Fizik', ['Vektörler','Bağıl Hareket','Newton\'un Hareket Yasaları','Bir Boyutta Sabit İvmeli Hareket','Atışlar','İş, Güç ve Enerji','İtme ve Momentum','Tork ve Denge','Kütle Merkezi','Basit Makineler','Elektriksel Kuvvet ve Alan','Elektriksel Potansiyel','Düzgün Elektrik Alan ve Sığa','Manyetizma ve Elektromanyetik İndüksiyon','Alternatif Akım ve Transformatörler','Çembersel Hareket','Basit Harmonik Hareket','Dalga Mekaniği','Atom Fiziği ve Radyoaktivite','Modern Fizik','Modern Fiziğin Teknolojideki Uygulamaları']],
+    'ayt-kim': ['AYT Kimya', ['Modern Atom Teorisi','Gazlar','Sıvı Çözeltiler ve Çözünürlük','Kimyasal Tepkimelerde Enerji','Kimyasal Tepkimelerde Hız','Kimyasal Tepkimelerde Denge','Asit – Baz Dengesi','Çözünürlük Dengesi','Kimya ve Elektrik','Karbon Kimyasına Giriş','Organik Bileşikler','Enerji Kaynakları ve Bilimsel Gelişmeler']],
+    'ayt-biy': ['AYT Biyoloji', ['Sinir Sistemi','Endokrin Sistem','Duyu Organları','Destek ve Hareket Sistemi','Sindirim Sistemi','Dolaşım ve Bağışıklık Sistemi','Solunum Sistemi','Boşaltım Sistemi','Üreme Sistemi ve Embriyonik Gelişim','Komünite ve Popülasyon Ekolojisi','Nükleik Asitler ve Genetik Şifre','Protein Sentezi','Canlılık ve Enerji','Fotosentez ve Kemosentez','Hücresel Solunum','Bitki Biyolojisi','Canlılar ve Çevre']],
+    'ayt-edb': ['AYT Edebiyat', ['Güzel Sanatlar ve Edebiyat','Şiir Bilgisi','Söz Sanatları','Nazım Biçimleri ve Türleri','Olay Çevresinde Oluşan Metinler','Öğretici Metinler','İslamiyet Öncesi Türk Edebiyatı','Geçiş Dönemi Türk Edebiyatı','Halk Edebiyatı','Divan Edebiyatı','Tanzimat Edebiyatı','Servet-i Fünun ve Fecr-i Ati','Milli Edebiyat','Cumhuriyet Dönemi Türk Edebiyatı','Edebi Akımlar','Dünya Edebiyatı']],
+    'ayt-tar': ['AYT Tarih', ['Tarih Bilimi','Uygarlığın Doğuşu ve İlk Uygarlıklar','İlk Türk Devletleri','İslam Tarihi ve Uygarlığı','Türk – İslam Devletleri','Türkiye Tarihi (Selçuklu)','Beylikten Devlete (1300–1453)','Dünya Gücü Osmanlı (1453–1600)','Arayış Yılları (17. yy)','Avrupa ve Osmanlı (18. yy)','En Uzun Yüzyıl (1800–1922)','1881\'den 1919\'a Mustafa Kemal','Milli Mücadele','Atatürk İlke ve İnkılapları','Atatürk Dönemi Dış Politika','II. Dünya Savaşı','Soğuk Savaş Dönemi','Yumuşama Dönemi ve Sonrası','Küreselleşen Dünya']],
+    'ayt-cog': ['AYT Coğrafya', ['Ekosistem','Nüfus Politikaları','Türkiye\'de Nüfus ve Yerleşme','Ekonomik Faaliyetler ve Doğal Kaynaklar','Türkiye Ekonomisi','Türkiye\'nin İşlevsel Bölgeleri','Uluslararası Ulaşım Hatları','Kültür Bölgeleri','Küresel ve Bölgesel Örgütler','Çevre ve Toplum','Doğal Afetler']]
+  };
+  const TYT = ['tyt-tur','tyt-mat','tyt-geo','tyt-fiz','tyt-kim','tyt-biy','tyt-tar','tyt-cog','tyt-fel','tyt-din'];
+  const AYT = { say: ['ayt-mat','ayt-geo','ayt-fiz','ayt-kim','ayt-biy'], ea: ['ayt-mat','ayt-geo','ayt-edb','ayt-tar','ayt-cog'], soz: ['ayt-edb','ayt-tar','ayt-cog'], hepsi: ['ayt-mat','ayt-geo','ayt-fiz','ayt-kim','ayt-biy','ayt-edb','ayt-tar','ayt-cog'] };
+  const ALANLAR = [['say','Sayısal'],['ea','Eşit Ağırlık'],['soz','Sözel'],['hepsi','Tümü']];
+  // Deneme dersleri (ÖSYM soru sayıları). m: konu takibindeki dersler; a: bu dersin AYT'de görüneceği alanlar.
+  const DD = {
+    tyt: [
+      { k: 'tur', ad: 'Türkçe', n: 40, m: ['tyt-tur'] },
+      { k: 'tar', ad: 'Tarih', n: 5, m: ['tyt-tar'], g: 'Sosyal Bilimler' },
+      { k: 'cog', ad: 'Coğrafya', n: 5, m: ['tyt-cog'], g: 'Sosyal Bilimler' },
+      { k: 'fel', ad: 'Felsefe', n: 5, m: ['tyt-fel'], g: 'Sosyal Bilimler' },
+      { k: 'din', ad: 'Din Kültürü', n: 5, m: ['tyt-din'], g: 'Sosyal Bilimler' },
+      { k: 'mat', ad: 'Matematik', n: 40, m: ['tyt-mat', 'tyt-geo'], g: 'Temel Matematik' },
+      { k: 'fiz', ad: 'Fizik', n: 7, m: ['tyt-fiz'], g: 'Fen Bilimleri' },
+      { k: 'kim', ad: 'Kimya', n: 7, m: ['tyt-kim'], g: 'Fen Bilimleri' },
+      { k: 'biy', ad: 'Biyoloji', n: 6, m: ['tyt-biy'], g: 'Fen Bilimleri' }
+    ],
+    ayt: [
+      { k: 'mat', ad: 'Matematik', n: 40, m: ['ayt-mat', 'ayt-geo'], a: ['say', 'ea', 'hepsi'] },
+      { k: 'fiz', ad: 'Fizik', n: 14, m: ['ayt-fiz'], a: ['say', 'hepsi'] },
+      { k: 'kim', ad: 'Kimya', n: 13, m: ['ayt-kim'], a: ['say', 'hepsi'] },
+      { k: 'biy', ad: 'Biyoloji', n: 13, m: ['ayt-biy'], a: ['say', 'hepsi'] },
+      { k: 'edb', ad: 'Edebiyat', n: 24, m: ['ayt-edb'], a: ['ea', 'soz', 'hepsi'] },
+      { k: 'tar1', ad: 'Tarih-1', n: 10, m: ['ayt-tar'], a: ['ea', 'soz', 'hepsi'] },
+      { k: 'cog1', ad: 'Coğrafya-1', n: 6, m: ['ayt-cog'], a: ['ea', 'soz', 'hepsi'] },
+      { k: 'tar2', ad: 'Tarih-2', n: 11, m: ['ayt-tar'], a: ['soz', 'hepsi'] },
+      { k: 'cog2', ad: 'Coğrafya-2', n: 11, m: ['ayt-cog'], a: ['soz', 'hepsi'] },
+      { k: 'fel', ad: 'Felsefe Grubu', n: 12, m: ['tyt-fel'], a: ['soz', 'hepsi'] },
+      { k: 'din', ad: 'Din Kültürü', n: 6, m: ['tyt-din'], a: ['soz', 'hepsi'] }
+    ]
+  };
+  const TUR_AD = { tyt: 'TYT', ayt: 'AYT', brans: 'Branş' };
+  const DAYS = ['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'];
+  const DAYS_S = ['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
+  const MONTHS = ['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+  const MONTHS_S = ['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'];
+  const ROL_AD = { a: 'Yönetici', c: 'Koç', s: 'Öğrenci' };
+  const TOKEN_KEY = 'cp-oturum', LAST_KEY = 'cp-son', SUB_KEY = 'cp-bolum', PV_KEY = 'cp-gorunum', CHAT_KEY = 'cp-sohbet-';
+
+  // ---------------------------------------------------------------- simgeler (24×24, çizgi)
+  const IP = {
+    home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/>',
+    cal: '<rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/>',
+    exam: '<rect x="5" y="3.5" width="14" height="18" rx="2.5"/><path d="M9 3.5V2.5h6v1M8.5 10h7M8.5 14h7M8.5 18h4"/>',
+    target: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8" fill="currentColor"/>',
+    spark: '<path d="M12 3.5l1.9 5 5 1.9-5 1.9-1.9 5-1.9-5-5-1.9 5-1.9z"/><path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>',
+    grid: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.8"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.8"/>',
+    users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M17.6 14.2c2.3.5 3.9 2.6 3.9 5.8"/>',
+    brief: '<rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M8.5 7V5.5a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2V7M3 12.5h18"/>',
+    sliders: '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
+    back: '<path d="M15 5l-7 7 7 7"/>',
+    next: '<path d="M9 5l7 7-7 7"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    camera: '<path d="M4 8.5a2 2 0 0 1 2-2h2l1.5-2h5l1.5 2h2a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.5"/>',
+    send: '<path d="M4.5 12 20 4.5 15.5 20l-3-6.5z"/><path d="M12.5 13.5 20 4.5"/>',
+    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    x: '<path d="M6 6l12 12M18 6L6 18"/>',
+    alert: '<path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.2v.3"/>',
+    clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+    trend: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+    down: '<path d="M3 7l6 6 4-4 8 8"/><path d="M15 17h6v-6"/>',
+    book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/>',
+    cap: '<path d="M2.5 9.5 12 5l9.5 4.5L12 14z"/><path d="M6.5 11.5v4.3c0 1.4 2.5 2.7 5.5 2.7s5.5-1.3 5.5-2.7v-4.3M21.5 9.5v5"/>',
+    key: '<circle cx="8" cy="15" r="4.5"/><path d="M11.2 11.8 20 3M16.5 6.5l3 3"/>',
+    zzz: '<circle cx="12" cy="12" r="8.5"/><path d="M8.5 9.5h3l-3 4h3M13.5 9.5h2l-2 3h2"/>'
+  };
+  const icon = (n, cls) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"' + (cls ? ' class="' + cls + '"' : '') + '>' + (IP[n] || '') + '</svg>';
+  const LOGO = '<span class="mark">' + icon('cap') + '</span>';
+
+  // ---------------------------------------------------------------- küçük yardımcılar
+  const $ = s => document.querySelector(s);
+  const $$ = s => [...document.querySelectorAll(s)];
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const elI = (tag, cls, name) => { const e = el(tag, cls); e.innerHTML = icon(name); return e; };
+  const pad = n => String(n).padStart(2, '0');
+  const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+  const lsDel = k => { try { localStorage.removeItem(k); } catch (e) {} };
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
+  const up = s => String(s || '').toLocaleUpperCase('tr');
+  const fmt = (n, d = 2) => Number.isFinite(n) ? n.toLocaleString('tr-TR', { maximumFractionDigits: d }) : '–';
+  const fmtD = n => (n > 0 ? '+' : n < 0 ? '−' : '±') + fmt(Math.abs(n));
+  const initials = n => String(n || '?').trim().split(/\s+/).slice(0, 2).map(w => w.charAt(0).toLocaleUpperCase('tr')).join('') || '?';
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  function meter(p, cls){ const m = el('div', 'meter' + (cls ? ' ' + cls : '')); const i = el('i'); i.style.width = Math.max(0, Math.min(100, p)) + '%'; m.append(i); return m; }
+  function mcell(p, label, cls){ const w = el('div', 'mcell'); w.append(meter(p, cls), el('span', '', label == null ? '%' + p : label)); return w; }
+  function kpi(label, value, unit, iconName, sub){
+    const k = el('div', 'kpi'); const l = el('div', 'kpi-l'); l.innerHTML = icon(iconName); l.append(label);
+    const v = el('div', 'kpi-v', value); if (unit) v.append(el('small', '', unit));
+    k.append(l, v); if (sub) { const d = el('div', 'kpi-d'); if (typeof sub === 'string') d.textContent = sub; else d.append(sub); k.append(d); }
+    return k;
+  }
+  function delta(n, suffix){ const s = el('span', n > 0 ? 'up' : n < 0 ? 'down' : '', fmtD(n) + (suffix || '')); return s; }
+  function emptyBox(iconName, text){ const e = el('div', 'empty'); e.innerHTML = icon(iconName); e.append(el('p', '', text)); return e; }
+  $$('[data-logo]').forEach(n => { n.innerHTML = LOGO; });
+  $$('[data-icon]').forEach(n => { n.insertAdjacentHTML('afterbegin', icon(n.dataset.icon)); });
+
+  // ---------------------------------------------------------------- tarihler (ISO yyyy-aa-gg, UTC'de hesaplanır)
+  const toUTC = s => { const [y, m, d] = s.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)); };
+  const toIso = d => d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate());
+  const addDays = (s, n) => { const d = toUTC(s); d.setUTCDate(d.getUTCDate() + n); return toIso(d); };
+  const dowOf = s => (toUTC(s).getUTCDay() + 6) % 7;
+  const dotDate = s => { const [y, m, d] = s.split('-'); return d + '.' + m + '.' + y; };
+  const TODAY = (() => { const n = new Date(); return n.getFullYear() + '-' + pad(n.getMonth() + 1) + '-' + pad(n.getDate()); })();
+  const longDate = s => { const d = toUTC(s); return d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()] + ' ' + d.getUTCFullYear() + ', ' + DAYS[dowOf(s)]; };
+  const shortDate = s => { const d = toUTC(s); return d.getUTCDate() + ' ' + MONTHS_S[d.getUTCMonth()]; };
+  const daysBetween = (a, b) => Math.round((toUTC(b) - toUTC(a)) / 864e5);
+  function weekLabel(s, short){
+    const a = toUTC(s), b = toUTC(addDays(s, 6)); const Mo = short ? MONTHS_S : MONTHS;
+    if (a.getUTCMonth() === b.getUTCMonth()) return a.getUTCDate() + '–' + b.getUTCDate() + ' ' + Mo[a.getUTCMonth()] + (short ? '' : ' ' + b.getUTCFullYear());
+    return a.getUTCDate() + ' ' + Mo[a.getUTCMonth()] + ' – ' + b.getUTCDate() + ' ' + Mo[b.getUTCMonth()] + (short ? '' : ' ' + b.getUTCFullYear());
+  }
+  function ago(ts){
+    if (!ts) return 'Henüz girmedi';
+    const m = Math.round((Date.now() - ts) / 60000);
+    if (m < 2) return 'Şimdi'; if (m < 60) return m + ' dk önce';
+    const h = Math.round(m / 60); if (h < 24) return h + ' saat önce';
+    return Math.round(h / 24) + ' gün önce';
+  }
+
+  // ---------------------------------------------------------------- sunucu
+  const HAS_GAS = typeof google !== 'undefined' && !!(google.script && google.script.run);
+  function gas(fn, ...args){
+    return new Promise((resolve, reject) => {
+      if (!HAS_GAS) { reject(new Error('Bu sayfa Google Apps Script üzerinde çalışır.')); return; }
+      google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[fn](...args);
+    });
+  }
+  const errMsg = e => String((e && e.message) || e || 'Bilinmeyen hata').replace(/^(Exception|Error|ScriptError|Hata):\s*/i, '');
+
+  // ---------------------------------------------------------------- veri temizliği
+  const strArr = (a, max) => Array.isArray(a) ? a.filter(x => typeof x === 'string' && x.trim()).map(x => x.trim().slice(0, max)) : [];
+  function cleanTakip(o){
+    o = o && typeof o === 'object' ? o : {};
+    const t = {
+      v: 2,
+      alan: ALANLAR.some(a => a[0] === o.alan) ? o.alan : 'say',
+      basGun: Number.isInteger(o.basGun) && o.basGun >= 0 && o.basGun < 7 ? o.basGun : 0,
+      satirlar: (Array.isArray(o.satirlar) ? o.satirlar : []).filter(r => r && typeof r.id === 'string' && typeof r.ad === 'string')
+        .map(r => ({ id: r.id, ad: r.ad.slice(0, 40), ders: M[r.ders] ? r.ders : 'tyt-mat', konu: r.konu !== false })),
+      kaynaklar: {}, ekKonular: {}, konular: {}
+    };
+    for (const d of Object.keys(M)) {
+      const k = strArr(o.kaynaklar && o.kaynaklar[d], 40); if (k.length) t.kaynaklar[d] = k;
+      const e = strArr(o.ekKonular && o.ekKonular[d], 60); if (e.length) t.ekKonular[d] = e;
+      const kd = o.konular && o.konular[d];
+      if (kd && typeof kd === 'object') {
+        const out = {};
+        for (const [name, v] of Object.entries(kd)) {
+          if (!v || typeof v !== 'object') continue;
+          const x = {}; if (v.k) x.k = 1;
+          if (v.r && typeof v.r === 'object') { const r = {}; for (const [rn, rv] of Object.entries(v.r)) if (rv) r[rn] = 1; if (Object.keys(r).length) x.r = r; }
+          if (Object.keys(x).length) out[name] = x;
+        }
+        if (Object.keys(out).length) t.konular[d] = out;
+      }
+    }
+    return t;
+  }
+  function cleanHafta(o){
+    o = o && typeof o === 'object' ? o : {};
+    const h = {}, sure = {};
+    for (const [key, c] of Object.entries(o.h || {})) {
+      if (!/^[\w-]+:[0-6]$/.test(key) || !c || typeof c !== 'object') continue;
+      const x = {};
+      if (typeof c.k === 'string' && c.k.trim()) x.k = c.k.trim().slice(0, 40);
+      if (typeof c.t === 'string' && c.t.trim()) x.t = c.t.trim().slice(0, 60);
+      if (Number.isFinite(c.s)) x.s = c.s;
+      if (c.d === 1 || c.d === -1) x.d = c.d;
+      if (Number.isFinite(c.c)) x.c = c.c;
+      if (Object.keys(x).length) h[key] = x;
+    }
+    for (let i = 0; i < 7; i++) {
+      const s = o.sure && (o.sure[i] || o.sure[String(i)]); if (!s) continue;
+      const x = {}; if (Number.isFinite(s.h)) x.h = s.h; if (Number.isFinite(s.g)) x.g = s.g;
+      if (Object.keys(x).length) sure[i] = x;
+    }
+    return { v: 2, h, sure, not: typeof o.not === 'string' ? o.not.slice(0, 2000) : '' };
+  }
+  function parseDenemeler(json){
+    try { const o = JSON.parse(json || '{}'); return Array.isArray(o.l) ? o.l.filter(x => x && x.id && x.tarih && x.s) : []; } catch (e) { return []; }
+  }
+  const numOrNull = v => { if (v === '' || v == null) return null; const n = Number(v); return Number.isFinite(n) && n >= 0 ? Math.round(n * 10) / 10 : null; };
+
+  // ---------------------------------------------------------------- durum
+  const S = {
+    token: null, me: null, rol: 's', admin: false, staff: false, kurum: '', yz: false, kocAd: '',
+    students: [], kocler: [], adres: '', doluluk: 0, newPw: {}, confirmStu: null,
+    view: 'stu', sub: 'ozet', konuView: 'takip', cur: null,
+    takip: null, takipRev: 0, takipSaved: '',
+    hafta: '', haftaCur: '', haftaDoc: null, haftaRev: 0, haftaSaved: '', haftalar: [], gun: 0,
+    denemeler: [], denTur: 'tyt', analiz: null,
+    ders: 'tyt-mat', chat: {}
+  };
+  let kurulu = true;
+  const alanDersleri = (t = S.takip) => TYT.concat(AYT[t ? t.alan : 'say'] || AYT.say);
+  const konuListesi = (d, t = S.takip) => M[d][1].concat((t && t.ekKonular[d]) || []);
+  const kaynakList = d => (S.takip && S.takip.kaynaklar[d]) || [];
+  function konuOzet(t = S.takip){
+    let bitti = 0, toplam = 0; const per = {};
+    if (!t) return { bitti, toplam, per };
+    for (const d of alanDersleri(t)) {
+      const ks = konuListesi(d, t), kd = t.konular[d] || {};
+      const b = ks.filter(k => kd[k] && kd[k].k).length;
+      per[d] = { b, n: ks.length }; bitti += b; toplam += ks.length;
+    }
+    return { bitti, toplam, per };
+  }
+  function haftaOzet(doc){
+    let soru = 0, yapildi = 0, planli = 0, saat = 0; const gun = [0,0,0,0,0,0,0];
+    if (doc) {
+      for (const [key, c] of Object.entries(doc.h)) {
+        if (c.k || c.t || c.s) planli++;
+        if (c.d === 1) yapildi++;
+        if (Number.isFinite(c.c)) { soru += c.c; gun[+key.split(':')[1]] += c.c; }
+      }
+      for (const s of Object.values(doc.sure)) if (Number.isFinite(s.g)) saat += s.g;
+    }
+    return { soru, yapildi, planli, saat, gun };
+  }
+  // denemeler
+  const denemeNet = x => Object.values(x.s).reduce((a, v) => a + v[0] - v[1] / 4, 0);
+  const dersNet = (x, k) => x.s[k] ? x.s[k][0] - x.s[k][1] / 4 : null;
+  function turDersleri(tur, alan, x){
+    if (tur === 'tyt') return DD.tyt;
+    if (tur === 'ayt') return DD.ayt.filter(d => d.a.includes(alan || 'say') || (x && x.s[d.k]));
+    return [];
+  }
+  const denemeAd = x => x.ad || (x.tur === 'brans' ? (M[x.ders] ? M[x.ders][0] : 'Branş') + ' denemesi' : TUR_AD[x.tur] + ' denemesi');
+
+  // ---------------------------------------------------------------- geri bildirim
+  let toastT;
+  function toast(msg){ const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 3600); }
+  function showErr(sel, msg){ const e = $(sel); e.textContent = msg || ''; e.hidden = !msg; }
+  function fail(e, prefix){
+    const m = errMsg(e);
+    if (m.indexOf('OTURUM') >= 0) { logout('Oturumun sona erdi. Tekrar giriş yap.', true); return; }
+    toast((prefix || '') + m);
+  }
+  async function copyText(text, input){
+    try { await navigator.clipboard.writeText(text); toast('Kopyalandı.'); }
+    catch (e) { if (input) { input.focus(); input.select(); } toast('Seçildi. Ctrl+C ile kopyala.'); }
+  }
+  function askInline(box, question, yesText, onYes){
+    const orig = [...box.childNodes];
+    const a = el('span', 'ask'); a.append(el('span', '', question));
+    const y = el('button', 'btn sm kill', yesText); y.type = 'button';
+    const n = el('button', 'btn sm', 'Vazgeç'); n.type = 'button';
+    const restore = () => { box.replaceChildren(...orig); };
+    y.addEventListener('click', () => { restore(); onYes(); });
+    n.addEventListener('click', () => { restore(); if (orig[0] && orig[0].focus) orig[0].focus(); });
+    a.append(y, n); box.replaceChildren(a); n.focus();
+  }
+  function openDialog(d){ try { d.showModal(); } catch (e) { d.setAttribute('open', ''); } }
+  function closeDialog(d){ try { if (d.open) d.close(); } catch (e) { d.removeAttribute('open'); } }
+
+  // ---------------------------------------------------------------- kaydetme
+  const SYNC = { ok: 'Hazır', dirty: 'Değişiklik var…', saving: 'Kaydediliyor…', saved: 'Kaydedildi', loading: 'Yükleniyor…', err: 'Kaydedilemedi · tekrar dene' };
+  let syncT;
+  function setSync(s){
+    const b = $('#sync'); b.dataset.s = s; b.textContent = SYNC[s]; b.title = SYNC[s];
+    clearTimeout(syncT); if (s === 'saved') syncT = setTimeout(() => { if (b.dataset.s === 'saved') setSync('ok'); }, 2500);
+  }
+  function makeSaver(o){
+    let t = null, busy = false, again = false;
+    async function flush(){
+      clearTimeout(t); t = null;
+      const snap = o.snapshot(); if (!snap) return;
+      if (busy) { again = true; return; }
+      if (snap.str === o.saved()) { if (!busy) setSync('ok'); return; }
+      busy = true; setSync('saving');
+      let r;
+      try { r = await o.send(snap); }
+      catch (e) { busy = false; again = false; setSync('err'); fail(e, 'Kaydedilemedi: '); return; }
+      busy = false;
+      o.apply(snap, r, again);
+      if (again) { again = false; flush(); } else setSync('saved');
+    }
+    return {
+      queue(){ clearTimeout(t); setSync('dirty'); t = setTimeout(flush, 700); },
+      flush,
+      async now(){ if (t) await flush(); while (busy) await sleep(100); if (again) { again = false; await flush(); while (busy) await sleep(100); } },
+      cancel(){ clearTimeout(t); t = null; again = false; }
+    };
+  }
+  const weekSaver = makeSaver({
+    snapshot: () => (S.cur && S.haftaDoc && S.token) ? { u: S.cur.u, hafta: S.hafta, str: JSON.stringify(S.haftaDoc) } : null,
+    saved: () => S.haftaSaved,
+    send: snap => gas('haftaKaydet', S.token, snap.u, snap.hafta, snap.str, S.haftaRev),
+    apply: (snap, r, again) => {
+      if (!S.cur || S.cur.u !== snap.u || S.hafta !== snap.hafta) return;
+      S.haftaRev = r.rev; S.haftaSaved = r.json; S.analiz = null;
+      if (!S.haftalar.includes(snap.hafta)) { S.haftalar.push(snap.hafta); S.haftalar.sort(); }
+      if (r.json !== snap.str && !again && JSON.stringify(S.haftaDoc) === snap.str) { S.haftaDoc = cleanHafta(JSON.parse(r.json)); S.haftaSaved = JSON.stringify(S.haftaDoc) === r.json ? r.json : S.haftaSaved; renderProgram(); }
+      if (S.sub === 'program') renderWeekNav();
+    }
+  });
+  const takipSaver = makeSaver({
+    snapshot: () => (S.cur && S.takip && S.token) ? { u: S.cur.u, str: JSON.stringify(S.takip), oz: konuOzet() } : null,
+    saved: () => S.takipSaved,
+    send: snap => gas('takipKaydet', S.token, snap.u, snap.str, S.takipRev, { bitti: snap.oz.bitti, toplam: snap.oz.toplam }),
+    apply: (snap, r, again) => {
+      if (!S.cur || S.cur.u !== snap.u) return;
+      S.takipRev = r.rev; S.takipSaved = r.json;
+      if (r.json !== snap.str && !again && JSON.stringify(S.takip) === snap.str) { S.takip = cleanTakip(JSON.parse(r.json)); renderSub(); }
+    }
+  });
+  async function saveAll(){ await weekSaver.now(); await takipSaver.now(); }
+  window.addEventListener('pagehide', () => { weekSaver.flush(); takipSaver.flush(); });
+
+  // ---------------------------------------------------------------- grafikler (tek seri; ipucu, klavye ve yeniden boyutlanma)
+  function niceStep(span){
+    const raw = span / 4, p = Math.pow(10, Math.floor(Math.log10(raw || 1))), n = raw / p;
+    return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p;
+  }
+  const chartRO = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(es => {
+    for (const e of es) { const b = e.target; if (b._chart && Math.abs((b._w || 0) - b.clientWidth) > 4) b._chart(); }
+  }) : null;
+  const svgEl = (tag, attrs) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+  /** pts: [{x: kısa etiket, y: sayı, tip: [satırlar]}]; type: 'line' | 'bar' */
+  function chart(box, pts, opt){
+    opt = Object.assign({ type: 'line', h: 220, fmt: v => fmt(v), label: '' }, opt);
+    box.classList.add('chart'); box.tabIndex = 0; box.setAttribute('role', 'img');
+    box.setAttribute('aria-label', opt.label + ': ' + pts.map(p => p.x + ' ' + opt.fmt(p.y)).join(', '));
+    const draw = () => {
+      const W = Math.max(260, box.clientWidth || 600), H = opt.h; box._w = box.clientWidth;
+      const L = 38, R = 18, T = 18, B = 26, iw = W - L - R, ih = H - T - B;
+      const ys = pts.map(p => p.y);
+      let lo = Math.min(0, ...ys), hi = Math.max(1, ...ys);
+      const step = niceStep(hi - lo); lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step; if (hi === lo) hi = lo + step;
+      const n = pts.length, slot = iw / Math.max(1, n);
+      const X = i => opt.type === 'bar' ? L + slot * (i + .5) : (n === 1 ? L + iw / 2 : L + iw * i / (n - 1));
+      const Y = v => T + ih - (v - lo) / (hi - lo) * ih;
+      const svg = svgEl('svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H });
+      for (let v = lo; v <= hi + 1e-9; v += step) {
+        svg.append(svgEl('line', { class: v === 0 ? 'base' : 'gl', x1: L, x2: W - R, y1: Y(v), y2: Y(v) }));
+        const t = svgEl('text', { class: 'ax', x: L - 8, y: Y(v) + 4, 'text-anchor': 'end' }); t.textContent = fmt(v, 1); svg.append(t);
+      }
+      const every = Math.max(1, Math.ceil(n / Math.max(2, Math.floor(iw / 64))));
+      pts.forEach((p, i) => {
+        if (i % every && i !== n - 1) return;
+        const t = svgEl('text', { class: 'ax', x: X(i), y: H - 6, 'text-anchor': 'middle' }); t.textContent = p.x; svg.append(t);
+      });
+      const marks = [];
+      if (opt.type === 'line') {
+        if (n > 1) {
+          const d = pts.map((p, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ',' + Y(p.y).toFixed(1)).join('');
+          svg.append(svgEl('path', { class: 'ar', d: d + 'L' + X(n - 1).toFixed(1) + ',' + Y(Math.max(lo, 0)) + 'L' + X(0).toFixed(1) + ',' + Y(Math.max(lo, 0)) + 'Z' }));
+          svg.append(svgEl('path', { class: 'ln', d }));
+        }
+        pts.forEach((p, i) => { const c = svgEl('circle', { class: 'dot', cx: X(i), cy: Y(p.y), r: 4 }); svg.append(c); marks.push(c); });
+        const last = pts[n - 1], lt = svgEl('text', { class: 'vl', x: Math.min(X(n - 1), W - R), y: Y(last.y) - 10, 'text-anchor': n === 1 ? 'middle' : 'end' });
+        lt.textContent = opt.fmt(last.y); svg.append(lt);
+      } else {
+        const bw = Math.min(24, slot * .62), y0 = Y(Math.max(lo, 0));
+        let maxI = 0; pts.forEach((p, i) => { if (p.y > pts[maxI].y) maxI = i; });
+        pts.forEach((p, i) => {
+          const y = Y(p.y), h = Math.max(0, y0 - y), x = X(i) - bw / 2, r = Math.min(4, bw / 2, h);
+          const b = svgEl('path', { class: 'bar', d: h ? 'M' + x + ',' + y0 + 'V' + (y + r) + 'Q' + x + ',' + y + ' ' + (x + r) + ',' + y + 'H' + (x + bw - r) + 'Q' + (x + bw) + ',' + y + ' ' + (x + bw) + ',' + (y + r) + 'V' + y0 + 'Z' : '' });
+          svg.append(b); marks.push(b);
+          if ((i === n - 1 || i === maxI) && p.y > 0) { const t = svgEl('text', { class: 'vl', x: X(i), y: y - 6, 'text-anchor': 'middle' }); t.textContent = opt.fmt(p.y); svg.append(t); }
+        });
+      }
+      const xh = svgEl('line', { class: 'xh', y1: T, y2: T + ih, x1: -10, x2: -10 }); svg.insertBefore(xh, svg.firstChild);
+      const tip = el('div', 'tip'); tip.hidden = true;
+      let cur = -1;
+      const show = i => {
+        if (cur >= 0 && marks[cur]) marks[cur].classList.remove('on');
+        cur = i; if (i < 0) { tip.hidden = true; xh.setAttribute('x1', -10); xh.setAttribute('x2', -10); return; }
+        const p = pts[i], sx = box.clientWidth / W;
+        marks[i].classList.add('on');
+        if (opt.type === 'line') { xh.setAttribute('x1', X(i)); xh.setAttribute('x2', X(i)); }
+        tip.replaceChildren(el('b', '', opt.fmt(p.y)));
+        (p.tip || [p.x]).forEach(line => { tip.append(el('br'), document.createTextNode(line)); });
+        tip.hidden = false;
+        const tx = Math.min(Math.max(X(i) * sx, tip.offsetWidth / 2 + 4), box.clientWidth - tip.offsetWidth / 2 - 4);
+        tip.style.left = tx + 'px'; tip.style.top = Math.max(Y(Math.max(p.y, 0)) * sx, 30) + 'px';
+      };
+      svg.addEventListener('pointermove', e => {
+        const r = svg.getBoundingClientRect(); const x = (e.clientX - r.left) * W / r.width;
+        let best = 0, bd = Infinity; pts.forEach((p, i) => { const d = Math.abs(X(i) - x); if (d < bd) { bd = d; best = i; } });
+        show(best);
+      });
+      svg.addEventListener('pointerleave', () => show(-1));
+      box.onkeydown = e => {
+        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); show(Math.max(0, Math.min(n - 1, (cur < 0 ? n - 1 : cur + (e.key === 'ArrowRight' ? 1 : -1))))); }
+        else if (e.key === 'Escape') show(-1);
+      };
+      box.onfocus = () => show(n - 1); box.onblur = () => show(-1);
+      box.replaceChildren(svg, tip);
+    };
+    box._chart = draw; draw();
+    if (chartRO) chartRO.observe(box);
+  }

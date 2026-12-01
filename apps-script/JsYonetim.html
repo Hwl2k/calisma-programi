@@ -1,0 +1,326 @@
+  // ================================================================ JsYonetim: panel, öğrenciler, koçlar, ayarlar, şifre
+  const weekPct = s => s.hafta && s.hafta.planli && daysBetween(s.hafta.hafta, TODAY) < 7 ? pct(s.hafta.yapildi, s.hafta.planli) : null;
+  const konuPct = s => s.konu && s.konu.toplam ? pct(s.konu.bitti, s.konu.toplam) : null;
+  const sonNet = (s, tur) => s.deneme && s.deneme[tur] ? s.deneme[tur] : null; // [son, önceki|null, tarih]
+  const stuCell = (s, cls) => {
+    const td = el('td', cls || 'lead'); const w = el('div', 'who'); w.append(el('span', 'avatar', initials(s.n)));
+    const t = el('div'); const b = el('button', 'link', s.n); b.type = 'button'; b.dataset.open = s.u; t.append(b, el('small', '', '@' + s.u)); w.append(t); td.append(w); return td;
+  };
+  const tdL = (label, content, cls) => { const td = el('td', cls || ''); td.dataset.l = label; if (content instanceof Node) td.append(content); else td.textContent = content; return td; };
+  function netText(n){
+    if (!n) return el('span', 'muted', '–');
+    const w = el('span'); w.append(el('b', '', fmt(n[0])));
+    if (n[1] != null) { w.append(' '); w.append(delta(n[0] - n[1])); }
+    return w;
+  }
+  function alertsFor(s){
+    const out = [];
+    if (!s.son) out.push({ lvl: 'warn', i: 'zzz', t: 'Henüz hiç giriş yapmadı' });
+    else { const g = Math.floor((Date.now() - s.son) / 864e5); if (g >= 7) out.push({ lvl: 'warn', i: 'zzz', t: g + ' gündür giriş yapmadı' }); }
+    const wp = weekPct(s);
+    if (wp === null) out.push({ lvl: 'warn', i: 'cal', t: 'Bu hafta için program yok' });
+    else if (daysBetween(s.hafta.hafta, TODAY) >= 3 && wp < 40) out.push({ lvl: 'no', i: 'alert', t: 'Bu hafta görevlerin yalnızca %' + wp + '\'i yapıldı' });
+    ['tyt', 'ayt'].forEach(tur => {
+      const n = sonNet(s, tur);
+      if (n && n[1] != null && n[0] - n[1] <= -5) out.push({ lvl: 'no', i: 'down', t: 'Son ' + TUR_AD[tur] + ' denemesinde ' + fmt(n[1] - n[0]) + ' net düşüş' });
+    });
+    return out;
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-open]'); if (!b || !S.staff) return;
+    openStudent(b.dataset.open);
+  });
+
+  // ---------------------------------------------------------------- panel
+  function renderPanel(){
+    const st = S.students;
+    $('#panelT').textContent = S.admin ? 'Yönetim Paneli' : 'Koç Paneli';
+    $('#panelS').textContent = longDate(TODAY) + (S.admin ? ' · Bütün öğrenciler' : ' · Sana bağlı öğrenciler');
+    const aktif = st.filter(s => s.son && Date.now() - s.son < 7 * 864e5).length;
+    const wps = st.map(weekPct).filter(x => x !== null);
+    const nets = st.map(s => sonNet(s, 'tyt')).filter(Boolean).map(n => n[0]);
+    const k = $('#panelKpi'); k.replaceChildren(
+      kpi('Öğrenci', String(st.length), '', 'users', S.admin ? S.kocler.length + ' koç' : ''),
+      kpi('Son 7 günde giren', String(aktif), '', 'clock', st.length ? '%' + pct(aktif, st.length) + ' aktif' : ''),
+      kpi('Bu hafta tamamlama', wps.length ? '%' + Math.round(wps.reduce((a, b) => a + b, 0) / wps.length) : '–', '', 'check', wps.length + ' öğrencinin programı var'),
+      kpi('Ortalama son TYT', nets.length ? fmt(nets.reduce((a, b) => a + b, 0) / nets.length, 1) : '–', nets.length ? 'net' : '', 'trend', nets.length + ' öğrencinin denemesi var')
+    );
+    // uyarılar
+    const al = [];
+    st.forEach(s => alertsFor(s).forEach(a => al.push(Object.assign({ s }, a))));
+    al.sort((a, b) => (a.lvl === 'no' ? 0 : 1) - (b.lvl === 'no' ? 0 : 1) || a.s.n.localeCompare(b.s.n, 'tr'));
+    const ul = $('#panelAlerts'); ul.replaceChildren();
+    $('#alertN').textContent = al.length ? al.length + ' uyarı' : '';
+    if (!st.length) ul.append(emptyBox('users', S.admin ? 'Henüz öğrenci yok. Öğrenciler sayfasından ekleyebilirsin.' : 'Sana henüz öğrenci bağlanmadı. Öğrenciler sayfasından ekleyebilirsin.'));
+    else if (!al.length) ul.append(emptyBox('check', 'Her şey yolunda. Dikkat gerektiren bir durum yok.'));
+    al.slice(0, 14).forEach(a => {
+      const li = el('li'); li.append(elI('span', 'ico ' + a.lvl, a.i));
+      const t = el('div', 'li-t'); t.append(el('b', '', a.s.n), el('small', '', (a.lvl === 'no' ? 'Önemli · ' : 'Dikkat · ') + a.t)); li.append(t);
+      const b = el('button', 'btn sm', 'Aç'); b.type = 'button'; b.dataset.open = a.s.u; li.append(b); ul.append(li);
+    });
+    // koçlar (yönetici)
+    $('#panelCoachCard').hidden = !S.admin; $('#panelGrid').classList.toggle('grid2', S.admin);
+    if (S.admin) {
+      const cl = $('#panelCoaches'); cl.replaceChildren();
+      if (!S.kocler.length) cl.append(emptyBox('brief', 'Henüz koç yok. Koçlar sayfasından ekleyebilirsin.'));
+      S.kocler.forEach(c => {
+        const mine = st.filter(s => s.k === c.u), w = mine.map(weekPct).filter(x => x !== null);
+        const li = el('li'); li.append(el('span', 'avatar', initials(c.n)));
+        const t = el('div', 'li-t'); t.append(el('b', '', c.n), el('small', '', c.adet + ' öğrenci' + (w.length ? ' · bu hafta ort. %' + Math.round(w.reduce((a, b) => a + b, 0) / w.length) : ''))); li.append(t);
+        cl.append(li);
+      });
+      const yok = st.filter(s => !s.k).length;
+      if (yok) { const li = el('li'); li.append(elI('span', 'ico warn', 'users')); const t = el('div', 'li-t'); t.append(el('b', '', 'Koçsuz öğrenci'), el('small', '', yok + ' öğrenci bir koça bağlı değil')); li.append(t); cl.append(li); }
+    }
+    // tablo
+    const sort = $('#panelSort').value;
+    const rows = st.slice();
+    const nz = v => v === null ? -1 : v;
+    if (sort === 'hafta') rows.sort((a, b) => nz(weekPct(a)) - nz(weekPct(b)));
+    else if (sort === 'tyt') rows.sort((a, b) => (sonNet(b, 'tyt') || [-999])[0] - (sonNet(a, 'tyt') || [-999])[0]);
+    else if (sort === 'konu') rows.sort((a, b) => nz(konuPct(a)) - nz(konuPct(b)));
+    else if (sort === 'son') rows.sort((a, b) => (a.son || 0) - (b.son || 0));
+    const tbl = $('#panelTbl'); tbl.replaceChildren();
+    const hr = el('tr'); ['Öğrenci'].concat(S.admin ? ['Koç'] : [], ['Bu hafta', 'Soru', 'Son TYT', 'Son AYT', 'Konu', 'Son giriş']).forEach(h => hr.append(el('th', '', h)));
+    const th = el('thead'); th.append(hr); const tb = el('tbody');
+    if (!rows.length) { const tr = el('tr', 'emptyrow'); const td = el('td', '', 'Öğrenci yok.'); td.colSpan = 8; tr.append(td); tb.append(tr); }
+    rows.forEach(s => {
+      const tr = el('tr'); tr.append(stuCell(s));
+      if (S.admin) tr.append(tdL('Koç', s.kn || '—'));
+      const wp = weekPct(s);
+      tr.append(tdL('Bu hafta', wp === null ? el('span', 'muted', 'Program yok') : mcell(wp, '%' + wp + ' (' + s.hafta.yapildi + '/' + s.hafta.planli + ')', wp >= 70 ? 'ok' : wp >= 40 ? 'warn' : 'no')));
+      tr.append(tdL('Soru', s.hafta && wp !== null ? String(s.hafta.soru) : '–', 'num'));
+      tr.append(tdL('Son TYT', netText(sonNet(s, 'tyt')), 'nw'), tdL('Son AYT', netText(sonNet(s, 'ayt')), 'nw'));
+      const kp = konuPct(s); tr.append(tdL('Konu', kp === null ? el('span', 'muted', '–') : mcell(kp)));
+      tr.append(tdL('Son giriş', ago(s.son), 'nw'));
+      tb.append(tr);
+    });
+    tbl.append(th, tb);
+  }
+  $('#panelSort').addEventListener('change', renderPanel);
+
+  // ---------------------------------------------------------------- öğrenci listesi
+  function renderList(){
+    $('#listS').textContent = S.students.length + ' öğrenci' + (S.admin ? ' · ' + S.kocler.length + ' koç' : '');
+    const cf = $('#stuCoachF'); cf.hidden = !S.admin || !S.kocler.length;
+    if (S.admin) {
+      const v = cf.value; cf.replaceChildren();
+      [['', 'Bütün koçlar'], ['-', 'Koçsuz öğrenciler']].concat(S.kocler.map(c => [c.u, c.n])).forEach(([val, t]) => { const o = el('option', '', t); o.value = val; cf.append(o); });
+      cf.value = [...cf.options].some(o => o.value === v) ? v : '';
+    }
+    const q = up($('#stuSearch').value.trim()), kf = S.admin ? cf.value : '';
+    const rows = S.students.filter(s => (!q || up(s.n).includes(q) || up(s.u).includes(q)) && (!kf || (kf === '-' ? !s.k : s.k === kf)));
+    const tbl = $('#stuTbl'); tbl.replaceChildren();
+    const hr = el('tr'); ['Öğrenci'].concat(S.admin ? ['Koç'] : [], ['Şifre', 'Bu hafta', 'Son TYT', 'Konu', 'Son giriş', '']).forEach(h => hr.append(el('th', '', h)));
+    const th = el('thead'); th.append(hr); const tb = el('tbody'); tb.id = 'stuBody';
+    if (!rows.length) {
+      const tr = el('tr', 'emptyrow'); const td = el('td', '', S.students.length ? 'Aramaya uyan öğrenci yok.' : 'Henüz öğrenci yok. "+ Öğrenci ekle" ile başla.'); td.colSpan = 9; tr.append(td); tb.append(tr);
+    }
+    rows.forEach(s => {
+      const tr = el('tr'); tr.dataset.u = s.u; tr.append(stuCell(s));
+      if (S.admin) {
+        const sel = el('select', 'sm'); sel.dataset.assign = s.u; sel.setAttribute('aria-label', s.n + ' öğrencisinin koçu');
+        const o0 = el('option', '', '— Koçsuz —'); o0.value = ''; sel.append(o0);
+        S.kocler.forEach(c => { const o = el('option', '', c.n); o.value = c.u; sel.append(o); });
+        sel.value = s.k || ''; tr.append(tdL('Koç', sel));
+      }
+      const pw = el('span', 'nw');
+      if (S.newPw[s.u]) pw.append(el('b', '', S.newPw[s.u]), el('span', 'muted', ' (yeni) ')); else pw.append(el('span', 'muted', '•••••• '));
+      const rs = el('button', 'link', 'Sıfırla'); rs.type = 'button'; rs.dataset.act = 'pw'; pw.append(rs);
+      tr.append(tdL('Şifre', pw));
+      const wp = weekPct(s);
+      tr.append(tdL('Bu hafta', wp === null ? el('span', 'muted', 'Program yok') : mcell(wp, '%' + wp, wp >= 70 ? 'ok' : wp >= 40 ? 'warn' : 'no')));
+      tr.append(tdL('Son TYT', netText(sonNet(s, 'tyt')), 'nw'));
+      const kp = konuPct(s); tr.append(tdL('Konu', kp === null ? el('span', 'muted', '–') : mcell(kp)));
+      tr.append(tdL('Son giriş', ago(s.son), 'nw'));
+      const act = el('td', 'acts nw');
+      if (S.confirmStu === s.u) {
+        const a = el('span', 'ask'); a.append(el('span', '', 'Bütün kayıtlarıyla silinsin mi?'));
+        const y = el('button', 'btn sm kill', 'Sil'); y.type = 'button'; y.dataset.act = 'delyes';
+        const n = el('button', 'btn sm', 'Vazgeç'); n.type = 'button'; n.dataset.act = 'delno';
+        a.append(y, n); act.append(a);
+      } else {
+        const o = el('button', 'btn sm', 'Aç'); o.type = 'button'; o.dataset.open = s.u;
+        const d = el('button', 'btn sm danger', 'Sil'); d.type = 'button'; d.dataset.act = 'del';
+        act.append(o, ' ', d);
+      }
+      tr.append(act); tb.append(tr);
+    });
+    tbl.append(th, tb);
+  }
+  $('#stuSearch').addEventListener('input', renderList);
+  $('#stuCoachF').addEventListener('change', renderList);
+  $('#stuTbl').addEventListener('change', async e => {
+    const sel = e.target.closest('[data-assign]'); if (!sel) return;
+    sel.disabled = true;
+    try { applyList(await gas('ogrenciAta', S.token, sel.dataset.assign, sel.value)); toast('Koç değişti.'); }
+    catch (err) { fail(err); renderList(); }
+  });
+  $('#stuTbl').addEventListener('click', async e => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    const tr = b.closest('tr'); const u = tr && tr.dataset.u; const s = S.students.find(x => x.u === u); if (!s) return;
+    const act = b.dataset.act;
+    if (act === 'pw') openPw('reset', { u: s.u, n: s.n, r: 's' });
+    else if (act === 'del') { S.confirmStu = u; renderList(); const y = $('#stuTbl [data-act="delyes"]'); if (y) y.focus(); }
+    else if (act === 'delno') { S.confirmStu = null; renderList(); }
+    else if (act === 'delyes') {
+      b.disabled = true;
+      try { const r = await gas('ogrenciSil', S.token, u); delete S.newPw[u]; S.confirmStu = null; applyList(r); toast(s.n + ' silindi.'); }
+      catch (err) { S.confirmStu = null; renderList(); fail(err); }
+    }
+  });
+  $('#copyUrl').addEventListener('click', () => copyText(S.adres, $('#siteUrl')));
+
+  function showCred(box, kind, name, user, pass){
+    const c = $(box); c.replaceChildren();
+    const t = el('span'); t.append(el('b', '', name), document.createTextNode(' eklendi. Bu bilgileri ' + (kind === 'c' ? 'koça' : 'öğrenciye') + ' ver:'));
+    const dl = el('dl');
+    [['Kullanıcı adı:', user], ['Şifre:', pass]].forEach(([k, v]) => { const w = el('div'); w.append(el('dt', '', k), el('dd', '', v)); dl.append(w); });
+    const cp = el('button', 'btn sm', 'Bilgileri kopyala'); cp.type = 'button';
+    cp.addEventListener('click', () => copyText((S.kurum || 'Çalışma Programı') + '\nAdres: ' + S.adres + '\nKullanıcı adı: ' + user + '\nŞifre: ' + pass));
+    const x = el('button', 'link', 'Kapat'); x.type = 'button'; x.addEventListener('click', () => { c.hidden = true; });
+    c.append(t, dl, cp, x); c.hidden = false;
+  }
+
+  // ---------------------------------------------------------------- kişi ekleme penceresi
+  let addKind = 's';
+  function openAdd(kind){
+    addKind = kind;
+    $('#addT').textContent = kind === 'c' ? 'Koç ekle' : 'Öğrenci ekle';
+    $('#anPassL').textContent = 'Şifre (en az ' + (kind === 'c' ? 6 : 4) + ' karakter)';
+    ['#anName', '#anUser', '#anPass'].forEach(s => { $(s).value = ''; });
+    const kf = $('#anKocF'); kf.hidden = !(kind === 's' && S.admin && S.kocler.length);
+    if (!kf.hidden) {
+      const sel = $('#anKoc'); sel.replaceChildren(); const o0 = el('option', '', '— Koçsuz —'); o0.value = ''; sel.append(o0);
+      S.kocler.forEach(c => { const o = el('option', '', c.n); o.value = c.u; sel.append(o); });
+      const f = $('#stuCoachF').value; sel.value = f && f !== '-' ? f : '';
+    }
+    showErr('#anErr', ''); openDialog($('#addDlg')); $('#anName').focus();
+  }
+  $('#newStuBtn').addEventListener('click', () => openAdd('s'));
+  $('#newCoachBtn').addEventListener('click', () => openAdd('c'));
+  $('#anCancel').addEventListener('click', () => closeDialog($('#addDlg')));
+  $('#addForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const name = $('#anName').value.trim(), user = $('#anUser').value.trim(), pass = $('#anPass').value;
+    if (!name || !user || !pass) { showErr('#anErr', 'Ad soyad, kullanıcı adı ve şifrenin üçünü de yaz.'); return; }
+    const b = $('#anBtn'); b.disabled = true; showErr('#anErr', '');
+    try {
+      const r = addKind === 'c' ? await gas('kocEkle', S.token, name, user, pass) : await gas('ogrenciEkle', S.token, name, user, pass, $('#anKocF').hidden ? '' : $('#anKoc').value);
+      S.newPw[r.yeni] = pass; closeDialog($('#addDlg'));
+      applyList(r); showCred(addKind === 'c' ? '#coachCred' : '#cred', addKind, name, r.yeni, pass);
+    } catch (err) { if (errMsg(err).indexOf('OTURUM') >= 0) { closeDialog($('#addDlg')); fail(err); } else showErr('#anErr', errMsg(err)); }
+    finally { b.disabled = false; }
+  });
+
+  // ---------------------------------------------------------------- koçlar
+  let confirmCoach = null;
+  function renderCoaches(){
+    $('#coachS').textContent = S.kocler.length + ' koç · ' + S.students.filter(s => !s.k).length + ' koçsuz öğrenci';
+    const tbl = $('#coachTbl'); tbl.replaceChildren();
+    const hr = el('tr'); ['Koç', 'Şifre', 'Öğrenci', 'Bu hafta ort.', 'Son giriş', ''].forEach(h => hr.append(el('th', h === 'Öğrenci' ? 'num' : '', h)));
+    const th = el('thead'); th.append(hr); const tb = el('tbody');
+    if (!S.kocler.length) { const tr = el('tr', 'emptyrow'); const td = el('td', '', 'Henüz koç yok. "+ Koç ekle" ile başla.'); td.colSpan = 6; tr.append(td); tb.append(tr); }
+    S.kocler.forEach(c => {
+      const tr = el('tr'); tr.dataset.u = c.u;
+      const td = el('td', 'lead'); const w = el('div', 'who'); w.append(el('span', 'avatar', initials(c.n))); const t = el('div'); t.append(el('b', '', c.n), el('small', '', '@' + c.u)); w.append(t); td.append(w); tr.append(td);
+      const pw = el('span', 'nw');
+      if (S.newPw[c.u]) pw.append(el('b', '', S.newPw[c.u]), el('span', 'muted', ' (yeni) ')); else pw.append(el('span', 'muted', '•••••• '));
+      const rs = el('button', 'link', 'Sıfırla'); rs.type = 'button'; rs.dataset.act = 'pw'; pw.append(rs); tr.append(tdL('Şifre', pw));
+      tr.append(tdL('Öğrenci', String(c.adet), 'num'));
+      const wv = S.students.filter(s => s.k === c.u).map(weekPct).filter(x => x !== null);
+      const avg = wv.length ? Math.round(wv.reduce((a, b) => a + b, 0) / wv.length) : null;
+      tr.append(tdL('Bu hafta ort.', avg === null ? el('span', 'muted', '–') : mcell(avg)));
+      tr.append(tdL('Son giriş', ago(c.son), 'nw'));
+      const act = el('td', 'acts nw');
+      if (confirmCoach === c.u) {
+        const a = el('span', 'ask'); a.append(el('span', '', 'Koç silinsin mi? Öğrencileri koçsuz kalır.'));
+        const y = el('button', 'btn sm kill', 'Sil'); y.type = 'button'; y.dataset.act = 'delyes';
+        const n = el('button', 'btn sm', 'Vazgeç'); n.type = 'button'; n.dataset.act = 'delno'; a.append(y, n); act.append(a);
+      } else { const d = el('button', 'btn sm danger', 'Sil'); d.type = 'button'; d.dataset.act = 'del'; act.append(d); }
+      tr.append(act); tb.append(tr);
+    });
+    tbl.append(th, tb);
+  }
+  $('#coachTbl').addEventListener('click', async e => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    const u = b.closest('tr').dataset.u; const c = S.kocler.find(x => x.u === u); if (!c) return;
+    const act = b.dataset.act;
+    if (act === 'pw') openPw('reset', { u: c.u, n: c.n, r: 'c' });
+    else if (act === 'del') { confirmCoach = u; renderCoaches(); }
+    else if (act === 'delno') { confirmCoach = null; renderCoaches(); }
+    else if (act === 'delyes') {
+      b.disabled = true;
+      try { const r = await gas('kocSil', S.token, u); confirmCoach = null; delete S.newPw[u]; applyList(r); toast(c.n + ' silindi.'); }
+      catch (err) { confirmCoach = null; renderCoaches(); fail(err); }
+    }
+  });
+
+  // ---------------------------------------------------------------- ayarlar
+  function fillSettings(a, yzKaydedildi){
+    if (document.activeElement !== $('#kurumAd')) $('#kurumAd').value = a.kurum || '';
+    $('#dolT').textContent = '%' + a.doluluk + ' dolu';
+    const m = $('#dolM'); m.className = 'meter' + (a.doluluk >= 85 ? ' no' : a.doluluk >= 65 ? ' warn' : ''); m.firstElementChild.style.width = a.doluluk + '%';
+    const d = $('#yzDurum'); d.className = 'badge ' + (a.yz ? 'ok' : 'warn'); d.textContent = a.yz ? 'Etkin (' + a.yzIpucu + ')' : 'Kurulmadı';
+    $('#yzKeyL').textContent = a.yz ? 'Yeni anahtar (değiştirmek istersen)' : 'Gemini API anahtarı';
+    if (yzKaydedildi !== false) { $('#yzKey').value = ''; $('#yzModel').value = a.yzModel || ''; }
+    const dl = $('#yzModelList'); dl.replaceChildren(); (a.yzModeller || []).forEach(x => { const o = el('option'); o.value = x; dl.append(o); });
+    $('#yzDelBox').hidden = !a.yz; $('#yzTest').disabled = !a.yz;
+    S.yz = a.yz; S.kurum = a.kurum || ''; applyKurum(); setTitle();
+  }
+  async function loadSettings(){
+    showErr('#yzErr', ''); $('#yzOk').hidden = true;
+    try { fillSettings(await gas('ayarlar', S.token)); } catch (e) { fail(e); }
+  }
+  $('#kurumForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    try { fillSettings(await gas('ayarKaydet', S.token, { kurum: $('#kurumAd').value }), false); toast('Kurum adı kaydedildi.'); } catch (err) { fail(err); }
+  });
+  $('#yzForm').addEventListener('submit', async e => {
+    e.preventDefault(); showErr('#yzErr', ''); $('#yzOk').hidden = true;
+    const k = $('#yzKey').value.trim();
+    try {
+      fillSettings(await gas('ayarKaydet', S.token, { yzAnahtar: k, yzModel: $('#yzModel').value }));
+      if (k) { const ok = $('#yzOk'); ok.textContent = 'Anahtar kaydedildi. Şimdi "Bağlantıyı dene" ile kontrol et.'; ok.hidden = false; } else toast('Kaydedildi.');
+    } catch (err) { showErr('#yzErr', errMsg(err)); }
+  });
+  $('#yzDel').addEventListener('click', () => askInline($('#yzDelBox'), 'Anahtar silinsin mi? Asistan çalışmaz.', 'Sil', async () => {
+    try { fillSettings(await gas('ayarKaydet', S.token, { yzSil: true })); toast('Anahtar silindi.'); } catch (err) { fail(err); }
+  }));
+  $('#yzTest').addEventListener('click', async () => {
+    const b = $('#yzTest'); b.disabled = true; b.textContent = 'Deneniyor…'; showErr('#yzErr', ''); $('#yzOk').hidden = true;
+    try { const r = await gas('yzDene', S.token); const ok = $('#yzOk'); ok.textContent = 'Bağlantı çalışıyor (' + r.model + '). Yanıt: ' + r.metin.slice(0, 80); ok.hidden = false; }
+    catch (err) { showErr('#yzErr', errMsg(err)); }
+    finally { b.disabled = false; b.textContent = 'Bağlantıyı dene'; }
+  });
+
+  // ---------------------------------------------------------------- şifre penceresi
+  let pwMode = 'self', pwTarget = null;
+  function openPw(mode, target){
+    pwMode = mode; pwTarget = target || null;
+    const self = mode === 'self'; if (!self && !pwTarget) return;
+    const min = self ? (S.staff ? 6 : 4) : (pwTarget.r === 'c' ? 6 : 4);
+    $('#pwT').textContent = self ? 'Şifreni değiştir' : pwTarget.n + ' için yeni şifre';
+    $('#pwOldF').hidden = !self; $('#pwOld').value = ''; $('#pwNew').value = '';
+    $('#pwNew').type = self ? 'password' : 'text';
+    $('#pwNewL').textContent = 'Yeni şifre (en az ' + min + ' karakter)';
+    showErr('#pwErr', ''); $('#pwRes').hidden = true; $('#pwSave').hidden = false; $('#pwCancel').textContent = 'Vazgeç';
+    openDialog($('#pw')); (self ? $('#pwOld') : $('#pwNew')).focus();
+  }
+  $('#resetPw').addEventListener('click', () => { if (S.cur) openPw('reset', { u: S.cur.u, n: S.cur.n, r: 's' }); });
+  $('#pwCancel').addEventListener('click', () => closeDialog($('#pw')));
+  $('#pwForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const nw = $('#pwNew').value; const b = $('#pwSave'); b.disabled = true; showErr('#pwErr', '');
+    try {
+      if (pwMode === 'self') { const tok = await gas('sifremiDegistir', S.token, $('#pwOld').value, nw); S.token = tok; lsSet(TOKEN_KEY, tok); closeDialog($('#pw')); toast('Şifren değişti.'); }
+      else {
+        await gas('sifreSifirla', S.token, pwTarget.u, nw); S.newPw[pwTarget.u] = nw;
+        const r = $('#pwRes'); r.replaceChildren();
+        r.append(document.createTextNode('Yeni şifre kaydedildi: '), el('b', '', nw), document.createTextNode('. Kişiye ilet. Açık olan eski girişleri kapandı.'));
+        r.hidden = false; b.hidden = true; $('#pwCancel').textContent = 'Tamam';
+        if (S.view === 'list') renderList(); else if (S.view === 'coaches') renderCoaches();
+      }
+    } catch (err) { if (errMsg(err).indexOf('OTURUM') >= 0) { closeDialog($('#pw')); fail(err); } else showErr('#pwErr', errMsg(err)); }
+    finally { b.disabled = false; }
+  });

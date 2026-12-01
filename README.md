@@ -1,16 +1,48 @@
 # Çalışma Programı
 
-Öğretmen ve öğrenci girişli haftalık ders çalışma programı. Google Apps Script üzerinde ücretsiz çalışır.
+Yönetici, koç ve öğrenci girişli YKS çalışma portalı: haftalık program, deneme takibi, konu takibi ve analizi, yapay zeka asistanı. Google Apps Script üzerinde ücretsiz çalışır; telefonda uygulama gibi açılır.
 
 - **Site:** <https://script.google.com/macros/s/AKfycbwp1a5a1sPHI0htQHCEGRUvwtE-pb7PD51c30ebVnxq5bQPblQrlGIknHz9ap_tc19z/exec>
 - **Kısa adres:** <https://hwl2k.github.io/calisma-programi/> (yukarıdaki siteye yönlendirir)
-- **Veriler:** Apps Script projesinin kendi saklama alanında ("Komut dosyası özellikleri") sıkıştırılmış olarak durur; her öğrenci için son 8 hafta tutulur. Drive ya da E-Tablolar izni gerekmez. Şifrelerin yalnızca özeti saklanır; bu depoda veri ya da şifre yoktur.
+- **Veriler:** Apps Script projesinin kendi saklama alanında ("Komut dosyası özellikleri") sıkıştırılmış olarak durur; her öğrenci için son 8 hafta ve son 80 deneme tutulur. Drive ya da E-Tablolar izni gerekmez. Şifrelerin yalnızca özeti saklanır; bu depoda veri ya da şifre yoktur.
+
+## Roller
+
+| Rol | Ne yapar |
+| --- | --- |
+| **Yönetici** | Koç ve öğrenci hesaplarını açar, öğrencileri koçlara bağlar, herkesi görür. Kurum adını ve yapay zeka anahtarını **Ayarlar**'dan girer. İlk kurulan hesap yöneticidir. |
+| **Koç** | Yalnızca kendisine bağlı öğrencileri görür. Koç Paneli'nde dikkat gerektiren öğrencileri (giriş yapmayan, programı geride kalan, neti düşen) görür; program, konu takibi ve denemeleri düzenler. |
+| **Öğrenci** | Kendi Ana Sayfa, Program, Denemeler, Konular ve Asistan bölümlerini görür; ✓/✗, çözülen soru, çalışma süresi, konu işaretleri ve deneme sonuçlarını girer. |
+
+## Bölümler
+
+- **Program:** Telefonda gün gün görev kartları, bilgisayarda Excel benzeri haftalık tablo.
+- **Denemeler:** TYT, AYT ve branş denemeleri; ders ders doğru/yanlış, otomatik net, gidişat grafiği ve her dersin yanlış yapılan konuları.
+- **Konular:** Müfredattaki konuların takibi ve **Analiz**: son denemelerde en sık yanlış yapılan konular, ders bazlı net değişimi, haftalık çözülen soru grafiği.
+- **Asistan:** Google Gemini ile çalışan yapay zeka. Öğrencinin programını, denemelerini ve konu takibini görür; soru fotoğrafını adım adım çözer. Öğrencinin adı yapay zekaya gönderilmez.
+
+## Yapay zeka asistanını açmak (ücretsiz)
+
+1. <https://aistudio.google.com/apikey> adresinden **Create API key** ile ücretsiz bir Gemini anahtarı al.
+2. Sitede yönetici olarak gir: **Ayarlar → Yapay zeka asistanı** bölümüne yapıştır, **Kaydet**, sonra **Bağlantıyı dene**.
+
+Anahtar yalnızca sunucuda saklanır. Ücretsiz katmanda günlük kullanım sınırı vardır; öğrenci başına 6 saatte en fazla 40 mesaj gönderilebilir.
+
+### Bir kerelik izin
+
+Asistan, Google'ın dış bağlantı (UrlFetchApp) iznini kullanır. Bu sürüm yayınlandıktan sonra bir kez:
+
+1. <https://script.google.com> adresinde projeyi aç.
+2. Üstteki işlev listesinden **`yetkilendir`**'i seç ve **Çalıştır**'a bas.
+3. Google'ın gösterdiği izin ekranında hesabını seçip izin ver ("Gelişmiş → güvenli olmayana git" uyarısı kendi projen için çıkar).
+
+Bu izin verilene kadar site açılmayabilir.
 
 ## Klasörler
 
 | Klasör | İçerik |
 | --- | --- |
-| `apps-script/` | Sitenin kodu: `Kod.gs` (sunucu), `Index.html` (sayfa), `appsscript.json` (ayarlar) |
+| `apps-script/` | Sitenin kodu: `Kod.gs` (sunucu), `Index.html` (sayfa iskeleti), `Stil.html` (tasarım), `Js*.html` (sayfa kodu, bölüm bölüm), `appsscript.json` (ayarlar) |
 | `docs/` | GitHub Pages sayfası; kısa adresi siteye yönlendirir |
 | `.github/workflows/yayinla.yml` | `apps-script/` değişince siteyi otomatik olarak Google'a yükler |
 

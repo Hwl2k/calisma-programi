@@ -1,0 +1,298 @@
+  // ================================================================ JsKonu: konu takibi, analiz, öğrenci ayarları
+  const CHECK = icon('check');
+  /** Son 10 denemede yanlış yapılan konular: [{ders, konu, n, bitti}] — en sık ve bitmemiş olanlar önce. */
+  function yanlisSayac(){
+    const say = {};
+    S.denemeler.slice(-10).forEach(x => { for (const [d, l] of Object.entries(x.yk || {})) l.forEach(k => { const key = d + '|' + k; say[key] = (say[key] || 0) + 1; }); });
+    return say;
+  }
+  function oncelikliKonular(){
+    if (!S.takip) return [];
+    const say = yanlisSayac(), out = [];
+    for (const [key, n] of Object.entries(say)) {
+      const [ders, konu] = key.split('|'); if (!M[ders]) continue;
+      const v = S.takip.konular[ders] && S.takip.konular[ders][konu];
+      out.push({ ders, konu, n, bitti: !!(v && v.k) });
+    }
+    return out.sort((a, b) => b.n - a.n || (a.bitti ? 1 : 0) - (b.bitti ? 1 : 0) || a.konu.localeCompare(b.konu, 'tr'));
+  }
+  function renderKonu(){
+    $$('[data-kv]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.kv === S.konuView)));
+    $('#konuTakip').hidden = S.konuView !== 'takip'; $('#konuAnaliz').hidden = S.konuView !== 'analiz';
+    if (S.konuView === 'takip') renderTakip(); else renderAnaliz();
+  }
+  $$('[data-kv]').forEach(b => b.addEventListener('click', () => { S.konuView = b.dataset.kv; renderKonu(); }));
+
+  // ---------------------------------------------------------------- konu takibi
+  function renderTakip(){
+    const oz = konuOzet(), dersler = alanDersleri();
+    if (!dersler.includes(S.ders)) S.ders = dersler[0];
+    const dl = $('#dersList'); dl.replaceChildren();
+    const grp = (title, list) => {
+      dl.append(el('div', 'grp-t', title));
+      list.forEach(d => {
+        const p = oz.per[d], pc = pct(p.b, p.n);
+        const b = el('button', 'dbtn'); b.type = 'button'; b.dataset.ders = d; b.setAttribute('aria-pressed', String(d === S.ders));
+        const s = el('span'); s.append(M[d][0], el('small', '', p.b + '/' + p.n)); b.append(s, meter(pc, pc >= 100 ? 'ok' : '')); dl.append(b);
+      });
+    };
+    grp('TYT', TYT); grp('AYT · ' + ALANLAR.find(a => a[0] === S.takip.alan)[1], AYT[S.takip.alan]);
+    const tot = el('div', 'ders-total'); const tl = el('span'); tl.append(el('b', '', 'Toplam '), oz.bitti + '/' + oz.toplam + ' konu · %' + pct(oz.bitti, oz.toplam));
+    tot.append(tl, meter(pct(oz.bitti, oz.toplam))); dl.append(tot);
+
+    const d = S.ders, ks = konuListesi(d), kd = S.takip.konular[d] || {}, kay = kaynakList(d), ek = S.takip.ekKonular[d] || [], say = yanlisSayac();
+    $('#konuT').textContent = M[d][0];
+    $('#konuSub').textContent = oz.per[d].b + ' / ' + oz.per[d].n + ' konu bitti';
+    const kb = $('#kaynakBar'); kb.replaceChildren();
+    kb.append(el('span', 'flabel', 'Kaynaklar:'));
+    if (!kay.length) kb.append(el('span', 'muted small', S.staff ? 'Henüz kaynak yok.' : 'Koçun henüz kaynak eklemedi.'));
+    kay.forEach(k => {
+      const ch = el('span', 'kchip', k);
+      if (S.staff) { const x = el('button', 'x', '×'); x.type = 'button'; x.dataset.delres = k; x.setAttribute('aria-label', k + ' kaynağını sil'); ch.append(x); }
+      kb.append(ch);
+    });
+    if (S.staff) {
+      const i = el('input', 'sm'); i.type = 'text'; i.id = 'newRes'; i.maxLength = 40; i.placeholder = 'Kaynak adı (örn. ACİL)'; i.setAttribute('form', 'kaynakForm'); i.setAttribute('aria-label', 'Yeni kaynak adı');
+      const b = el('button', 'btn primary sm', '+ Kaynak'); b.type = 'submit'; b.setAttribute('form', 'kaynakForm');
+      kb.append(i, b);
+    }
+    const head = $('#konuHead'); head.replaceChildren();
+    const hr = el('tr'); hr.append(el('th', 'rn', '#'), el('th', '', 'Konu'), el('th', 'ctr', 'Bitti'));
+    kay.forEach(k => hr.append(el('th', 'ctr', up(k)))); head.append(hr);
+    const tb = $('#konuBody'); tb.replaceChildren();
+    ks.forEach((k, i) => {
+      const v = kd[k] || {}; const tr = el('tr');
+      tr.append(el('td', 'rn', String(i + 1)));
+      const nm = el('td'); nm.append(document.createTextNode(k));
+      const n = say[d + '|' + k]; if (n) { nm.append(' '); const bd = el('span', 'badge no', '✗ ' + n); bd.title = 'Son denemelerde ' + n + ' kez yanlış'; nm.append(bd); }
+      if (S.staff && ek.includes(k)) { const x = el('button', 'x', '×'); x.type = 'button'; x.dataset.delkonu = k; x.setAttribute('aria-label', k + ' konusunu sil'); nm.append(' ', x); }
+      tr.append(nm);
+      const mk = (on, res) => {
+        const td = el('td', 'ctr' + (on ? ' ok' : '')); const b = el('button', 'chk'); b.type = 'button'; b.innerHTML = CHECK;
+        b.dataset.konu = k; b.dataset.res = res; b.setAttribute('aria-pressed', String(!!on));
+        b.setAttribute('aria-label', k + (res === '_' ? ': konu bitti' : ': ' + res + ' bitti')); td.append(b); return td;
+      };
+      tr.append(mk(v.k, '_'));
+      kay.forEach(r => tr.append(mk(v.r && v.r[r], r)));
+      tb.append(tr);
+    });
+    const ft = $('#konuFoot'); ft.replaceChildren();
+    if (S.staff) {
+      const tr = el('tr'); const a = el('td', 'rn', '+'); const b = el('td'); b.colSpan = 2 + kay.length;
+      const i = el('input', 'sm'); i.type = 'text'; i.id = 'newKonu'; i.maxLength = 60; i.placeholder = 'Listede olmayan bir konu ekle'; i.setAttribute('form', 'konuForm'); i.style.width = 'min(22rem,70%)'; i.setAttribute('aria-label', 'Yeni konu');
+      const btn = el('button', 'btn primary sm', 'Konu ekle'); btn.type = 'submit'; btn.setAttribute('form', 'konuForm');
+      b.append(i, ' ', btn); tr.append(a, b); ft.append(tr);
+    }
+  }
+  $('#dersList').addEventListener('click', e => { const b = e.target.closest('[data-ders]'); if (b) { S.ders = b.dataset.ders; renderTakip(); } });
+  $('#konuBody').addEventListener('click', e => {
+    const b = e.target.closest('.chk'); if (b) {
+      const d = S.ders, k = b.dataset.konu, r = b.dataset.res;
+      const all = S.takip.konular[d] || (S.takip.konular[d] = {}); const v = all[k] || (all[k] = {});
+      if (r === '_') { if (v.k) delete v.k; else v.k = 1; }
+      else { v.r = v.r || {}; if (v.r[r]) delete v.r[r]; else v.r[r] = 1; if (!Object.keys(v.r).length) delete v.r; }
+      if (!Object.keys(v).length) delete all[k];
+      if (!Object.keys(all).length) delete S.takip.konular[d];
+      commitTakip(); return;
+    }
+    const x = e.target.closest('[data-delkonu]'); if (x && S.staff) {
+      const k = x.dataset.delkonu, d = S.ders;
+      S.takip.ekKonular[d] = (S.takip.ekKonular[d] || []).filter(n => n !== k); if (!S.takip.ekKonular[d].length) delete S.takip.ekKonular[d];
+      if (S.takip.konular[d]) delete S.takip.konular[d][k];
+      commitTakip(); toast(k + ' silindi.');
+    }
+  });
+  $('#kaynakBar').addEventListener('click', e => {
+    const x = e.target.closest('[data-delres]'); if (!x || !S.staff) return;
+    const r = x.dataset.delres, d = S.ders;
+    askInline(x.parentNode, r + ' silinsin mi?', 'Sil', () => {
+      S.takip.kaynaklar[d] = kaynakList(d).filter(n => n !== r); if (!S.takip.kaynaklar[d].length) delete S.takip.kaynaklar[d];
+      const all = S.takip.konular[d] || {};
+      for (const k of Object.keys(all)) { if (all[k].r) { delete all[k].r[r]; if (!Object.keys(all[k].r).length) delete all[k].r; } if (!Object.keys(all[k]).length) delete all[k]; }
+      commitTakip(); toast(r + ' silindi.');
+    });
+  });
+  $('#kaynakForm').addEventListener('submit', e => {
+    e.preventDefault(); const i = $('#newRes'); if (!i) return;
+    const v = i.value.trim().slice(0, 40); if (!v) { i.focus(); return; }
+    const d = S.ders; const list = kaynakList(d);
+    if (list.some(n => up(n) === up(v))) { toast('Bu kaynak zaten var.'); return; }
+    S.takip.kaynaklar[d] = list.concat([v]); commitTakip(); const n = $('#newRes'); if (n) n.focus();
+  });
+  $('#konuForm').addEventListener('submit', e => {
+    e.preventDefault(); const i = $('#newKonu'); if (!i) return;
+    const v = i.value.trim().slice(0, 60); if (!v) { i.focus(); return; }
+    const d = S.ders;
+    if (konuListesi(d).some(n => up(n) === up(v))) { toast('Bu konu zaten listede.'); return; }
+    S.takip.ekKonular[d] = (S.takip.ekKonular[d] || []).concat([v]); commitTakip(); const n = $('#newKonu'); if (n) n.focus();
+  });
+  function commitTakip(){ renderSub(); takipSaver.queue(); updateListRow(); }
+
+  // ---------------------------------------------------------------- analiz
+  const avg = a => a.length ? a.reduce((p, c) => p + c, 0) / a.length : null;
+  function dersIstat(tur, k){
+    const nets = S.denemeler.filter(x => x.tur === tur && x.s[k]).map(x => dersNet(x, k));
+    return { adet: nets.length, son: avg(nets.slice(-3)), onc: avg(nets.slice(-6, -3)) };
+  }
+  function renderAnaliz(){
+    const box = $('#konuAnaliz'); box.replaceChildren();
+    const oz = konuOzet(), sum = keys => keys.reduce((a, d) => { const p = oz.per[d]; return p ? [a[0] + p.b, a[1] + p.n] : a; }, [0, 0]);
+    const t = sum(TYT), a = sum(AYT[S.takip.alan]), pr = oncelikliKonular();
+    const k = el('div', 'kpis');
+    k.append(
+      kpi('Genel konu tamamlama', '%' + pct(oz.bitti, oz.toplam), '', 'target', oz.bitti + ' / ' + oz.toplam + ' konu'),
+      kpi('TYT konuları', '%' + pct(t[0], t[1]), '', 'book', t[0] + ' / ' + t[1]),
+      kpi('AYT konuları', '%' + pct(a[0], a[1]), '', 'book', a[0] + ' / ' + a[1] + ' · ' + ALANLAR.find(x => x[0] === S.takip.alan)[1]),
+      kpi('En sık yanlış', pr[0] ? pr[0].konu : '–', '', 'alert', pr[0] ? M[pr[0].ders][0] + ' · ' + pr[0].n + ' kez' : 'Denemelere yanlış konu eklenmedi')
+    );
+    box.append(k);
+
+    // öncelikli tekrar
+    const c1 = el('div', 'card flush');
+    const h1 = el('div', 'card-h pad'); h1.append(el('h2', '', 'Öncelikli tekrar listesi'), el('span', 'muted', 'Son 10 denemedeki yanlışlara göre')); c1.append(h1);
+    if (pr.length) {
+      const tbl = el('table', 'tbl rt'); const th = el('thead'); const hr = el('tr');
+      ['Konu', 'Ders', 'Yanlış', 'Konu takibi'].forEach((x, i) => hr.append(el('th', i === 2 ? 'num' : '', x))); th.append(hr);
+      const tb = el('tbody');
+      pr.slice(0, 12).forEach(x => {
+        const tr = el('tr'); tr.append(el('td', 'lead', x.konu), tdL('Ders', M[x.ders][0]), tdL('Yanlış', x.n + ' kez', 'num'));
+        const bd = el('span', 'badge ' + (x.bitti ? 'warn' : 'no')); bd.innerHTML = icon(x.bitti ? 'alert' : 'x'); bd.append(x.bitti ? 'Bitti, tekrar et' : 'Bitmedi');
+        tr.append(tdL('Konu takibi', bd)); tb.append(tr);
+      });
+      tbl.append(th, tb); c1.append(tbl);
+    } else { const e = emptyBox('target', 'Deneme eklerken "Yanlış konular" bölümünü işaretlersen en sık hata yapılan konular burada sıralanır.'); c1.append(e); }
+    box.append(c1);
+
+    // ders bazlı durum
+    const c2 = el('div', 'card flush');
+    const h2 = el('div', 'card-h pad'); h2.append(el('h2', '', 'Ders bazlı durum'), el('span', 'muted', 'Net ortalamaları son 3 denemeye göre')); c2.append(h2);
+    const tbl2 = el('table', 'tbl rt'); const th2 = el('thead'); const hr2 = el('tr');
+    ['Ders', 'Konu ilerlemesi', 'Son 3 deneme', 'Önceki 3', 'Değişim', 'Başarı'].forEach((x, i) => hr2.append(el('th', i >= 2 ? 'num' : '', x))); th2.append(hr2);
+    const tb2 = el('tbody');
+    const row = (tur, d) => {
+      const kp = d.m.reduce((acc, m) => { const p = oz.per[m]; return p ? [acc[0] + p.b, acc[1] + p.n] : acc; }, [0, 0]);
+      const st = dersIstat(tur, d.k);
+      const tr = el('tr'); tr.append(el('td', 'lead', TUR_AD[tur] + ' ' + d.ad));
+      tr.append(tdL('Konu ilerlemesi', kp[1] ? mcell(pct(kp[0], kp[1])) : el('span', 'muted', '–')));
+      tr.append(tdL('Son 3 deneme', st.son === null ? '–' : fmt(st.son) + ' net', 'num'), tdL('Önceki 3', st.onc === null ? '–' : fmt(st.onc), 'num'));
+      tr.append(tdL('Değişim', st.son !== null && st.onc !== null ? delta(st.son - st.onc) : el('span', 'muted', '–'), 'num'));
+      tr.append(tdL('Başarı', st.son === null ? '–' : '%' + Math.max(0, Math.round(st.son / d.n * 100)), 'num'));
+      tb2.append(tr);
+    };
+    DD.tyt.forEach(d => row('tyt', d)); turDersleri('ayt', S.takip.alan).forEach(d => row('ayt', d));
+    tbl2.append(th2, tb2); c2.append(tbl2); box.append(c2);
+
+    // haftalık çalışma
+    const c3 = el('div', 'card'); const h3 = el('div', 'card-h'); h3.append(el('h2', '', 'Haftalık çözülen soru'), el('span', 'muted', 'Kayıtlı son ' + (S.maxHafta || 8) + ' hafta')); c3.append(h3);
+    box.append(c3);
+    if (!S.analiz) {
+      c3.append(el('p', 'muted', 'Yükleniyor…'));
+      const u = S.cur.u;
+      gas('analiz', S.token, u).then(r => { if (S.cur && S.cur.u === u) { S.analiz = r; if (S.sub === 'konu' && S.konuView === 'analiz') renderAnaliz(); } }).catch(fail);
+      return;
+    }
+    const W = S.analiz.filter(w => w.hafta <= TODAY);
+    if (!W.length) { c3.append(emptyBox('cal', 'Henüz kayıtlı hafta yok.')); return; }
+    const cb = el('div'); c3.append(cb);
+    requestAnimationFrame(() => chart(cb, W.map(w => ({ x: shortDate(w.hafta), y: w.soru, tip: [weekLabel(w.hafta, true), (w.planli ? '%' + pct(w.yapildi, w.planli) + ' görev' : 'görev yok') + ' · ' + fmt(w.saat, 1) + ' saat'] })), { type: 'bar', label: 'Haftalık çözülen soru', fmt: v => fmt(v, 0) + ' soru', h: 210 }));
+    const top = W.reduce((s, w) => s + w.soru, 0), saat = W.reduce((s, w) => s + w.saat, 0);
+    const pl = W.filter(w => w.planli), ort = pl.length ? Math.round(avg(pl.map(w => pct(w.yapildi, w.planli)))) : null;
+    const sm = el('div', 'row muted small'); sm.style.marginTop = '.6rem';
+    sm.append('Toplam ' + fmt(top, 0) + ' soru · ' + fmt(saat, 1) + ' saat çalışma' + (ort !== null ? ' · ortalama görev tamamlama %' + ort : ''));
+    c3.append(sm);
+    // derslere göre (son 4 hafta)
+    const son4 = W.slice(-4), dsum = {};
+    son4.forEach(w => { for (const [d, n] of Object.entries(w.ders)) dsum[d] = (dsum[d] || 0) + n; });
+    const list = Object.entries(dsum).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]);
+    if (list.length) {
+      const c4 = el('div', 'card'); c4.append(el('h2', '', 'Derslere göre soru · son 4 hafta'));
+      const mx = list[0][1]; const ul = el('ul', 'list'); ul.style.marginTop = '.5rem';
+      list.forEach(([d, n]) => { const li = el('li'); const t = el('div', 'li-t'); t.append(el('b', '', M[d] ? M[d][0] : 'Diğer'), meter(n / mx * 100)); li.append(t, el('span', 'num', fmt(n, 0))); ul.append(li); });
+      c4.append(ul); box.append(c4);
+    }
+  }
+
+  // ---------------------------------------------------------------- öğrenci ayarları (koç / yönetici)
+  function dersOptions(sel, value){
+    sel.replaceChildren();
+    const g1 = el('optgroup'); g1.label = 'TYT'; TYT.forEach(d => { const o = el('option', '', M[d][0]); o.value = d; g1.append(o); });
+    const g2 = el('optgroup'); g2.label = 'AYT'; AYT.hepsi.forEach(d => { const o = el('option', '', M[d][0]); o.value = d; g2.append(o); });
+    sel.append(g1, g2); if (value) sel.value = value;
+  }
+  function renderAyar(){
+    if (!S.staff) return;
+    const al = $('#aAlan'); al.replaceChildren(); ALANLAR.forEach(([v, t]) => { const o = el('option', '', t); o.value = v; al.append(o); }); al.value = S.takip.alan;
+    const bs = $('#aBas'); bs.replaceChildren(); DAYS.forEach((t, i) => { const o = el('option', '', t); o.value = i; bs.append(o); }); bs.value = S.takip.basGun;
+    $('#aKocF').hidden = !S.admin;
+    if (S.admin) {
+      const ks = $('#aKoc'); ks.replaceChildren(); const o0 = el('option', '', '— Koçsuz —'); o0.value = ''; ks.append(o0);
+      S.kocler.forEach(c => { const o = el('option', '', c.n); o.value = c.u; ks.append(o); }); ks.value = S.cur.k || '';
+    }
+    const body = $('#rowBody'); body.replaceChildren();
+    const rows = S.takip.satirlar;
+    rows.forEach((r, i) => {
+      const tr = el('tr'); tr.dataset.id = r.id;
+      const n = el('td'); const ni = el('input'); ni.type = 'text'; ni.value = r.ad; ni.maxLength = 40; ni.id = 'rn-' + r.id; ni.dataset.f = 'ad'; ni.setAttribute('aria-label', 'Satır adı'); n.append(ni);
+      const ds = el('td'); const sel = el('select'); sel.id = 'rd-' + r.id; sel.dataset.f = 'ders'; sel.setAttribute('aria-label', 'Ders'); dersOptions(sel, r.ders); ds.append(sel);
+      const kc = el('td', 'ctr'); const cb = el('input'); cb.type = 'checkbox'; cb.checked = r.konu; cb.id = 'rk-' + r.id; cb.dataset.f = 'konu'; cb.setAttribute('aria-label', 'Konu satırı'); kc.append(cb);
+      const ac = el('td', 'nw');
+      const u = el('button', 'mv', '↑'); u.type = 'button'; u.dataset.mv = '-1'; u.disabled = i === 0; u.setAttribute('aria-label', 'Yukarı taşı');
+      const dn = el('button', 'mv', '↓'); dn.type = 'button'; dn.dataset.mv = '1'; dn.disabled = i === rows.length - 1; dn.setAttribute('aria-label', 'Aşağı taşı');
+      const x = el('button', 'x', '×'); x.type = 'button'; x.dataset.del = '1'; x.setAttribute('aria-label', r.ad + ' satırını sil');
+      ac.append(u, ' ', dn, ' ', x);
+      tr.append(el('td', 'rn', String(i + 1)), n, ds, kc, ac); body.append(tr);
+    });
+    if (!rows.length) { const tr = el('tr', 'emptyrow'); const td = el('td', '', 'Satır yok. Aşağıdan ekle.'); td.colSpan = 5; tr.append(td); body.append(tr); }
+    dersOptions($('#nrDers'), $('#nrDers').value || 'tyt-mat');
+    const cp = $('#cpFrom'); cp.replaceChildren();
+    S.students.filter(s => s.u !== S.cur.u).forEach(s => { const o = el('option', '', s.n); o.value = s.u; cp.append(o); });
+    $('#cpBtn').disabled = !cp.options.length;
+  }
+  $('#aAlan').addEventListener('change', e => { S.takip.alan = e.target.value; commitTakip(); });
+  $('#aBas').addEventListener('change', async e => {
+    S.takip.basGun = +e.target.value; takipSaver.queue(); await takipSaver.now();
+    toast('Haftanın ilk günü ' + DAYS[S.takip.basGun] + ' oldu.'); openStudent(S.cur.u, 'ayar');
+  });
+  $('#aKoc').addEventListener('change', async e => {
+    try {
+      const r = await gas('ogrenciAta', S.token, S.cur.u, e.target.value);
+      S.students = r.ogrenciler; if (r.kocler) S.kocler = r.kocler;
+      const s = S.students.find(x => x.u === S.cur.u); if (s) { S.cur.k = s.k; S.cur.kn = s.kn; $('#sSub').textContent = '@' + s.u + (s.kn ? ' · Koçu: ' + s.kn : ' · Koçsuz'); }
+      toast('Koç değişti.');
+    } catch (err) { fail(err); renderAyar(); }
+  });
+  $('#rowBody').addEventListener('change', e => {
+    const tr = e.target.closest('tr[data-id]'); if (!tr) return; const r = S.takip.satirlar.find(x => x.id === tr.dataset.id); if (!r) return;
+    const f = e.target.dataset.f;
+    if (f === 'ad') { const v = e.target.value.trim().slice(0, 40); if (!v) { e.target.value = r.ad; return; } r.ad = v; }
+    else if (f === 'ders') r.ders = e.target.value;
+    else if (f === 'konu') r.konu = e.target.checked;
+    takipSaver.queue();
+  });
+  $('#rowBody').addEventListener('click', e => {
+    const tr = e.target.closest('tr[data-id]'); if (!tr) return; const rows = S.takip.satirlar; const i = rows.findIndex(x => x.id === tr.dataset.id); if (i < 0) return;
+    const mv = e.target.closest('[data-mv]');
+    if (mv) { const j = i + Number(mv.dataset.mv); if (j < 0 || j >= rows.length) return; [rows[i], rows[j]] = [rows[j], rows[i]]; commitTakip(); const b = $('#rowBody tr[data-id="' + rows[j].id + '"] [data-mv="' + mv.dataset.mv + '"]'); if (b && !b.disabled) b.focus(); return; }
+    if (e.target.closest('[data-del]')) {
+      const cell = e.target.closest('td');
+      askInline(cell, 'Silinsin mi?', 'Sil', () => { S.takip.satirlar = rows.filter(x => x.id !== tr.dataset.id); commitTakip(); });
+    }
+  });
+  $('#rowForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const ad = $('#nrName').value.trim().slice(0, 40); if (!ad) { $('#nrName').focus(); return; }
+    S.takip.satirlar.push({ id: 'r' + uid(), ad: up(ad), ders: $('#nrDers').value, konu: $('#nrKonu').checked });
+    $('#nrName').value = ''; commitTakip(); $('#nrName').focus();
+  });
+  $('#cpBtn').addEventListener('click', () => {
+    const from = S.students.find(s => s.u === $('#cpFrom').value); if (!from) return;
+    askInline($('#cpAsk'), S.cur.n + ' öğrencisinin satırları ve kaynakları, ' + from.n + ' öğrencisininkilerle değişsin mi?', 'Kopyala', async () => {
+      try {
+        const r = await gas('ogrenciAc', S.token, from.u); const src = cleanTakip(JSON.parse(r.takip));
+        const basDegisti = src.basGun !== S.takip.basGun;
+        Object.assign(S.takip, { alan: src.alan, basGun: src.basGun, satirlar: src.satirlar, kaynaklar: src.kaynaklar, ekKonular: src.ekKonular });
+        commitTakip(); toast(from.n + ' öğrencisinin ayarları kopyalandı.');
+        if (basDegisti) { await takipSaver.now(); openStudent(S.cur.u, 'ayar'); }
+      } catch (e) { fail(e); }
+    });
+  });

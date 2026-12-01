@@ -1,0 +1,171 @@
+  // ================================================================ JsDeneme: deneme takibi
+  S.denDers = 'top';
+  // TYT'de dört test başlığı (Sosyal ve Fen alt dersleri toplanır)
+  const TYT_TEST = [['Türkçe', ['tur']], ['Sosyal', ['tar', 'cog', 'fel', 'din']], ['Matematik', ['mat']], ['Fen', ['fiz', 'kim', 'biy']]];
+  function netPills(x){
+    const w = el('div', 'pills');
+    if (x.tur === 'tyt') TYT_TEST.forEach(([ad, ks]) => { const has = ks.some(k => x.s[k]); if (has) w.append(el('span', '', ad + ' ' + fmt(ks.reduce((a, k) => a + (dersNet(x, k) || 0), 0)))); });
+    else if (x.tur === 'ayt') DD.ayt.forEach(d => { if (x.s[d.k]) w.append(el('span', '', d.ad + ' ' + fmt(dersNet(x, d.k)))); });
+    else { const v = x.s.br || [0, 0]; w.append(el('span', '', v[0] + ' D · ' + v[1] + ' Y · ' + Math.max(0, (x.n || 0) - v[0] - v[1]) + ' B')); }
+    return w;
+  }
+  function renderDeneme(){
+    const p = $('#pDeneme'); p.replaceChildren();
+    const head = el('div', 'page-h');
+    const seg = el('div', 'seg big'); seg.setAttribute('role', 'tablist'); seg.setAttribute('aria-label', 'Deneme türü');
+    ['tyt', 'ayt', 'brans'].forEach(t => {
+      const n = S.denemeler.filter(x => x.tur === t).length;
+      const b = el('button', '', TUR_AD[t] + (n ? ' · ' + n : '')); b.type = 'button'; b.dataset.dt = t; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(S.denTur === t)); seg.append(b);
+    });
+    const add = el('button', 'btn primary'); add.type = 'button'; add.innerHTML = icon('plus'); add.append('Deneme ekle'); add.dataset.newden = '1';
+    head.append(seg, add); p.append(head);
+    const list = S.denemeler.filter(x => x.tur === S.denTur);
+    if (!list.length) {
+      const c = el('div', 'card'); c.append(emptyBox('exam', 'Henüz ' + TUR_AD[S.denTur] + ' denemesi girilmedi. Deneme sonucunu girdiğinde netler, gidişat grafiği ve konu analizi burada oluşur.'));
+      const b = el('button', 'btn primary', '+ İlk denemeyi ekle'); b.type = 'button'; b.dataset.newden = '1'; b.style.alignSelf = 'center'; c.firstChild.append(b); p.append(c); return;
+    }
+    const nets = list.map(denemeNet), son = nets[nets.length - 1], onc = nets[nets.length - 2];
+    const son5 = nets.slice(-5), mx = Math.max(...nets), mxX = list[nets.indexOf(mx)];
+    const sub = el('span'); if (onc !== undefined) sub.append(delta(son - onc), ' önceki denemeye göre'); else sub.append(dotDate(list[list.length - 1].tarih));
+    const k = el('div', 'kpis');
+    k.append(
+      kpi('Son net', fmt(son), '', 'trend', sub),
+      kpi('Son ' + son5.length + ' ortalama', fmt(son5.reduce((a, b) => a + b, 0) / son5.length), '', 'check', S.denTur === 'tyt' ? '120 soru üzerinden' : ''),
+      kpi('En yüksek', fmt(mx), '', 'cap', denemeAd(mxX) + ' · ' + shortDate(mxX.tarih)),
+      kpi('Deneme sayısı', String(list.length), '', 'exam', 'İlk: ' + shortDate(list[0].tarih))
+    );
+    p.append(k);
+    // grafik
+    const c = el('div', 'card'); const h = el('div', 'card-h'); h.append(el('h2', '', 'Net gidişatı'));
+    const sel = el('select', 'sm'); sel.setAttribute('aria-label', 'Grafikte gösterilecek ders');
+    const opts = S.denTur === 'brans'
+      ? [...new Set(list.map(x => x.ders))].map(d => [d, M[d] ? M[d][0] : d])
+      : [['top', 'Toplam net']].concat((S.denTur === 'tyt' ? DD.tyt : DD.ayt).filter(d => list.some(x => x.s[d.k])).map(d => [d.k, d.ad]));
+    opts.forEach(([v, t]) => { const o = el('option', '', t); o.value = v; sel.append(o); });
+    if (!opts.some(o => o[0] === S.denDers)) S.denDers = opts[0][0];
+    sel.value = S.denDers; sel.addEventListener('change', () => { S.denDers = sel.value; renderDeneme(); });
+    h.append(sel); c.append(h);
+    const pts = S.denTur === 'brans'
+      ? list.filter(x => x.ders === S.denDers).map(x => ({ x: shortDate(x.tarih), y: denemeNet(x), tip: [denemeAd(x), dotDate(x.tarih), (x.n || 0) + ' soru'] }))
+      : list.filter(x => S.denDers === 'top' || x.s[S.denDers]).map(x => ({ x: shortDate(x.tarih), y: S.denDers === 'top' ? denemeNet(x) : dersNet(x, S.denDers), tip: [denemeAd(x), dotDate(x.tarih)] }));
+    const cb = el('div'); c.append(cb); p.append(c);
+    requestAnimationFrame(() => chart(cb, pts.slice(-15), { label: 'Net gidişatı', h: 230, fmt: v => fmt(v) + ' net' }));
+    // liste
+    const lc = el('div', 'card flush'); const lh = el('div', 'card-h pad'); lh.append(el('h2', '', 'Denemeler'), el('span', 'muted', 'Düzenlemek için dokun')); lc.append(lh);
+    const ul = el('div', 'ex-list');
+    list.slice().reverse().forEach(x => {
+      const b = el('button', 'ex'); b.type = 'button'; b.dataset.den = x.id;
+      const d = toUTC(x.tarih), db = el('span', 'ex-date'); db.append(el('b', '', String(d.getUTCDate())), el('small', '', MONTHS_S[d.getUTCMonth()]));
+      const t = el('span', 'ex-t'); t.append(el('b', '', denemeAd(x)));
+      const yk = Object.values(x.yk || {}).reduce((a, l) => a + l.length, 0);
+      t.append(netPills(x)); if (yk || x.not) t.append(el('small', 'muted', (yk ? yk + ' yanlış konu işaretli' : '') + (yk && x.not ? ' · ' : '') + (x.not ? 'Not: ' + x.not.slice(0, 60) : '')));
+      const n = el('span', 'ex-net'); n.append(el('b', '', fmt(denemeNet(x))), el('small', '', 'net'));
+      b.append(db, t, n); ul.append(b);
+    });
+    lc.append(ul); p.append(lc);
+  }
+  $('#pDeneme').addEventListener('click', e => {
+    const t = e.target.closest('[data-dt]'); if (t) { S.denTur = t.dataset.dt; S.denDers = 'top'; renderDeneme(); return; }
+    if (e.target.closest('[data-newden]')) { openDeneme(null, S.denTur); return; }
+    const x = e.target.closest('[data-den]'); if (x) openDeneme(S.denemeler.find(d => d.id === x.dataset.den));
+  });
+
+  // ---------------------------------------------------------------- deneme penceresi
+  let DE = null; // düzenlenen deneme
+  const denTurSec = () => ($('input[name="denTur"]:checked') || {}).value || 'tyt';
+  function openDeneme(x, tur){
+    DE = x ? JSON.parse(JSON.stringify(x)) : { id: uid(), tur: tur || 'tyt', tarih: TODAY, ad: '', s: {}, yk: {} };
+    DE.yk = DE.yk || {};
+    $('#denT').textContent = x ? 'Denemeyi düzenle' : 'Deneme ekle';
+    $$('input[name="denTur"]').forEach(r => { r.checked = r.value === DE.tur; });
+    $('#denAd').value = DE.ad || ''; $('#denTarih').value = DE.tarih; $('#denTarih').max = addDays(TODAY, 1);
+    $('#denNot').value = DE.not || '';
+    dersOptions($('#denDers'), DE.ders || 'tyt-mat'); $('#denN').value = DE.n || 40;
+    $('#denDelBox').hidden = !x; showErr('#denErr', '');
+    renderDenRows(); openDialog($('#denDlg'));
+  }
+  function denMax(d){ return DE.tur === 'brans' ? (Math.round(Number($('#denN').value)) || 0) : d.n; }
+  function renderDenRows(){
+    const box = $('#denRows'); box.replaceChildren();
+    const brans = DE.tur === 'brans'; $('#denBrans').hidden = !brans;
+    const lessons = brans ? [{ k: 'br', ad: M[$('#denDers').value][0], n: denMax(), m: [$('#denDers').value] }] : turDersleri(DE.tur, S.takip ? S.takip.alan : 'say', DE);
+    const hd = el('div', 'den-head'); ['Ders', 'Doğru', 'Yanlış', 'Net'].forEach(t => hd.append(el('span', '', t))); box.append(hd);
+    let g = null;
+    lessons.forEach(d => {
+      if (!brans && d.g && d.g !== g) { box.append(el('div', 'den-g', d.g)); }
+      g = d.g || null;
+      const v = DE.s[d.k] || [];
+      const row = el('div', 'den-row'); row.dataset.k = d.k; row.dataset.n = d.n;
+      const nm = el('div', 'den-name'); nm.append(el('b', '', d.ad), el('small', '', d.n + ' soru'));
+      const inp = (f, val, lab) => { const i = el('input'); i.type = 'number'; i.min = 0; i.max = d.n; i.inputMode = 'numeric'; i.dataset.f = f; i.value = val == null ? '' : val; i.setAttribute('aria-label', d.ad + ' ' + lab); return i; };
+      const net = el('div', 'den-net');
+      row.append(nm, inp('d', v[0], 'doğru sayısı'), inp('y', v[1], 'yanlış sayısı'), net);
+      // yanlış konular
+      const yk = el('div', 'den-yk');
+      const cnt = d.m.reduce((a, m) => a + ((DE.yk[m] || []).length), 0);
+      const tg = el('button', 'link', 'Yanlış konular' + (cnt ? ' (' + cnt + ')' : '') + ' ▾'); tg.type = 'button'; tg.dataset.ykt = d.k; tg.setAttribute('aria-expanded', 'false');
+      const area = el('div', 'yk'); area.hidden = true;
+      d.m.forEach(m => {
+        if (d.m.length > 1) area.append(el('small', '', M[m][0]));
+        const ps = el('div', 'pills');
+        konuListesi(m).forEach(kn => { const b = el('button', 'pill', kn); b.type = 'button'; b.dataset.m = m; b.dataset.konu = kn; b.setAttribute('aria-pressed', String((DE.yk[m] || []).includes(kn))); ps.append(b); });
+        area.append(ps);
+      });
+      yk.append(tg, area); row.append(yk);
+      box.append(row); updRow(row);
+    });
+    updTotal();
+  }
+  function updRow(row){
+    const k = row.dataset.k, n = row.dataset.k === 'br' ? denMax() : +row.dataset.n;
+    const d = numOrNull(row.querySelector('[data-f="d"]').value), y = numOrNull(row.querySelector('[data-f="y"]').value);
+    const net = row.querySelector('.den-net'); net.replaceChildren();
+    if (d === null && y === null) { delete DE.s[k]; net.append('–'); return true; }
+    const D = Math.round(d || 0), Y = Math.round(y || 0);
+    DE.s[k] = [D, Y];
+    const over = D + Y > n;
+    net.append(fmt(D - Y / 4)); net.append(el('small', over ? 'down' : '', over ? 'en çok ' + n : 'Boş ' + (n - D - Y)));
+    return !over;
+  }
+  function updTotal(){ $('#denTop').textContent = fmt(Object.values(DE.s).reduce((a, v) => a + v[0] - v[1] / 4, 0)); }
+  $('#denRows').addEventListener('input', e => { const row = e.target.closest('.den-row'); if (row && e.target.dataset.f) { updRow(row); updTotal(); } });
+  $('#denRows').addEventListener('click', e => {
+    const t = e.target.closest('[data-ykt]');
+    if (t) { const a = t.nextElementSibling; a.hidden = !a.hidden; t.setAttribute('aria-expanded', String(!a.hidden)); return; }
+    const p = e.target.closest('.pill'); if (!p) return;
+    const m = p.dataset.m, kn = p.dataset.konu, l = DE.yk[m] || (DE.yk[m] = []);
+    const i = l.indexOf(kn); if (i >= 0) l.splice(i, 1); else l.push(kn);
+    if (!l.length) delete DE.yk[m];
+    p.setAttribute('aria-pressed', String(i < 0));
+    const row = p.closest('.den-row'), tg = row.querySelector('[data-ykt]');
+    const lesson = (DE.tur === 'brans' ? [{ k: 'br', m: [$('#denDers').value] }] : DD[DE.tur]).find(d => d.k === row.dataset.k);
+    const cnt = lesson ? lesson.m.reduce((a, mm) => a + ((DE.yk[mm] || []).length), 0) : 0;
+    tg.textContent = 'Yanlış konular' + (cnt ? ' (' + cnt + ')' : '') + ' ▾';
+  });
+  $$('input[name="denTur"]').forEach(r => r.addEventListener('change', () => { DE.tur = denTurSec(); DE.s = {}; DE.yk = {}; renderDenRows(); }));
+  $('#denDers').addEventListener('change', () => { DE.s = {}; DE.yk = {}; renderDenRows(); });
+  $('#denN').addEventListener('change', () => { $$('#denRows .den-row').forEach(updRow); updTotal(); });
+  $('#denCancel').addEventListener('click', () => closeDialog($('#denDlg')));
+  $('#denForm').addEventListener('submit', async e => {
+    e.preventDefault(); showErr('#denErr', '');
+    const tarih = $('#denTarih').value;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(tarih)) { showErr('#denErr', 'Denemenin tarihini seç.'); return; }
+    if (DE.tur === 'brans' && !(denMax() >= 1 && denMax() <= 200)) { showErr('#denErr', 'Soru sayısı 1 ile 200 arasında olmalı.'); return; }
+    let ok = true; $$('#denRows .den-row').forEach(r => { if (!updRow(r)) ok = false; });
+    if (!ok) { showErr('#denErr', 'Bazı derslerde doğru + yanlış, soru sayısını geçiyor.'); return; }
+    if (!Object.keys(DE.s).length) { showErr('#denErr', 'En az bir dersin doğru ve yanlış sayısını yaz.'); return; }
+    const x = { id: DE.id, tur: DE.tur, tarih, ad: $('#denAd').value.trim(), s: DE.s, yk: DE.yk, not: $('#denNot').value.trim() };
+    if (DE.tur === 'brans') { x.ders = $('#denDers').value; x.n = denMax(); }
+    else { const keys = new Set(DD[DE.tur].flatMap(d => d.m)); for (const m of Object.keys(x.yk)) if (!keys.has(m)) delete x.yk[m]; }
+    const b = $('#denSave'); b.disabled = true;
+    try {
+      const r = await gas('denemeKaydet', S.token, S.cur.u, JSON.stringify(x));
+      S.denemeler = parseDenemeler(r); S.denTur = x.tur; updateListRow();
+      closeDialog($('#denDlg')); renderSub(); toast('Deneme kaydedildi: ' + fmt(denemeNet(x)) + ' net.');
+    } catch (err) { if (errMsg(err).indexOf('OTURUM') >= 0) { closeDialog($('#denDlg')); fail(err); } else showErr('#denErr', errMsg(err)); }
+    finally { b.disabled = false; }
+  });
+  $('#denDel').addEventListener('click', () => askInline($('#denDelBox'), 'Deneme silinsin mi?', 'Sil', async () => {
+    try { const r = await gas('denemeSil', S.token, S.cur.u, DE.id); S.denemeler = parseDenemeler(r); updateListRow(); closeDialog($('#denDlg')); renderSub(); toast('Deneme silindi.'); }
+    catch (err) { fail(err); }
+  }));

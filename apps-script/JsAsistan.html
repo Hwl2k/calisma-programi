@@ -1,0 +1,163 @@
+  // ================================================================ JsAsistan: yapay zeka asistanı (Google Gemini, sunucu üzerinden)
+  let chatBusy = false, att = null;
+  const chatKey = u => CHAT_KEY + (S.me ? S.me.u : '') + '-' + u;
+  function chatOf(u){
+    if (!S.chat[u]) { let l = []; try { l = JSON.parse(lsGet(chatKey(u)) || '[]'); } catch (e) {} S.chat[u] = Array.isArray(l) ? l.filter(m => m && typeof m.t === 'string' && (m.r === 'u' || m.r === 'm')) : []; }
+    return S.chat[u];
+  }
+  function saveChat(u){ lsSet(chatKey(u), JSON.stringify(chatOf(u).filter(m => m.r !== 'e').slice(-40).map(m => ({ r: m.r, t: m.t })))); }
+
+  /** Asistana gönderilen öğrenci özeti. Ad soyad gönderilmez. */
+  function baglamMetni(){
+    const t = S.takip; if (!t) return '';
+    const L = [], oz = konuOzet();
+    L.push('Alan: ' + ALANLAR.find(a => a[0] === t.alan)[1] + '. Bugün: ' + longDate(TODAY) + '.');
+    L.push('', 'KONU TAKİBİ (biten/toplam):');
+    alanDersleri().forEach(d => {
+      const p = oz.per[d], kd = t.konular[d] || {}, kalan = konuListesi(d).filter(k => !(kd[k] && kd[k].k));
+      L.push('- ' + M[d][0] + ': ' + p.b + '/' + p.n + (!kalan.length ? ' (hepsi bitti)' : kalan.length === p.n ? ' (hiç konu bitmedi)' : '. Bitmeyenler: ' + kalan.slice(0, 15).join(', ') + (kalan.length > 15 ? ' …' : '')));
+    });
+    const den = S.denemeler.slice(-8);
+    L.push('', 'DENEMELER (son ' + den.length + ', eskiden yeniye):');
+    if (!den.length) L.push('- Henüz deneme girilmedi.');
+    den.forEach(x => {
+      let parts;
+      if (x.tur === 'brans') { const v = x.s.br || [0, 0]; parts = (M[x.ders] ? M[x.ders][0] : '') + ' ' + x.n + ' soru: ' + v[0] + 'D ' + v[1] + 'Y'; }
+      else parts = (x.tur === 'tyt' ? DD.tyt : DD.ayt).filter(d => x.s[d.k]).map(d => d.ad + ' ' + fmt(dersNet(x, d.k)) + ' net (' + x.s[d.k][0] + 'D ' + x.s[d.k][1] + 'Y / ' + d.n + ' soru)').join(', ');
+      const yk = Object.entries(x.yk || {}).filter(([m]) => M[m]).map(([m, l]) => M[m][0] + ': ' + l.join(', ')).join('; ');
+      L.push('- ' + dotDate(x.tarih) + ' ' + TUR_AD[x.tur] + ' "' + denemeAd(x) + '": ' + parts + '. Toplam ' + fmt(denemeNet(x)) + ' net.' + (yk ? ' Yanlış yapılan konular: ' + yk + '.' : '') + (x.not ? ' Not: ' + x.not : ''));
+    });
+    const pr = oncelikliKonular().slice(0, 10);
+    if (pr.length) L.push('', 'SIK YANLIŞ YAPILAN KONULAR (son 10 deneme): ' + pr.map(x => x.konu + ' (' + M[x.ders][0] + ', ' + x.n + ' kez' + (x.bitti ? '' : ', konu henüz bitmedi') + ')').join('; '));
+    if (S.hafta === S.haftaCur) {
+      const d = S.haftaDoc, o = haftaOzet(d);
+      L.push('', 'BU HAFTA (' + weekLabel(S.hafta) + '): ' + (o.planli ? o.planli + ' görevden ' + o.yapildi + ' tanesi yapıldı, ' : 'program yok, ') + o.soru + ' soru çözüldü, ' + fmt(o.saat, 1) + ' saat çalışıldı.');
+      if (d) {
+        const gunler = [];
+        for (let i = 0; i < 7; i++) {
+          const items = t.satirlar.map(r => {
+            const c = d.h[r.id + ':' + i]; if (!c || !(c.k || c.t || Number.isFinite(c.s))) return null;
+            return r.ad + (c.t ? ' – ' + c.t : '') + (c.k ? ' [' + c.k + ']' : '') + (Number.isFinite(c.s) ? ' hedef ' + c.s + ' soru' : '') + (c.d === 1 ? ' ✓yapıldı' : c.d === -1 ? ' ✗yapılmadı' : '') + (Number.isFinite(c.c) ? ' çözülen ' + c.c : '');
+          }).filter(Boolean);
+          if (items.length) gunler.push(DAYS[dowOf(addDays(S.hafta, i))] + ': ' + items.join('; '));
+        }
+        if (gunler.length) L.push('Günlük program: ' + gunler.join(' | '));
+        if (d.not) L.push('Koçun notu: ' + d.not);
+      }
+    }
+    return L.join('\n').slice(0, 15000);
+  }
+
+  // ---------------------------------------------------------------- basit ve güvenli biçimlendirme (kalın, kod, başlık, liste)
+  function addText(node, s){ s.split('\n').forEach((part, i) => { if (i) node.append(el('br')); if (part) node.append(document.createTextNode(part)); }); }
+  function inline(node, s){
+    const re = /(\*\*[^*\n]+\*\*|`[^`\n]+`)/g; let last = 0, m;
+    while ((m = re.exec(s))) {
+      if (m.index > last) addText(node, s.slice(last, m.index));
+      node.append(m[0][0] === '*' ? el('b', '', m[0].slice(2, -2)) : el('code', '', m[0].slice(1, -1)));
+      last = re.lastIndex;
+    }
+    if (last < s.length) addText(node, s.slice(last));
+  }
+  function md(text){
+    const frag = document.createDocumentFragment(), lines = String(text).replace(/\r/g, '').split('\n');
+    let i = 0, list = null, para = [];
+    const flush = () => { if (para.length) { const p = el('p'); inline(p, para.join('\n')); frag.append(p); para = []; } };
+    while (i < lines.length) {
+      const ln = lines[i]; let m;
+      if (/^\s*```/.test(ln)) { flush(); list = null; const buf = []; i++; while (i < lines.length && !/^\s*```/.test(lines[i])) buf.push(lines[i++]); i++; frag.append(el('pre', '', buf.join('\n'))); continue; }
+      if ((m = ln.match(/^\s{0,3}#{1,6}\s+(.*)$/))) { flush(); list = null; const h = el('div', 'h'); inline(h, m[1].replace(/\*\*/g, '')); frag.append(h); i++; continue; }
+      if ((m = ln.match(/^\s*[-*•]\s+(.*)$/))) { flush(); if (!list || list.tagName !== 'UL') { list = el('ul'); frag.append(list); } const li = el('li'); inline(li, m[1]); list.append(li); i++; continue; }
+      if ((m = ln.match(/^\s*(\d+)[.)]\s+(.*)$/))) { flush(); if (!list || list.tagName !== 'OL') { list = el('ol'); list.start = +m[1]; frag.append(list); } const li = el('li'); inline(li, m[2]); list.append(li); i++; continue; }
+      if (!ln.trim()) { flush(); list = null; i++; continue; }
+      list = null; para.push(ln); i++;
+    }
+    flush(); return frag;
+  }
+
+  // ---------------------------------------------------------------- ekran
+  const ONERI = {
+    s: ['Bu haftaki durumumu değerlendir', 'Zayıf konularıma göre 3 günlük tekrar planı yap', 'Son denememi yorumla, en hızlı nereden net kazanırım?', 'Paragraf sorularında nasıl hızlanırım?'],
+    p: ['Bu öğrencinin durumunu kısaca özetle', 'Gelecek hafta için program önerisi hazırla', 'Veliye gönderilecek kısa bir durum raporu yaz', 'Deneme netlerindeki eğilimi yorumla']
+  };
+  function renderAsistan(){
+    $('#chatSub').textContent = S.staff ? (S.cur ? S.cur.n : '') + ' hakkında' : 'Soru çözer, tavsiye verir';
+    const off = $('#chatOff'); off.hidden = S.yz; off.replaceChildren();
+    if (!S.yz) {
+      off.append(S.admin ? 'Asistan henüz kurulmadı. Ayarlar sayfasından ücretsiz Google Gemini anahtarını ekleyince çalışır. ' : 'Asistan henüz etkin değil. Kurum yöneticisinin Ayarlar bölümünden yapay zeka anahtarı eklemesi gerekiyor.');
+      if (S.admin) { const b = el('button', 'btn sm primary', 'Ayarlara git'); b.type = 'button'; b.addEventListener('click', () => go('settings')); off.append(b); }
+    }
+    ['#chatIn', '#chatSend', '#chatFile'].forEach(s => { $(s).disabled = !S.yz; });
+    renderLog();
+  }
+  function renderLog(typing){
+    const box = $('#chatLog'); box.replaceChildren(); if (!S.cur) return;
+    const log = chatOf(S.cur.u);
+    if (!log.length) {
+      const w = el('div', 'msg m');
+      w.append(md(S.staff
+        ? 'Merhaba! Bu öğrencinin **programını, denemelerini ve konu takibini** görüyorum. Durum analizi, program önerisi ya da veliye mesaj taslağı isteyebilirsin.'
+        : 'Merhaba! Ben senin çalışma asistanınım. **Soru sorabilir**, çözemediğin sorunun **fotoğrafını** gönderebilir ya da çalışma planın hakkında tavsiye isteyebilirsin. Programını, denemelerini ve konu takibini görüyorum.'));
+      box.append(w);
+      if (S.yz) { const sg = el('div', 'sugg'); ONERI[S.staff ? 'p' : 's'].forEach(t => { const b = el('button', '', t); b.type = 'button'; b.dataset.sugg = t; sg.append(b); }); box.append(sg); }
+    }
+    log.forEach(m => {
+      const b = el('div', 'msg ' + m.r);
+      if (m.img) { const i = el('img'); i.src = m.img; i.alt = 'Gönderilen fotoğraf'; b.append(i); }
+      if (m.r === 'm') b.append(md(m.t)); else b.append(document.createTextNode(m.t));
+      box.append(b);
+    });
+    if (typing || chatBusy) { const t = el('div', 'msg m'); const d = el('span', 'typing'); d.append(el('i'), el('i'), el('i')); d.setAttribute('aria-label', 'Yanıt yazılıyor'); t.append(d); box.append(t); }
+    box.scrollTop = box.scrollHeight;
+    $('#chatSend').disabled = !S.yz || chatBusy;
+  }
+  async function chatSend(text){
+    if (chatBusy || !S.cur || !S.yz) return;
+    text = (text || '').trim(); if (!text && !att) return;
+    const u = S.cur.u, log = chatOf(u);
+    const gecmis = log.slice(-14).map(m => ({ r: m.r, t: m.t }));
+    const resim = att ? { tur: att.tur, veri: att.veri } : null;
+    log.push({ r: 'u', t: text || 'Fotoğraftaki soruyu çöz.', img: att ? att.thumb : null });
+    clearAtt(); $('#chatIn').value = ''; autosize(); chatBusy = true; renderLog();
+    try {
+      const r = await gas('asistan', S.token, u, { mesaj: text, resim, gecmis, baglam: baglamMetni() });
+      log.push({ r: 'm', t: r.metin });
+    } catch (e) {
+      const m = errMsg(e);
+      if (m.indexOf('OTURUM') >= 0) { chatBusy = false; fail(e); return; }
+      log.push({ r: 'e', t: m });
+    } finally {
+      chatBusy = false; saveChat(u);
+      if (S.cur && S.cur.u === u && S.sub === 'asistan') renderLog();
+    }
+  }
+  function autosize(){ const t = $('#chatIn'); t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight + 2, 144) + 'px'; }
+  $('#chatIn').addEventListener('input', autosize);
+  $('#chatIn').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !matchMedia('(pointer: coarse)').matches) { e.preventDefault(); chatSend($('#chatIn').value); }
+  });
+  $('#chatForm').addEventListener('submit', e => { e.preventDefault(); chatSend($('#chatIn').value); });
+  $('#chatLog').addEventListener('click', e => { const b = e.target.closest('[data-sugg]'); if (b) chatSend(b.dataset.sugg); });
+  $('#chatClear').addEventListener('click', () => { if (!S.cur) return; S.chat[S.cur.u] = []; lsDel(chatKey(S.cur.u)); renderLog(); });
+
+  // ---------------------------------------------------------------- fotoğraf (küçültülüp JPEG olarak gönderilir)
+  function clearAtt(){ att = null; $('#chatAtt').hidden = true; $('#chatAttImg').removeAttribute('src'); }
+  async function shrink(file){
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+      const sc = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * sc); c.height = Math.round(img.naturalHeight * sc);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      const ts = Math.min(1, 240 / Math.max(c.width, c.height)), t = document.createElement('canvas');
+      t.width = Math.round(c.width * ts); t.height = Math.round(c.height * ts); t.getContext('2d').drawImage(c, 0, 0, t.width, t.height);
+      return { tur: 'image/jpeg', veri: c.toDataURL('image/jpeg', .82).split(',')[1], thumb: t.toDataURL('image/jpeg', .7) };
+    } finally { URL.revokeObjectURL(url); }
+  }
+  $('#chatFile').addEventListener('change', async e => {
+    const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
+    if (!/^image\//.test(f.type)) { toast('Yalnızca fotoğraf ekleyebilirsin.'); return; }
+    try { att = await shrink(f); $('#chatAttImg').src = att.thumb; $('#chatAtt').hidden = false; $('#chatIn').focus(); }
+    catch (err) { clearAtt(); toast('Fotoğraf okunamadı. JPEG ya da PNG dene.'); }
+  });
+  $('#chatAttX').addEventListener('click', clearAtt);
