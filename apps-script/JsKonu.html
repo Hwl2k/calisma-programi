@@ -177,7 +177,8 @@
       tr.append(tdL('Konu ilerlemesi', kp[1] ? mcell(pct(kp[0], kp[1])) : el('span', 'muted', '–')));
       tr.append(tdL('Son 3 deneme', st.son === null ? '–' : fmt(st.son) + ' net', 'num'), tdL('Önceki 3', st.onc === null ? '–' : fmt(st.onc), 'num'));
       tr.append(tdL('Değişim', st.son !== null && st.onc !== null ? delta(st.son - st.onc) : el('span', 'muted', '–'), 'num'));
-      tr.append(tdL('Başarı', st.son === null ? '–' : '%' + Math.max(0, Math.round(st.son / d.n * 100)), 'num'));
+      if (st.son === null) tr.append(tdL('Başarı', '–', 'num'));
+      else { const rt = Math.max(0, Math.round(st.son / d.n * 100)), w = el('span', 'nw'); w.append('%' + rt + ' ', durumRozet(rt)); tr.append(tdL('Başarı', w, 'num')); }
       tb2.append(tr);
     };
     DD.tyt.forEach(d => row('tyt', d)); turDersleri('ayt', S.takip.alan).forEach(d => row('ayt', d));
@@ -224,6 +225,9 @@
     if (!S.staff) return;
     const al = $('#aAlan'); al.replaceChildren(); ALANLAR.forEach(([v, t]) => { const o = el('option', '', t); o.value = v; al.append(o); }); al.value = S.takip.alan;
     const bs = $('#aBas'); bs.replaceChildren(); DAYS.forEach((t, i) => { const o = el('option', '', t); o.value = i; bs.append(o); }); bs.value = S.takip.basGun;
+    const hd = S.takip.hedef;
+    $('#aHedef').value = hd ? hd.puan : '';
+    $('#aHedefTur').value = hd ? hd.tur : ({ say: 'say', ea: 'ea', soz: 'soz' })[S.takip.alan] || 'say';
     $('#aKocF').hidden = !S.admin;
     if (S.admin) {
       const ks = $('#aKoc'); ks.replaceChildren(); const o0 = el('option', '', '— Koçsuz —'); o0.value = ''; ks.append(o0);
@@ -250,6 +254,15 @@
     $('#cpBtn').disabled = !cp.options.length;
   }
   $('#aAlan').addEventListener('change', e => { S.takip.alan = e.target.value; commitTakip(); });
+  function hedefKaydet(){
+    const v = numOrNull($('#aHedef').value);
+    if (v === null) delete S.takip.hedef;
+    else if (v < 100 || v > 560) { toast('Hedef puan 100 ile 560 arasında olmalı.'); return; }
+    else S.takip.hedef = { puan: v, tur: $('#aHedefTur').value };
+    takipSaver.queue(); toast(S.takip.hedef ? 'Hedef: ' + fmt(v, 1) + ' ' + PUAN_AD[S.takip.hedef.tur] + ' puan.' : 'Hedef puan kaldırıldı.');
+  }
+  $('#aHedef').addEventListener('change', hedefKaydet);
+  $('#aHedefTur').addEventListener('change', () => { if ($('#aHedef').value) hedefKaydet(); });
   $('#aBas').addEventListener('change', async e => {
     S.takip.basGun = +e.target.value; takipSaver.queue(); await takipSaver.now();
     toast('Haftanın ilk günü ' + DAYS[S.takip.basGun] + ' oldu.'); openStudent(S.cur.u, 'ayar');

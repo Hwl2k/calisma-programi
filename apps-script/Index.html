@@ -6,7 +6,8 @@
 <title>Çalışma Programı</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
+<script>try { document.documentElement.dataset.theme = localStorage.getItem('cp-tema') || 'koyu'; } catch (e) { document.documentElement.dataset.theme = 'koyu'; }</script>
 <?!= dahil_('Stil'); ?>
 </head>
 <body>
@@ -77,6 +78,7 @@
         <button type="button" class="avatar-btn" id="userBtn" aria-haspopup="true" aria-expanded="false" aria-controls="userMenu" aria-label="Hesap menüsü"><span class="avatar" id="userAv"></span></button>
         <div class="menu" id="userMenu" hidden>
           <div class="menu-h"><b id="menuName"></b><small id="menuRole"></small></div>
+          <button type="button" id="themeBtn">Açık temaya geç</button>
           <button type="button" id="pwBtn">Şifremi değiştir</button>
           <button type="button" id="outBtn">Çıkış yap</button>
         </div>
@@ -241,6 +243,8 @@
               <div class="field"><label for="aAlan">Alan</label><select id="aAlan"></select></div>
               <div class="field"><label for="aBas">Haftanın ilk günü</label><select id="aBas"></select></div>
               <div class="field" id="aKocF" hidden><label for="aKoc">Koçu</label><select id="aKoc"></select></div>
+              <div class="field"><label for="aHedef">Hedef puan</label><input type="number" id="aHedef" min="100" max="560" step="0.5" inputmode="decimal" placeholder="Örn. 420"></div>
+              <div class="field"><label for="aHedefTur">Hedef puan türü</label><select id="aHedefTur"><option value="tyt">TYT</option><option value="say">SAY</option><option value="ea">EA</option><option value="soz">SÖZ</option></select></div>
             </div>
           </div>
           <div class="card flush">

@@ -19,6 +19,8 @@ Yönetici, koç ve öğrenci girişli YKS çalışma portalı: haftalık program
 - **Program:** Telefonda gün gün görev kartları, bilgisayarda Excel benzeri haftalık tablo.
 - **Denemeler:** TYT, AYT ve branş denemeleri; ders ders doğru/yanlış, otomatik net, gidişat grafiği ve her dersin yanlış yapılan konuları.
 - **Konular:** Müfredattaki konuların takibi ve **Analiz**: son denemelerde en sık yanlış yapılan konular, ders bazlı net değişimi, haftalık çözülen soru grafiği.
+- **Kayıp net analizi ve puan tahmini:** Son denemede ders ders yanlışlardan kaybedilen net, başarı yüzdesi ve İyi/Orta/Kritik durumu; son TYT ve AYT denemesine göre yaklaşık TYT/SAY/EA/SÖZ puanı ve koçun girdiği hedef puana uzaklık.
+- **Tema:** Varsayılan koyu tema (Abacus'ta hazırlanan YKS Takip tasarımından alındı); hesap menüsünden açık temaya geçilebilir.
 - **Asistan:** Google Gemini ile çalışan yapay zeka. Öğrencinin programını, denemelerini ve konu takibini görür; soru fotoğrafını adım adım çözer. Öğrencinin adı yapay zekaya gönderilmez.
 
 ## Yapay zeka asistanını açmak (ücretsiz)

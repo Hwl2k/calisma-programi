@@ -106,7 +106,7 @@
     const c4 = el('div', 'card'); c4.append(el('h2', '', S.staff ? 'Bu haftanın notu' : 'Koçunun notu'));
     const nt = doc && doc.not ? doc.not : '';
     c4.append(nt ? Object.assign(el('div', 'notebox', nt), { style: 'margin-top:.7rem' }) : emptyBox('book', 'Bu hafta için not yok.'));
-    g2.append(c3, c4); p.append(g2);
+    g2.append(puanKart(), c3); p.append(g2, c4);
   }
 
   // ---------------------------------------------------------------- görev kartları (özet + gün görünümü)

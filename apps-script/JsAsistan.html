@@ -28,6 +28,8 @@
       const yk = Object.entries(x.yk || {}).filter(([m]) => M[m]).map(([m, l]) => M[m][0] + ': ' + l.join(', ')).join('; ');
       L.push('- ' + dotDate(x.tarih) + ' ' + TUR_AD[x.tur] + ' "' + denemeAd(x) + '": ' + parts + '. Toplam ' + fmt(denemeNet(x)) + ' net.' + (yk ? ' Yanlış yapılan konular: ' + yk + '.' : '') + (x.not ? ' Not: ' + x.not : ''));
     });
+    const pt = puanTahmini();
+    if (pt.T) L.push('', 'TAHMİNİ HAM PUAN (yaklaşık, OBP hariç): ' + alanPuanlari(t.alan).filter(k => pt[k] != null).map(k => PUAN_AD[k] + ' ' + fmt(pt[k], 1)).join(', ') + '.' + (t.hedef ? ' Hedef: ' + PUAN_AD[t.hedef.tur] + ' ' + fmt(t.hedef.puan, 1) + ' puan.' : ''));
     const pr = oncelikliKonular().slice(0, 10);
     if (pr.length) L.push('', 'SIK YANLIŞ YAPILAN KONULAR (son 10 deneme): ' + pr.map(x => x.konu + ' (' + M[x.ders][0] + ', ' + x.n + ' kez' + (x.bitti ? '' : ', konu henüz bitmedi') + ')').join('; '));
     if (S.hafta === S.haftaCur) {

@@ -86,7 +86,14 @@
     zzz: '<circle cx="12" cy="12" r="8.5"/><path d="M8.5 9.5h3l-3 4h3M13.5 9.5h2l-2 3h2"/>'
   };
   const icon = (n, cls) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"' + (cls ? ' class="' + cls + '"' : '') + '>' + (IP[n] || '') + '</svg>';
-  const LOGO = '<span class="mark">' + icon('cap') + '</span>';
+  // Logo: Abacus'taki YKS Takip simgesi (daire içinde "YKS")
+  const LOGO = '<span class="mark"><svg viewBox="0 0 256 256" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="17" stroke-linecap="square" stroke-linejoin="miter"><path d="M30 98 L52 130 L74 98 M52 130 L52 166"/><path d="M108 98 V166 M154 98 L116 132 L154 166"/><path d="M222 106 C214 96 184 94 184 114 C184 134 224 126 224 148 C224 170 192 170 182 158"/></g></svg></span>';
+  // Tema: 'koyu' (varsayılan, Abacus görünümü) ya da 'acik'
+  const tema = () => document.documentElement.dataset.theme === 'acik' ? 'acik' : 'koyu';
+  function temaUygula(t){
+    document.documentElement.dataset.theme = t; lsSet('cp-tema', t);
+    const b = document.getElementById('themeBtn'); if (b) b.textContent = t === 'koyu' ? 'Açık temaya geç' : 'Koyu temaya geç';
+  }
 
   // ---------------------------------------------------------------- küçük yardımcılar
   const $ = s => document.querySelector(s);
@@ -162,6 +169,8 @@
         .map(r => ({ id: r.id, ad: r.ad.slice(0, 40), ders: M[r.ders] ? r.ders : 'tyt-mat', konu: r.konu !== false })),
       kaynaklar: {}, ekKonular: {}, konular: {}
     };
+    const hp = o.hedef ? Number(o.hedef.puan) : NaN;
+    if (Number.isFinite(hp) && hp >= 100 && hp <= 560 && ['tyt', 'say', 'ea', 'soz'].includes(o.hedef.tur)) t.hedef = { puan: Math.round(hp * 100) / 100, tur: o.hedef.tur };
     for (const d of Object.keys(M)) {
       const k = strArr(o.kaynaklar && o.kaynaklar[d], 40); if (k.length) t.kaynaklar[d] = k;
       const e = strArr(o.ekKonular && o.ekKonular[d], 60); if (e.length) t.ekKonular[d] = e;
@@ -249,6 +258,53 @@
     return [];
   }
   const denemeAd = x => x.ad || (x.tur === 'brans' ? (M[x.ders] ? M[x.ders][0] : 'Branş') + ' denemesi' : TUR_AD[x.tur] + ' denemesi');
+  // Başarı durumu (Abacus'taki kayıp puan raporundaki eşikler: %80 iyi, %60 orta)
+  const durum = r => r >= 80 ? { k: 'ok', ad: 'İyi', i: 'check' } : r >= 60 ? { k: 'warn', ad: 'Orta', i: 'alert' } : { k: 'no', ad: 'Kritik', i: 'x' };
+  function durumRozet(r){ const d = durum(r), b = el('span', 'badge ' + d.k); b.innerHTML = icon(d.i); b.append(d.ad); return b; }
+
+  // ---------------------------------------------------------------- puan tahmini
+  // Yaygın kullanılan yaklaşık ham puan katsayıları (OBP eklenmez). ÖSYM'nin standart puanı denemeye göre değişir.
+  const PUAN_AD = { tyt: 'TYT', say: 'SAY', ea: 'EA', soz: 'SÖZ' };
+  const alanPuanlari = alan => ({ say: ['tyt', 'say'], ea: ['tyt', 'ea'], soz: ['tyt', 'soz'], hepsi: ['tyt', 'say', 'ea', 'soz'] })[alan] || ['tyt', 'say'];
+  function puanTahmini(den){
+    den = den || S.denemeler;
+    const son = t => den.filter(x => x.tur === t).slice(-1)[0];
+    const T = son('tyt'), A = son('ayt'), out = { T, A };
+    if (!T) return out;
+    const n = (x, k) => Math.max(0, dersNet(x, k) || 0), top = (x, ks) => ks.reduce((a, k) => a + n(x, k), 0);
+    const tur = n(T, 'tur'), sos = top(T, ['tar', 'cog', 'fel', 'din']), mat = n(T, 'mat'), fen = top(T, ['fiz', 'kim', 'biy']);
+    const r = v => Math.round(Math.min(500, v) * 100) / 100;
+    out.tyt = r(100 + 3.3 * tur + 3.4 * sos + 3.3 * mat + 3.4 * fen);
+    if (A) {
+      const t = 1.32 * tur + 1.36 * sos + 1.32 * mat + 1.36 * fen;
+      out.say = r(100 + t + 3 * n(A, 'mat') + 2.85 * n(A, 'fiz') + 3.07 * n(A, 'kim') + 3.07 * n(A, 'biy'));
+      out.ea = r(100 + t + 3 * n(A, 'mat') + 3 * n(A, 'edb') + 2.8 * n(A, 'tar1') + 3.33 * n(A, 'cog1'));
+      out.soz = r(100 + t + 3 * n(A, 'edb') + 2.8 * n(A, 'tar1') + 3.33 * n(A, 'cog1') + 2.91 * n(A, 'tar2') + 2.91 * n(A, 'cog2') + 3 * n(A, 'fel') + 3.33 * n(A, 'din'));
+    }
+    return out;
+  }
+  /** Puan tahmini kartı: alanın puan türleri, hedef puana uzaklık. */
+  function puanKart(){
+    const c = el('div', 'card'); const h = el('div', 'card-h'); h.append(el('h2', '', 'Puan tahmini'));
+    const t = S.takip, hd = t && t.hedef; if (hd) h.append(el('span', 'badge brand', 'Hedef: ' + fmt(hd.puan, 1) + ' ' + PUAN_AD[hd.tur]));
+    c.append(h);
+    const p = puanTahmini();
+    if (!p.T) { c.append(emptyBox('target', 'TYT denemesi girildiğinde tahmini puan burada görünür.')); return c; }
+    const ul = el('ul', 'list');
+    alanPuanlari(t ? t.alan : 'say').forEach(k => {
+      const li = el('li'), tx = el('div', 'li-t');
+      if (p[k] == null) { tx.append(el('b', '', PUAN_AD[k] + ' · –'), el('small', '', 'Hesaplamak için bir AYT denemesi gir')); li.append(tx); ul.append(li); return; }
+      tx.append(el('b', '', PUAN_AD[k] + ' · ' + fmt(p[k], 1) + ' puan'));
+      if (hd && hd.tur === k) {
+        const fark = hd.puan - p[k];
+        tx.append(el('small', '', fark > 0 ? 'Hedefe ' + fmt(fark, 1) + ' puan var' : 'Hedef aşıldı (+' + fmt(-fark, 1) + ')'));
+        tx.append(meter(Math.round(Math.min(100, p[k] / hd.puan * 100)), fark > 0 ? '' : 'ok'));
+      } else tx.append(el('small', '', k === 'tyt' ? 'Son TYT: ' + denemeAd(p.T) : 'Son TYT + son AYT: ' + denemeAd(p.A)));
+      li.append(tx); ul.append(li);
+    });
+    c.append(ul, el('p', 'muted tiny', 'Yaklaşık ham puandır; diploma notu (OBP) eklenmez. Gerçek puan sınavın zorluğuna göre değişir.'));
+    return c;
+  }
 
   // ---------------------------------------------------------------- geri bildirim
   let toastT;

@@ -49,7 +49,9 @@
     const pts = S.denTur === 'brans'
       ? list.filter(x => x.ders === S.denDers).map(x => ({ x: shortDate(x.tarih), y: denemeNet(x), tip: [denemeAd(x), dotDate(x.tarih), (x.n || 0) + ' soru'] }))
       : list.filter(x => S.denDers === 'top' || x.s[S.denDers]).map(x => ({ x: shortDate(x.tarih), y: S.denDers === 'top' ? denemeNet(x) : dersNet(x, S.denDers), tip: [denemeAd(x), dotDate(x.tarih)] }));
-    const cb = el('div'); c.append(cb); p.append(c);
+    const cb = el('div'); c.append(cb);
+    const g = el('div', 'grid2 wide-l'); g.append(c, puanKart()); p.append(g);
+    p.append(kayipKart(list[list.length - 1]));
     requestAnimationFrame(() => chart(cb, pts.slice(-15), { label: 'Net gidişatı', h: 230, fmt: v => fmt(v) + ' net' }));
     // liste
     const lc = el('div', 'card flush'); const lh = el('div', 'card-h pad'); lh.append(el('h2', '', 'Denemeler'), el('span', 'muted', 'Düzenlemek için dokun')); lc.append(lh);
@@ -64,6 +66,33 @@
       b.append(db, t, n); ul.append(b);
     });
     lc.append(ul); p.append(lc);
+  }
+  /** Kayıp net analizi (Abacus'taki "Kayıp Puan Analizi"): ders ders net, başarı, yanlışlardan kaybedilen net, durum. */
+  function kayipKart(x){
+    const c = el('div', 'card flush'); const h = el('div', 'card-h pad');
+    h.append(el('h2', '', 'Kayıp net analizi'), el('span', 'muted', 'Son deneme · ' + denemeAd(x) + ' · ' + dotDate(x.tarih))); c.append(h);
+    const ders = x.tur === 'brans' ? [{ k: 'br', ad: M[x.ders] ? M[x.ders][0] : 'Branş', n: x.n || 0 }] : (x.tur === 'tyt' ? DD.tyt : DD.ayt).filter(d => x.s[d.k]);
+    const rows = ders.map(d => {
+      const [D, Y] = x.s[d.k] || [0, 0], net = D - Y / 4, rate = d.n ? Math.max(0, Math.round(net / d.n * 100)) : 0;
+      return { ad: d.ad, n: d.n, net, rate, kayip: Y / 4, bos: Math.max(0, d.n - D - Y), eksik: d.n - net };
+    }).sort((a, b) => a.rate - b.rate);
+    const kayip = rows.reduce((a, r) => a + r.kayip, 0), eksik = rows.reduce((a, r) => a + r.eksik, 0);
+    const oz = el('p', 'muted small'); oz.style.padding = '0 1.1rem .8rem';
+    oz.append('Yanlışlar yüzünden ', el('b', 'down', fmt(kayip) + ' net'), ' kaybedildi. Boşlarla birlikte bu denemede tam puana ', el('b', '', fmt(eksik) + ' net'), ' uzaklık var.');
+    c.append(oz);
+    const tbl = el('table', 'tbl rt'); const th = el('thead'); const hr = el('tr');
+    ['Ders', 'Net', 'Başarı', 'Kayıp net', 'Boş', 'Durum'].forEach((t, i) => hr.append(el('th', i === 1 || i === 3 || i === 4 ? 'num' : '', t))); th.append(hr);
+    const tb = el('tbody');
+    rows.forEach(r => {
+      const tr = el('tr'); tr.append(el('td', 'lead', r.ad));
+      tr.append(tdL('Net', fmt(r.net) + ' / ' + r.n, 'num'));
+      tr.append(tdL('Başarı', mcell(r.rate, '%' + r.rate, durum(r.rate).k)));
+      tr.append(tdL('Kayıp net', r.kayip ? el('span', 'down', '−' + fmt(r.kayip)) : '0', 'num'));
+      tr.append(tdL('Boş', String(r.bos), 'num'), tdL('Durum', durumRozet(r.rate)));
+      tb.append(tr);
+    });
+    tbl.append(th, tb); c.append(tbl);
+    return c;
   }
   $('#pDeneme').addEventListener('click', e => {
     const t = e.target.closest('[data-dt]'); if (t) { S.denTur = t.dataset.dt; S.denDers = 'top'; renderDeneme(); return; }

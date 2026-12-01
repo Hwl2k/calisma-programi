@@ -159,6 +159,8 @@
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#userMenu').hidden) { closeMenu(); $('#userBtn').focus(); } });
   $('#outBtn').addEventListener('click', () => { closeMenu(); logout(''); });
   $('#pwBtn').addEventListener('click', () => { closeMenu(); openPw('self'); });
+  $('#themeBtn').addEventListener('click', () => { closeMenu(); temaUygula(tema() === 'koyu' ? 'acik' : 'koyu'); });
+  temaUygula(tema());
   $('#sync').addEventListener('click', () => { if ($('#sync').dataset.s === 'err') { weekSaver.flush(); takipSaver.flush(); } });
 
   // ---------------------------------------------------------------- görünümler
