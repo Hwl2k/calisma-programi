@@ -3,6 +3,7 @@
 Öğretmen ve öğrenci girişli haftalık ders çalışma programı. Google Apps Script üzerinde ücretsiz çalışır.
 
 - **Site:** <https://hwl2k.github.io/calisma-programi/>
+- **Google Sites:** <https://sites.google.com/view/calisma-programim> (aynı program, Google Sites sayfasına yerleştirilmiş hâli)
 - **Doğrudan adres** (kısa adres açılmazsa ya da telefonda giriş hatırlanmazsa):
   <https://script.google.com/macros/s/AKfycbwp1a5a1sPHI0htQHCEGRUvwtE-pb7PD51c30ebVnxq5bQPblQrlGIknHz9ap_tc19z/exec>
 - **Veriler:** Apps Script projesinin kendi saklama alanında ("Komut dosyası özellikleri") sıkıştırılmış olarak durur; her öğrenci için son 8 hafta tutulur. Drive ya da E-Tablolar izni gerekmez. Şifrelerin yalnızca özeti saklanır; bu depoda veri ya da şifre yoktur.
