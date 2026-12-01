@@ -1,3 +1,4 @@
+<script>
   // ================================================================ JsYonetim: panel, öğrenciler, koçlar, ayarlar, şifre
   const weekPct = s => s.hafta && s.hafta.planli && daysBetween(s.hafta.hafta, TODAY) < 7 ? pct(s.hafta.yapildi, s.hafta.planli) : null;
   const konuPct = s => s.konu && s.konu.toplam ? pct(s.konu.bitti, s.konu.toplam) : null;
@@ -324,3 +325,4 @@
     } catch (err) { if (errMsg(err).indexOf('OTURUM') >= 0) { closeDialog($('#pw')); fail(err); } else showErr('#pwErr', errMsg(err)); }
     finally { b.disabled = false; }
   });
+</script>

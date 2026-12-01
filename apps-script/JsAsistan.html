@@ -1,3 +1,4 @@
+<script>
   // ================================================================ JsAsistan: yapay zeka asistanı (Google Gemini, sunucu üzerinden)
   let chatBusy = false, att = null;
   const chatKey = u => CHAT_KEY + (S.me ? S.me.u : '') + '-' + u;
@@ -161,3 +162,4 @@
     catch (err) { clearAtt(); toast('Fotoğraf okunamadı. JPEG ya da PNG dene.'); }
   });
   $('#chatAttX').addEventListener('click', clearAtt);
+</script>

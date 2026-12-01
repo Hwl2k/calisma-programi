@@ -1,3 +1,4 @@
+<script>
   // ================================================================ JsOgrenci: öğrenci alanı, özet, haftalık program
   async function openStudent(u, sub){
     if (S.view === 'stu' && S.cur) await saveAll();
@@ -401,3 +402,4 @@
     if (Object.keys(x).length) doc.sure[sureDay] = x; else delete doc.sure[sureDay];
     closeDialog($('#sed')); commitWeek();
   });
+</script>

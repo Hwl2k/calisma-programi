@@ -1,3 +1,4 @@
+<script>
   // ================================================================ JsDeneme: deneme takibi
   S.denDers = 'top';
   // TYT'de dört test başlığı (Sosyal ve Fen alt dersleri toplanır)
@@ -169,3 +170,4 @@
     try { const r = await gas('denemeSil', S.token, S.cur.u, DE.id); S.denemeler = parseDenemeler(r); updateListRow(); closeDialog($('#denDlg')); renderSub(); toast('Deneme silindi.'); }
     catch (err) { fail(err); }
   }));
+</script>

@@ -43,8 +43,15 @@ function doGet() {
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
 
-/** Sayfa parçalara bölünmüştür (Stil, Js…); Index.html bunları bu işlevle içine alır. */
-function dahil_(ad) { return HtmlService.createHtmlOutputFromFile(ad).getContent(); }
+/**
+ * Sayfa parçalara bölünmüştür (Stil, Js…); Index.html bunları bu işlevle içine alır.
+ * Js… dosyaları Google'ın HTML denetiminden geçsin diye <script> içinde durur; sayfadaki tek
+ * <script> bloğuna (ortak kapsam) kodun kendisi eklenir.
+ */
+function dahil_(ad) {
+  var s = HtmlService.createHtmlOutputFromFile(ad).getContent();
+  return ad.indexOf('Js') === 0 ? s.replace(/^\s*<script>\s*/, '').replace(/\s*<\/script>\s*$/, '') : s;
+}
 
 /**
  * Yapay zeka eklendikten sonra bir kez Apps Script düzenleyicisinden çalıştırılır:
