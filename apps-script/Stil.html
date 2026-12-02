@@ -791,6 +791,13 @@ dialog[open]{animation:cp-in .2s ease-out}
 .wk td.time.real{color:var(--ink);font-weight:700}
 #weekView .card{border-radius:18px}
 
+/* programdaki dersler penceresi */
+.drs{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.4rem;max-height:46vh;overflow-y:auto}
+.drs li{display:flex;align-items:center;gap:.45rem;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:.4rem .5rem}
+.drs li input[type="text"]{flex:1;padding:.4rem .55rem}
+.drs li .dtag{flex:none}
+.drs-add{display:flex;flex-direction:column;gap:.6rem;border-top:1px solid var(--line);padding-top:.8rem}
+
 /* menüdeki tema seçimi */
 .menu-tema{display:flex;flex-direction:column;gap:.4rem;padding:.5rem .7rem .6rem;border-bottom:1px solid var(--line);margin-bottom:.3rem}
 .menu-tema small{color:var(--muted);font-size:.76rem}

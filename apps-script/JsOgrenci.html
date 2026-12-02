@@ -268,6 +268,7 @@
     Array.from(new Set(S.haftalar.concat([S.hafta, S.haftaCur]))).sort().reverse().forEach(h => { const o = el('option', '', weekLabel(h, true) + (S.haftalar.includes(h) ? '' : ' (boş)')); o.value = h; sel.append(o); });
     sel.value = S.hafta;
     $('#wkCopyBox').hidden = !S.staff || !prevWeek();
+    $('#dersBtn').hidden = !S.staff;
     $('#wkDelBox').hidden = !S.staff || !S.haftaDoc;
   }
   const prevWeek = () => S.haftalar.filter(h => h < S.hafta).pop() || null;
@@ -440,6 +441,7 @@
     if (S.staff && yeni) {
       const sel = $('#cRow'); sel.replaceChildren();
       S.takip.satirlar.forEach(r => { const o = el('option', '', r.ad + (dolu(S.haftaDoc && S.haftaDoc.h[r.id + ':' + day]) ? ' (dolu)' : '')); o.value = r.id; sel.append(o); });
+      const yo = el('option', '', '+ Yeni ders ekle…'); yo.value = '__yeni'; sel.append(yo);
       sel.value = rid;
     }
     $('#cEdit').hidden = !S.staff; $('#cRo').hidden = S.staff; $('#cDaysF').hidden = !S.staff; $('#cClr').hidden = !S.staff;
@@ -466,7 +468,11 @@
     if (!$('#ced').open) openDialog($('#ced'));
     (S.staff ? (yeni ? $('#cRow') : $('#cK')) : $('#cC')).focus();
   }
-  $('#cRow').addEventListener('change', e => { if (cellKey) openCell(e.target.value + ':' + cellKey.split(':')[1], true); });
+  $('#cRow').addEventListener('change', e => {
+    if (!cellKey) return;
+    if (e.target.value === '__yeni') { e.target.value = cellKey.split(':')[0]; closeDialog($('#ced')); dersleriAc(); return; }
+    openCell(e.target.value + ':' + cellKey.split(':')[1], true);
+  });
   $('#cCancel').addEventListener('click', () => closeDialog($('#ced')));
   $('#cClr').addEventListener('click', () => { if (S.haftaDoc && cellKey) delete S.haftaDoc.h[cellKey]; closeDialog($('#ced')); commitWeek(); });
   $('#cForm').addEventListener('submit', e => {

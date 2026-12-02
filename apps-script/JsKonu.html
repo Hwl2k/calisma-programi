@@ -298,6 +298,46 @@
     S.takip.satirlar.push({ id: 'r' + uid(), ad: up(ad), ders: $('#nrDers').value, konu: $('#nrKonu').checked });
     $('#nrName').value = ''; commitTakip(); $('#nrName').focus();
   });
+  // ---------------------------------------------------------------- programdaki dersler penceresi (Program ekranından)
+  function dersleriAc(){
+    if (!S.staff || !S.takip) return;
+    dersOptions($('#drsDers'), $('#drsDers').value || 'tyt-mat');
+    $('#drsAd').value = ''; dersListesi(); openDialog($('#dersDlg')); $('#drsAd').focus();
+  }
+  function dersListesi(){
+    const ul = $('#drsList'); ul.replaceChildren(); const rows = S.takip.satirlar;
+    if (!rows.length) ul.append(el('li', 'muted small', 'Hiç ders yok. Aşağıdan ekle.'));
+    rows.forEach((r, i) => {
+      const li = el('li'); li.dataset.id = r.id;
+      const ad = el('input'); ad.type = 'text'; ad.value = r.ad; ad.maxLength = 40; ad.dataset.f = 'ad'; ad.setAttribute('aria-label', 'Ders adı');
+      const u = el('button', 'mv', '↑'); u.type = 'button'; u.dataset.mv = '-1'; u.disabled = i === 0; u.setAttribute('aria-label', 'Yukarı');
+      const d = el('button', 'mv', '↓'); d.type = 'button'; d.dataset.mv = '1'; d.disabled = i === rows.length - 1; d.setAttribute('aria-label', 'Aşağı');
+      const x = el('button', 'x', '×'); x.type = 'button'; x.dataset.del = '1'; x.setAttribute('aria-label', r.ad + ' dersini sil');
+      li.append(el('span', 'dtag', dersKisa(r.ders)), ad, u, d, x); ul.append(li);
+    });
+  }
+  function dersDegisti(){ takipSaver.queue(); renderProgram(); }
+  $('#dersBtn').addEventListener('click', dersleriAc);
+  $('#drsKapat').addEventListener('click', () => closeDialog($('#dersDlg')));
+  $('#drsList').addEventListener('change', e => {
+    const li = e.target.closest('li[data-id]'); if (!li || e.target.dataset.f !== 'ad') return;
+    const r = S.takip.satirlar.find(x => x.id === li.dataset.id); const v = e.target.value.trim().slice(0, 40);
+    if (!r || !v) { if (r) e.target.value = r.ad; return; } r.ad = up(v); e.target.value = r.ad; dersDegisti();
+  });
+  $('#drsList').addEventListener('click', e => {
+    const li = e.target.closest('li[data-id]'); if (!li) return;
+    const rows = S.takip.satirlar, i = rows.findIndex(x => x.id === li.dataset.id); if (i < 0) return;
+    const mv = e.target.closest('[data-mv]');
+    if (mv) { const j = i + Number(mv.dataset.mv); if (j < 0 || j >= rows.length) return; [rows[i], rows[j]] = [rows[j], rows[i]]; dersListesi(); dersDegisti(); return; }
+    const x = e.target.closest('[data-del]');
+    if (x) askInline(x.parentNode, 'Silinsin mi? Bu satırdaki görevler programda görünmez.', 'Sil', () => { S.takip.satirlar = rows.filter(r => r.id !== li.dataset.id); dersListesi(); dersDegisti(); });
+  });
+  $('#dersForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const ad = $('#drsAd').value.trim().slice(0, 40); if (!ad) { $('#drsAd').focus(); return; }
+    S.takip.satirlar.push({ id: 'r' + uid(), ad: up(ad), ders: $('#drsDers').value, konu: $('#drsKonu').checked });
+    $('#drsAd').value = ''; dersListesi(); dersDegisti(); toast(up(ad) + ' eklendi.'); $('#drsAd').focus();
+  });
   $('#cpBtn').addEventListener('click', () => {
     const from = S.students.find(s => s.u === $('#cpFrom').value); if (!from) return;
     askInline($('#cpAsk'), S.cur.n + ' öğrencisinin satırları ve kaynakları, ' + from.n + ' öğrencisininkilerle değişsin mi?', 'Kopyala', async () => {
