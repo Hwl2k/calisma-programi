@@ -314,7 +314,7 @@
     if (part === 'k') return c.k || '';
     if (part === 't') return c.t || '';
     if (Number.isFinite(c.c)) return String(c.c);
-    return Number.isFinite(c.s) ? c.s + ' SORU' : '';
+    return Number.isFinite(c.s) ? c.s + ' soru' : '';
   }
   function renderWeek(){
     const d = S.haftaDoc, rows = S.takip.satirlar;
@@ -323,21 +323,26 @@
     const cg = el('colgroup'); cg.append(el('col', 'c-subj')); for (let i = 0; i < 7; i++) cg.append(el('col')); cg.append(el('col', 'c-rl')); tbl.append(cg);
     const days = [...Array(7)].map((_, i) => addDays(S.hafta, i));
     const th = el('thead');
-    const r1 = el('tr'); const owner = el('th', 'owner', S.cur ? S.cur.n : ''); owner.rowSpan = 2; r1.append(owner);
-    days.forEach(x => { const c = el('th', 'date'); c.innerHTML = CAL; c.append(dotDate(x)); r1.append(c); });
-    const rh = el('th', 'rl'); rh.rowSpan = 2; r1.append(rh);
-    const r2 = el('tr', 'dayrow'); days.forEach(x => r2.append(el('th', x === TODAY ? 'today' : '', DAYS[dowOf(x)])));
-    th.append(r1, r2); tbl.append(th);
-    const LBL = { k: 'Kaynak adı', t: 'Konu', s: 'Soru sayısı' };
+    void CAL;
+    const r1 = el('tr'); r1.append(el('th', 'owner', 'Ders'));
+    days.forEach((x, i) => {
+      const g = gunOzet(i), c = el('th', 'date' + (x === TODAY ? ' tc' : ''));
+      const top = el('span', 'dn', DAYS[dowOf(x)]); c.append(top, el('b', '', toUTC(x).getUTCDate() + ' ' + MONTHS_S[toUTC(x).getUTCMonth()]));
+      if (x === TODAY) c.append(el('span', 'badge brand', 'Bugün')); else if (g.pl) c.append(el('span', 'dk', g.ok + '/' + g.pl));
+      r1.append(c);
+    });
+    r1.append(el('th', 'rl', ''));
+    th.append(r1); tbl.append(th);
+    const LBL = { k: 'Kaynak', t: 'Konu', s: 'Soru' };
     for (const row of rows) {
       const tb = el('tbody', 'sgrp');
       const parts = row.konu ? ['k', 't', 's'] : ['k', 's'];
       parts.forEach((part, pi) => {
         const tr = el('tr');
-        if (pi === 0) { const h = el('th', 'subj', row.ad); h.rowSpan = parts.length; h.scope = 'rowgroup'; tr.append(h); }
+        if (pi === 0) { const h = el('th', 'subj'); h.append(el('span', 'dtag', dersKisa(row.ders)), el('span', 'sn', row.ad)); h.rowSpan = parts.length; h.scope = 'rowgroup'; tr.append(h); }
         for (let i = 0; i < 7; i++) {
           const key = row.id + ':' + i; const c = d && d.h[key];
-          const td = el('td', 'c ' + part); td.dataset.key = key;
+          const td = el('td', 'c ' + part + (days[i] === TODAY ? ' tc' : '')); td.dataset.key = key;
           if (c && c.d === 1) td.classList.add('ok'); else if (c && c.d === -1) td.classList.add('no');
           const has = !!(c && (c.k || c.t || Number.isFinite(c.s) || c.d || Number.isFinite(c.c)));
           if (S.staff || has) td.classList.add('act');
@@ -357,14 +362,14 @@
     }
     const oz = haftaOzet(d);
     const tt = el('tbody', 'tot');
-    const s1 = el('tr'); s1.append(el('th', 'lbl', 'Toplam soru sayısı'));
-    oz.gun.forEach(n => s1.append(el('td', 'sum', n ? n + ' SORU' : '')));
+    const s1 = el('tr'); s1.append(el('th', 'lbl', 'Çözülen soru'));
+    oz.gun.forEach((n, i) => { const td = el('td', 'sum' + (days[i] === TODAY ? ' tc' : '')); if (n) td.append(el('span', 'pill-n', n + ' soru')); s1.append(td); });
     s1.append(el('td', 'sigma', 'Σ ' + oz.soru)); tt.append(s1);
-    const s2 = el('tr'); s2.append(el('th', 'lbl', 'Toplam çalışma süresi'));
+    const s2 = el('tr'); s2.append(el('th', 'lbl', 'Çalışma süresi'));
     for (let i = 0; i < 7; i++) {
-      const s = d && d.sure[i]; const td = el('td', 'time'); td.dataset.day = i;
-      if (s && Number.isFinite(s.g)) { td.classList.add('real'); td.textContent = s.g + ' SAAT'; }
-      else if (s && Number.isFinite(s.h)) td.textContent = 'HEDEF ' + s.h + ' SAAT';
+      const s = d && d.sure[i]; const td = el('td', 'time' + (days[i] === TODAY ? ' tc' : '')); td.dataset.day = i;
+      if (s && Number.isFinite(s.g)) { td.classList.add('real'); td.textContent = fmt(s.g, 1) + ' sa' + (Number.isFinite(s.h) ? ' / ' + fmt(s.h, 1) : ''); }
+      else if (s && Number.isFinite(s.h)) td.textContent = 'hedef ' + fmt(s.h, 1) + ' sa';
       if (S.staff || d) { td.classList.add('act'); td.tabIndex = 0; td.setAttribute('role', 'button'); td.setAttribute('aria-label', DAYS[dowOf(days[i])] + ' çalışma süresi'); }
       s2.append(td);
     }
