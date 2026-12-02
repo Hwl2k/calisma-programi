@@ -22,7 +22,7 @@
     $('#konuTakip').hidden = S.konuView !== 'takip'; $('#konuAnaliz').hidden = S.konuView !== 'analiz';
     if (S.konuView === 'takip') renderTakip(); else renderAnaliz();
   }
-  $$('[data-kv]').forEach(b => b.addEventListener('click', () => { S.konuView = b.dataset.kv; renderKonu(); }));
+  $$('[data-kv]').forEach(b => b.addEventListener('click', () => { S.konuView = b.dataset.kv; canlandir(b.dataset.kv === 'analiz' ? '#konuAnaliz' : '#konuTakip'); renderKonu(); }));
 
   // ---------------------------------------------------------------- konu takibi
   function renderTakip(){
@@ -228,8 +228,8 @@
     const hd = S.takip.hedef;
     $('#aHedef').value = hd ? hd.puan : '';
     $('#aHedefTur').value = hd ? hd.tur : ({ say: 'say', ea: 'ea', soz: 'soz' })[S.takip.alan] || 'say';
-    $('#aKocF').hidden = !S.admin;
-    if (S.admin) {
+    $('#aKocF').hidden = !S.admin || kendi();
+    if (S.admin && !kendi()) {
       const ks = $('#aKoc'); ks.replaceChildren(); const o0 = el('option', '', '— Koçsuz —'); o0.value = ''; ks.append(o0);
       S.kocler.forEach(c => { const o = el('option', '', c.n); o.value = c.u; ks.append(o); }); ks.value = S.cur.k || '';
     }

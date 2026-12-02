@@ -95,7 +95,7 @@
     return c;
   }
   $('#pDeneme').addEventListener('click', e => {
-    const t = e.target.closest('[data-dt]'); if (t) { S.denTur = t.dataset.dt; S.denDers = 'top'; renderDeneme(); return; }
+    const t = e.target.closest('[data-dt]'); if (t) { S.denTur = t.dataset.dt; S.denDers = 'top'; canlandir('#pDeneme'); renderDeneme(); return; }
     if (e.target.closest('[data-newden]')) { openDeneme(null, S.denTur); return; }
     const x = e.target.closest('[data-den]'); if (x) openDeneme(S.denemeler.find(d => d.id === x.dataset.den));
   });

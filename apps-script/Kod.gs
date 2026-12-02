@@ -183,10 +183,14 @@ function personelOturum_(jeton) {
   return o;
 }
 
-/** Öğrenci kendi kaydına, koç yalnızca kendisine bağlı öğrencilere, yönetici herkese erişir. */
+/**
+ * Öğrenci kendi kaydına, koç yalnızca kendisine bağlı öğrencilere, yönetici herkese erişir.
+ * Yönetici ve koç kendi takibini de tutabilir (kendi kullanıcı adı ya da boş verilirse).
+ */
 function hedefOgrenci_(o, u) {
-  if (o.k.r === 's') return o.u;
+  if (o.k.r === 's' || !u) return o.u;
   u = kullaniciAdi_(u);
+  if (u === o.u) return o.u;
   var k = kisiOku_(u);
   if (!k || k.r !== 's') throw new Error('Öğrenci bulunamadı.');
   if (o.k.r === 'c' && k.k !== o.u) throw new Error('Bu öğrenci sana bağlı değil.');
@@ -734,6 +738,7 @@ function ogrenciEkle(jeton, ad, kullanici, sifre, koc) {
 function ogrenciSil(jeton, u) {
   var o = personelOturum_(jeton);
   u = hedefOgrenci_(o, u);
+  if (u === o.u) throw new Error('Kendi hesabını buradan silemezsin.');
   return kilitle_(function () {
     var p = ozellik_();
     var hepsi = p.getProperties();
@@ -748,6 +753,7 @@ function ogrenciSil(jeton, u) {
 function ogrenciAta(jeton, u, koc) {
   var o = yonetici_(jeton);
   u = hedefOgrenci_(o, u);
+  if (u === o.u) throw new Error('Kendine koç atayamazsın.');
   return kilitle_(function () {
     var k = kisiOku_(u);
     if (koc) {
@@ -970,7 +976,8 @@ function asistan(jeton, u, istek) {
   if (icerik.length && icerik[icerik.length - 1].role === 'user') icerik.pop();   // yanıtsız kalmış soru
   icerik.push({ role: 'user', parts: parcalar });
 
-  var sistem = (personel_(o) ? SISTEM_PERSONEL : SISTEM_OGRENCI) +
+  var kendi = u === o.u; // öğrenci ya da kendi takibini tutan yönetici/koç
+  var sistem = (kendi ? SISTEM_OGRENCI : SISTEM_PERSONEL) +
     '\n\nBugünün tarihi: ' + bugun_() + '.\n\n=== ÖĞRENCİ VERİLERİ (sistemden) ===\n' + String(istek.baglam || '').slice(0, 16000);
   return yapayZeka_(sistem, icerik);
 }

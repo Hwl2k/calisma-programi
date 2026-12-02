@@ -14,14 +14,27 @@
     catch (e) { fail(e); }
     finally { $('#vStu').style.opacity = ''; }
   }
+  /** Yöneticinin kendi takibi: öğrencilerdeki bütün bölümler (program, denemeler, konular, asistan, ayarlar). */
+  async function openSelf(sub){
+    if (S.view === 'stu' && S.cur) await saveAll();
+    S.view = 'stu'; S.from = 'benim'; S.cur = { u: S.me.u, n: S.me.n, self: true };
+    S.sub = subOk(sub) || subOk(lsGet(SUB_KEY)) || 'ozet'; lsSet(LAST_KEY, '__benim');
+    S.takip = null; S.haftaDoc = null; S.denemeler = []; S.analiz = null;
+    setView(); renderSubtabs(); $('#pOzet').replaceChildren(); $('#pDeneme').replaceChildren(); $('#stuHead').hidden = true;
+    $('#vStu').style.opacity = '.45'; setSync('loading'); window.scrollTo(0, 0);
+    try { const r = await gas('ogrenciAc', S.token, S.me.u); if (kendi()) loadStudent(r); }
+    catch (e) { fail(e); }
+    finally { $('#vStu').style.opacity = ''; }
+  }
   function loadStudent(r){
+    canlandir('#vStu');
     S.takip = cleanTakip(JSON.parse(r.takip)); S.takipRev = r.takipRev; S.takipSaved = r.takip;
     S.haftaCur = r.hafta; S.hafta = r.hafta; S.gun = Math.max(0, Math.min(6, daysBetween(r.hafta, TODAY)));
     S.haftaDoc = r.haftaJson ? cleanHafta(JSON.parse(r.haftaJson)) : null; S.haftaRev = r.haftaRev; S.haftaSaved = r.haftaJson || '';
     S.haftalar = r.haftalar || []; S.maxHafta = r.maxHafta || 8;
     S.denemeler = parseDenemeler(r.denemeler); S.analiz = null;
     if (!alanDersleri().includes(S.ders)) S.ders = alanDersleri()[0];
-    $('#stuHead').hidden = !S.staff;
+    $('#stuHead').hidden = !S.staff || kendi();
     renderSubtabs(); renderSub(); setSync('ok');
   }
   function renderSubtabs(){
@@ -42,7 +55,8 @@
   }
   function setSub(k){
     if (!subOk(k)) return;
-    S.sub = k; renderSubtabs(); renderSub(); window.scrollTo(0, 0);
+    S.sub = k; renderSubtabs(); canlandir({ ozet: '#pOzet', program: '#pProgram', deneme: '#pDeneme', konu: '#pKonu', asistan: '#pAsistan', ayar: '#pAyar' }[k]);
+    renderSub(); window.scrollTo(0, 0);
     if ((k === 'ozet') && S.takip && S.hafta !== S.haftaCur) loadWeek(S.haftaCur);
   }
   $('#stuTabs').addEventListener('click', e => { const b = e.target.closest('[data-sub]'); if (b) setSub(b.dataset.sub); });
@@ -58,7 +72,7 @@
     box.append(b);
   }
   function updateListRow(){
-    if (!S.staff || !S.cur) return;
+    if (!S.staff || !S.cur || kendi()) return;
     const s = S.students.find(x => x.u === S.cur.u); if (!s) return;
     if (S.haftaDoc && S.hafta <= TODAY && (!s.hafta || S.hafta >= s.hafta.hafta)) { const o = haftaOzet(S.haftaDoc); s.hafta = { hafta: S.hafta, soru: o.soru, yapildi: o.yapildi, planli: o.planli }; }
     const k = konuOzet(); s.konu = { bitti: k.bitti, toplam: k.toplam };
@@ -69,8 +83,9 @@
   // ---------------------------------------------------------------- özet
   function renderOzet(){
     const p = $('#pOzet'); p.replaceChildren(); if (!S.takip) return;
-    if (!S.staff) {
-      const h = el('div', 'hello'); h.append(el('h1', '', 'Merhaba, ' + S.me.n.split(/\s+/)[0]), el('p', 'muted', longDate(TODAY) + (S.kocAd ? ' · Koçun: ' + S.kocAd : '')));
+    if (!S.staff || kendi()) {
+      const h = el('div', 'hello hero');
+      h.append(el('h1', '', 'Merhaba, ' + S.me.n.split(/\s+/)[0]), el('p', 'muted', longDate(TODAY) + (S.kocAd ? ' · Koçun: ' + S.kocAd : kendi() ? ' · Kendi takibin' : '')));
       p.append(h);
     }
     const doc = S.hafta === S.haftaCur ? S.haftaDoc : null, ho = haftaOzet(doc), ko = konuOzet();
@@ -103,7 +118,7 @@
       const ul = el('ul', 'list'); pr.forEach(x => { const li = el('li'); li.append(elI('span', 'ico ' + (x.bitti ? 'warn' : 'no'), 'alert')); const t = el('div', 'li-t'); t.append(el('b', '', x.konu), el('small', '', M[x.ders][0] + ' · son denemelerde ' + x.n + ' kez yanlış' + (x.bitti ? '' : ' · konu bitmedi'))); li.append(t); ul.append(li); });
       c3.append(ul);
     } else c3.append(emptyBox('target', 'Denemelere yanlış yapılan konular eklendikçe tekrar edilmesi gereken konular burada görünür.'));
-    const c4 = el('div', 'card'); c4.append(el('h2', '', S.staff ? 'Bu haftanın notu' : 'Koçunun notu'));
+    const c4 = el('div', 'card'); c4.append(el('h2', '', kendi() ? 'Notum' : S.staff ? 'Bu haftanın notu' : 'Koçunun notu'));
     const nt = doc && doc.not ? doc.not : '';
     c4.append(nt ? Object.assign(el('div', 'notebox', nt), { style: 'margin-top:.7rem' }) : emptyBox('book', 'Bu hafta için not yok.'));
     g2.append(puanKart(), c3); p.append(g2, c4);
@@ -124,7 +139,8 @@
       t.append(h);
       if (Number.isFinite(c.s)) { const m = el('div', 'task-meta'); m.append(el('span', 'badge brand', 'Hedef ' + c.s + ' soru')); t.append(m); }
       const act = el('div', 'task-act');
-      [['1', 'check', S.staff ? 'Yaptı' : 'Yaptım', 'ok'], ['-1', 'x', S.staff ? 'Yapmadı' : 'Yapamadım', 'no']].forEach(([v, ic, lb, cls]) => {
+      const ben = !S.staff || kendi();
+      [['1', 'check', ben ? 'Yaptım' : 'Yaptı', 'ok'], ['-1', 'x', ben ? 'Yapamadım' : 'Yapmadı', 'no']].forEach(([v, ic, lb, cls]) => {
         const b = el('button', 'sbtn ' + cls); b.type = 'button'; b.innerHTML = icon(ic); b.append(lb);
         b.dataset.mark = key; b.dataset.v = v; b.setAttribute('aria-pressed', String(String(c.d) === v)); act.append(b);
       });
@@ -198,10 +214,10 @@
     t.append(elI('span', 'ico', 'clock'), tx);
     if (S.staff || S.haftaDoc) { const b = el('button', 'btn sm', S.staff ? 'Düzenle' : 'Süre gir'); b.type = 'button'; b.addEventListener('click', () => openSure(S.gun)); t.append(b); }
   }
-  $('#dayChips').addEventListener('click', e => { const b = e.target.closest('[data-day]'); if (b) { S.gun = +b.dataset.day; renderDay(); } });
+  $('#dayChips').addEventListener('click', e => { const b = e.target.closest('[data-day]'); if (b) { S.gun = +b.dataset.day; canlandir('#dayTasks'); renderDay(); } });
   function renderNote(){
     const d = S.haftaDoc, box = $('#noteBody'); box.replaceChildren();
-    $('#noteCard').querySelector('h2').textContent = S.staff ? 'Öğrenciye not' : 'Koçunun notu';
+    $('#noteCard').querySelector('h2').textContent = kendi() ? 'Notum' : S.staff ? 'Öğrenciye not' : 'Koçunun notu';
     if (S.staff) { const ta = el('textarea'); ta.id = 'wkNot'; ta.rows = 3; ta.maxLength = 2000; ta.placeholder = 'Bu hafta için öğrenciye not yaz…'; ta.value = d ? d.not : ''; ta.setAttribute('aria-label', 'Öğrenciye not'); box.append(ta); $('#noteCard').hidden = false; }
     else { $('#noteCard').hidden = !(d && d.not); if (d && d.not) box.append(el('div', 'notebox', d.not)); }
   }

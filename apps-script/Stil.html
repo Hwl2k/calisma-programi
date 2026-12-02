@@ -615,6 +615,72 @@ dialog form>*{flex-shrink:0}
 [data-theme="yesil"] .menu{border:1px solid #EEEEEE}
 [data-theme="yesil"] dialog{border-radius:16px}
 @media (max-width:719px){ [data-theme="yesil"] dialog{border-radius:16px 16px 0 0} }
+/* ---- yeşil tema: panel daha yeşil (başlık kartları, menü, düğmeler, göstergeler) ---- */
+[data-theme="yesil"] .hero{background:#06C167;color:#000000;border-radius:20px;padding:1.3rem 1.4rem}
+[data-theme="yesil"] .hero .muted,[data-theme="yesil"] .hero p{color:rgb(0 0 0/.72)}
+[data-theme="yesil"] .hero h1{font-size:1.9rem}
+[data-theme="yesil"] .hero .btn.primary{background:#000000;border-color:#000000;color:#FFFFFF}
+[data-theme="yesil"] .hero .btn.primary:hover{background:#222222;border-color:#222222}
+[data-theme="yesil"] .appbar{background:#06C167;border-bottom-color:#05A357}
+[data-theme="yesil"] .appbar-t small{color:rgb(0 0 0/.7)}
+[data-theme="yesil"] .appbar .iconbtn{color:#000000}
+[data-theme="yesil"] .appbar .iconbtn:hover{background:rgb(0 0 0/.08)}
+[data-theme="yesil"] .appbar .avatar{background:#000000;color:#FFFFFF}
+[data-theme="yesil"] .syncpill{background:rgb(255 255 255/.85);border-color:transparent;color:#000000}
+[data-theme="yesil"] .mark{background:#06C167;color:#000000}
+[data-theme="yesil"] .appbar .mark{background:#000000;color:#06C167}
+[data-theme="yesil"] .btn.primary{background:#06C167;border-color:#06C167;color:#000000}
+[data-theme="yesil"] .btn.primary:hover{background:#05A357;border-color:#05A357;color:#000000}
+[data-theme="yesil"] .nv[aria-current="page"]{background:#06C167;color:#000000}
+[data-theme="yesil"] .side-user .avatar,[data-theme="yesil"] .avatar{background:#D5F6E4;color:#03572C}
+[data-theme="yesil"] .bb[aria-current="page"]::after{content:none}
+[data-theme="yesil"] .bb[aria-current="page"] svg{background:#06C167;border-radius:999px;padding:3px 16px;box-sizing:content-box}
+[data-theme="yesil"] .tab[aria-selected="true"]{border-bottom-color:#06C167}
+[data-theme="yesil"] .seg button[aria-pressed="true"],[data-theme="yesil"] .seg button[aria-selected="true"],[data-theme="yesil"] .seg label:has(input:checked) span{background:#06C167;color:#000000}
+[data-theme="yesil"] .dchip[aria-selected="true"]{background:#06C167;border-color:#06C167;color:#000000}
+[data-theme="yesil"] .dchip[aria-selected="true"] small{color:#000000}
+[data-theme="yesil"] .kpi{background:#ECFBF3;border-color:#ECFBF3}
+[data-theme="yesil"] .kpi-l svg{color:#05944F}
+[data-theme="yesil"] .info{background:#ECFBF3;border-color:#CDF3DF}
+[data-theme="yesil"] .msg.u{background:#06C167;color:#000000}
+[data-theme="yesil"] .send{background:#06C167;color:#000000}
+[data-theme="yesil"] .send:hover{background:#05A357}
+[data-theme="yesil"] .login-card .btn.primary{background:#000000;border-color:#000000;color:#FFFFFF}
+
+/* ---------------- animasyonlar (sayfa ya da bölüm değişince "anim" sınıfıyla) ---------------- */
+@keyframes cp-up{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes cp-fade{from{opacity:0}to{opacity:1}}
+@keyframes cp-pop{0%{transform:scale(.85)}60%{transform:scale(1.08)}100%{transform:scale(1)}}
+@keyframes cp-in{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+@keyframes cp-sheet{from{opacity:.4;transform:translateY(40px)}to{opacity:1;transform:none}}
+@keyframes cp-draw{to{stroke-dashoffset:0}}
+@keyframes cp-grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.anim .hero,.anim .page-h,.anim .kpi,.anim .card,.anim .task,.anim .ex,.anim .weeknav,.anim .dchip,.anim .tabs,.anim .stu-h{animation:cp-up .5s cubic-bezier(.2,.8,.2,1) both}
+.anim .kpis>:nth-child(2),.anim .tasks>:nth-child(2),.anim .daychips>:nth-child(2){animation-delay:.05s}
+.anim .kpis>:nth-child(3),.anim .tasks>:nth-child(3),.anim .daychips>:nth-child(3){animation-delay:.1s}
+.anim .kpis>:nth-child(4),.anim .tasks>:nth-child(4),.anim .daychips>:nth-child(4){animation-delay:.15s}
+.anim .tasks>:nth-child(5),.anim .daychips>:nth-child(5){animation-delay:.2s}
+.anim .tasks>:nth-child(6),.anim .daychips>:nth-child(6){animation-delay:.25s}
+.anim .daychips>:nth-child(7){animation-delay:.3s}
+.anim>:nth-child(2){animation-delay:.06s} .anim>:nth-child(3){animation-delay:.12s} .anim>:nth-child(4){animation-delay:.18s}
+.anim>:nth-child(5){animation-delay:.24s} .anim>:nth-child(6){animation-delay:.3s} .anim>:nth-child(n+7){animation-delay:.34s}
+.anim .ex-list>.ex:nth-child(2){animation-delay:.05s} .anim .ex-list>.ex:nth-child(3){animation-delay:.1s} .anim .ex-list>.ex:nth-child(n+4){animation-delay:.15s}
+.btn,.sbtn,.bb,.nv,.dchip,.chk,.pill,.iconbtn,.tab,.ex{transition:transform .12s ease,background .15s,border-color .15s,color .15s}
+.btn:active,.sbtn:active,.bb:active,.nv:active,.dchip:active,.chk:active,.pill:active,.iconbtn:active{transform:scale(.95)}
+.bb[aria-current="page"] svg{animation:cp-pop .35s ease}
+.task-act .sbtn[aria-pressed="true"] svg,.chk[aria-pressed="true"] svg{animation:cp-pop .3s ease}
+dialog[open]{animation:cp-in .2s ease-out}
+@media (max-width:719px){ dialog[open]{animation:cp-sheet .28s cubic-bezier(.2,.8,.2,1)} }
+.toast:not([hidden]){animation:cp-up .25s ease-out}
+.menu:not([hidden]){animation:cp-in .15s ease-out;transform-origin:top right}
+.msg.yeni{animation:cp-up .3s ease-out both}
+.login-card{animation:cp-up .5s cubic-bezier(.2,.8,.2,1) both}
+.art-in>*{animation:cp-up .6s cubic-bezier(.2,.8,.2,1) both}
+.art-in>:nth-child(2){animation-delay:.08s} .art-in>:nth-child(3){animation-delay:.16s} .art-in>:nth-child(4){animation-delay:.24s}
+.meter i{transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.anim .meter i{animation:cp-meter .8s cubic-bezier(.2,.8,.2,1) both}
+@keyframes cp-meter{from{width:0}}
+
 /* menüdeki tema seçimi */
 .menu-tema{display:flex;flex-direction:column;gap:.4rem;padding:.5rem .7rem .6rem;border-bottom:1px solid var(--line);margin-bottom:.3rem}
 .menu-tema small{color:var(--muted);font-size:.76rem}

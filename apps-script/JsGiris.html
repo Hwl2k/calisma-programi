@@ -9,13 +9,15 @@
     { k: 'ayar', ad: 'Ayarlar', i: 'sliders', staff: true }
   ];
   const VIEWS = [
+    { k: 'benim', ad: 'Benim', i: 'home', admin: true },   // yöneticinin kendi takibi
     { k: 'panel', ad: 'Panel', i: 'grid' },
     { k: 'list', ad: 'Öğrenciler', i: 'users' },
     { k: 'coaches', ad: 'Koçlar', i: 'brief', admin: true },
     { k: 'settings', ad: 'Ayarlar', i: 'sliders', admin: true }
   ];
   const subOk = k => SUBS.some(s => s.k === k && (!s.staff || S.staff)) ? k : null;
-  const subAd = k => { const s = SUBS.find(x => x.k === k); return s ? (!S.staff && s.adO ? s.adO : s.ad) : ''; };
+  const kendi = () => !!(S.cur && S.cur.self);   // yönetici kendi takibinde mi
+  const subAd = k => { const s = SUBS.find(x => x.k === k); return s ? ((!S.staff || kendi()) && s.adO ? s.adO : s.ad) : ''; };
 
   function show(id){ ['boot', 'login', 'app'].forEach(x => { $('#' + x).hidden = x !== id; }); }
   function applyKurum(){
@@ -62,7 +64,7 @@
       const v = last.indexOf('__') === 0 ? VIEWS.find(x => '__' + x.k === last && (!x.admin || S.admin)) : null;
       if (v) go(v.k);
       else if (last && S.students.some(s => s.u === last)) openStudent(last, subOk(lsGet(SUB_KEY)));
-      else go('panel');
+      else go(S.admin ? 'benim' : 'panel');
     } else {
       S.view = 'stu'; S.cur = { u: S.me.u, n: S.me.n };
       S.sub = subOk(lsGet(SUB_KEY)) || 'ozet';
@@ -126,16 +128,16 @@
       const a = el('button', 'nv'); a.type = 'button'; a.dataset.nav = it.k; a.innerHTML = icon(it.i); a.append(it.ad); side.append(a);
       const b = el('button', 'bb'); b.type = 'button'; b.dataset.nav = it.k; b.innerHTML = icon(it.i); b.append(it.ad); bottom.append(b);
     });
-    if (S.staff && S.view === 'stu' && S.cur) {
+    if (S.staff && S.view === 'stu' && S.cur && !kendi()) {
       const a = el('button', 'nv'); a.type = 'button'; a.dataset.nav = '__stu'; a.innerHTML = icon('book');
       a.append(S.cur.n); a.setAttribute('aria-current', 'page'); side.append(a);
     }
     markNav();
   }
   function markNav(){
-    const cur = S.staff ? (S.view === 'stu' ? (S.from === 'panel' ? 'panel' : 'list') : S.view) : S.sub;
+    const cur = S.staff ? (S.view === 'stu' ? (kendi() ? 'benim' : S.from === 'panel' ? 'panel' : 'list') : S.view) : S.sub;
     $$('[data-nav]').forEach(b => {
-      const on = S.staff && S.view === 'stu' ? b.dataset.nav === '__stu' : b.dataset.nav === cur;
+      const on = S.staff && S.view === 'stu' && !kendi() ? b.dataset.nav === '__stu' : b.dataset.nav === cur;
       const bottomOn = b.classList.contains('bb') && b.dataset.nav === cur;
       if (on || bottomOn) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
@@ -165,10 +167,11 @@
 
   // ---------------------------------------------------------------- görünümler
   async function go(view){
+    if (view === 'benim') { openSelf(); return; }
     if (S.view === 'stu' && S.cur) await saveAll();
     S.view = view; S.cur = null; S.takip = null; S.haftaDoc = null; S.denemeler = []; S.analiz = null;
     lsSet(LAST_KEY, '__' + view);
-    setView();
+    setView(); canlandir({ panel: '#vPanel', list: '#vList', coaches: '#vCoaches', settings: '#vSettings' }[view]);
     if (view === 'panel') renderPanel(); else if (view === 'list') renderList(); else if (view === 'coaches') renderCoaches(); else if (view === 'settings') loadSettings();
     if (view !== 'settings') refreshList();
     window.scrollTo(0, 0);
@@ -187,14 +190,15 @@
     const v = S.view;
     $('#vPanel').hidden = v !== 'panel'; $('#vList').hidden = v !== 'list'; $('#vCoaches').hidden = v !== 'coaches';
     $('#vSettings').hidden = v !== 'settings'; $('#vStu').hidden = v !== 'stu';
-    $('#backBtn').hidden = !(S.staff && v === 'stu');
-    $('#appbarBrand').hidden = S.staff && v === 'stu';
+    $('#backBtn').hidden = !(S.staff && v === 'stu' && !kendi());
+    $('#appbarBrand').hidden = S.staff && v === 'stu' && !kendi();
     renderNav(); setTitle();
   }
   function setTitle(){
     let t = '', s = '';
     if (S.view === 'stu') {
-      if (S.staff) { t = S.cur ? S.cur.n : ''; s = subAd(S.sub); }
+      if (kendi()) { t = subAd(S.sub); s = 'Benim takibim'; }
+      else if (S.staff) { t = S.cur ? S.cur.n : ''; s = subAd(S.sub); }
       else { t = subAd(S.sub); s = S.kurum || 'Çalışma Programı'; }
     } else {
       const v = VIEWS.find(x => x.k === S.view);

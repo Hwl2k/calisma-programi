@@ -84,7 +84,7 @@
     p: ['Bu öğrencinin durumunu kısaca özetle', 'Gelecek hafta için program önerisi hazırla', 'Veliye gönderilecek kısa bir durum raporu yaz', 'Deneme netlerindeki eğilimi yorumla']
   };
   function renderAsistan(){
-    $('#chatSub').textContent = S.staff ? (S.cur ? S.cur.n : '') + ' hakkında' : 'Soru çözer, tavsiye verir';
+    $('#chatSub').textContent = S.staff && !kendi() ? (S.cur ? S.cur.n : '') + ' hakkında' : 'Soru çözer, tavsiye verir';
     const off = $('#chatOff'); off.hidden = S.yz; off.replaceChildren();
     if (!S.yz) {
       off.append(S.admin ? 'Asistan henüz kurulmadı. Ayarlar sayfasından ücretsiz Google Gemini anahtarını ekleyince çalışır. ' : 'Asistan henüz etkin değil. Kurum yöneticisinin Ayarlar bölümünden yapay zeka anahtarı eklemesi gerekiyor.');
@@ -98,19 +98,19 @@
     const log = chatOf(S.cur.u);
     if (!log.length) {
       const w = el('div', 'msg m');
-      w.append(md(S.staff
+      w.append(md(S.staff && !kendi()
         ? 'Merhaba! Bu öğrencinin **programını, denemelerini ve konu takibini** görüyorum. Durum analizi, program önerisi ya da veliye mesaj taslağı isteyebilirsin.'
         : 'Merhaba! Ben senin çalışma asistanınım. **Soru sorabilir**, çözemediğin sorunun **fotoğrafını** gönderebilir ya da çalışma planın hakkında tavsiye isteyebilirsin. Programını, denemelerini ve konu takibini görüyorum.'));
       box.append(w);
-      if (S.yz) { const sg = el('div', 'sugg'); ONERI[S.staff ? 'p' : 's'].forEach(t => { const b = el('button', '', t); b.type = 'button'; b.dataset.sugg = t; sg.append(b); }); box.append(sg); }
+      if (S.yz) { const sg = el('div', 'sugg'); ONERI[S.staff && !kendi() ? 'p' : 's'].forEach(t => { const b = el('button', '', t); b.type = 'button'; b.dataset.sugg = t; sg.append(b); }); box.append(sg); }
     }
-    log.forEach(m => {
-      const b = el('div', 'msg ' + m.r);
+    log.forEach((m, i) => {
+      const b = el('div', 'msg ' + m.r + (i === log.length - 1 ? ' yeni' : ''));
       if (m.img) { const i = el('img'); i.src = m.img; i.alt = 'Gönderilen fotoğraf'; b.append(i); }
       if (m.r === 'm') b.append(md(m.t)); else b.append(document.createTextNode(m.t));
       box.append(b);
     });
-    if (typing || chatBusy) { const t = el('div', 'msg m'); const d = el('span', 'typing'); d.append(el('i'), el('i'), el('i')); d.setAttribute('aria-label', 'Yanıt yazılıyor'); t.append(d); box.append(t); }
+    if (typing || chatBusy) { const t = el('div', 'msg m yeni'); const d = el('span', 'typing'); d.append(el('i'), el('i'), el('i')); d.setAttribute('aria-label', 'Yanıt yazılıyor'); t.append(d); box.append(t); }
     box.scrollTop = box.scrollHeight;
     $('#chatSend').disabled = !S.yz || chatBusy;
   }
