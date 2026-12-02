@@ -12,7 +12,7 @@ Yönetici, koç ve öğrenci girişli YKS çalışma portalı: haftalık program
 | --- | --- |
 | **Yönetici** | Koç ve öğrenci hesaplarını açar, öğrencileri koçlara bağlar, herkesi görür. Kurum adını ve yapay zeka anahtarını **Ayarlar**'dan girer. İlk kurulan hesap yöneticidir. |
 | **Koç** | Yalnızca kendisine bağlı öğrencileri görür. Koç Paneli'nde dikkat gerektiren öğrencileri (giriş yapmayan, programı geride kalan, neti düşen) görür; program, konu takibi ve denemeleri düzenler. |
-| **Öğrenci** | Kendi Ana Sayfa, Program, Denemeler, Konular ve Asistan bölümlerini görür; ✓/✗, çözülen soru, çalışma süresi, konu işaretleri ve deneme sonuçlarını girer. |
+| **Öğrenci** | Kendi Ana Sayfa, Program, Denemeler, Konular ve Asistan bölümlerini görür. Kendi programını kurar (görev ve ders ekler, hedef soru ve saati, notu yazar); ✓/✗, çözülen soru, konu işaretleri ve deneme sonuçlarını girer. Koçu aynı programı görür ve düzenler. |
 
 ## Bölümler
 

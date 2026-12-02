@@ -33,6 +33,8 @@ var VARSAYILAN_SATIRLAR = [
 
 // Yapay zeka: model adı ayarlanmamışsa sırayla denenir (biri bulunamazsa ya da kotası dolarsa sıradaki).
 var YZ_MODELLER = ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-flash-lite-latest', 'gemini-2.5-flash-lite'];
+// Öğrenci kendi programını (görevler, dersler, hedefler, not) düzenleyebilir; false yapılırsa yalnızca ✓/✗, soru ve süre girer.
+var OGRENCI_PROGRAM_YAZAR = true;
 var YZ_SINIR_OGRENCI = 40;      // 6 saatte en fazla mesaj
 var YZ_SINIR_PERSONEL = 120;
 
@@ -572,11 +574,11 @@ function haftaKaydet(jeton, u, hafta, json, rev) {
     eski.h = eski.h || {}; eski.sure = eski.sure || {};
     var sonuc;
 
-    if (personel_(o)) {
+    if (personel_(o) || OGRENCI_PROGRAM_YAZAR) {
       sonuc = gelen;
       sonuc.h = sonuc.h || {}; sonuc.sure = sonuc.sure || {};
       if (mevcut && Number(rev) !== rv) {
-        // Bu arada öğrenci işaret koymuş: koçun programını al, öğrencinin girdiklerini koru.
+        // Bu arada başka biri kaydetmiş: gelen programı al, sunucudaki ✓/✗, soru ve süreleri koru.
         for (var k in sonuc.h) {
           var e = eski.h[k];
           if (!e) continue;
@@ -612,7 +614,8 @@ function haftaKaydet(jeton, u, hafta, json, rev) {
 }
 
 function haftaSil(jeton, u, hafta) {
-  var o = personelOturum_(jeton);
+  var o = oturum_(jeton);
+  if (!personel_(o) && !OGRENCI_PROGRAM_YAZAR) throw new Error('Bu işlem için koç girişi gerekli.');
   u = hedefOgrenci_(o, u);
   hafta = haftaAnahtar_(hafta);
   return kilitle_(function () {
@@ -633,7 +636,7 @@ function takipKaydet(jeton, u, json, rev, ozet) {
     var eski = JSON.parse(mevcut ? mevcut.json : bosTakip_());
     if (!toplam && mevcut) { bitti = mevcut.bitti; toplam = mevcut.toplam; }
     var sonuc;
-    if (personel_(o)) {
+    if (personel_(o) || OGRENCI_PROGRAM_YAZAR) {
       sonuc = gelen;
       if (mevcut && Number(rev) !== rv) sonuc.konular = eski.konular || {}; // öğrencinin işaretleri korunur
     } else {

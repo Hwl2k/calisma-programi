@@ -46,13 +46,13 @@
     $('#konuSub').textContent = oz.per[d].b + ' / ' + oz.per[d].n + ' konu bitti';
     const kb = $('#kaynakBar'); kb.replaceChildren();
     kb.append(el('span', 'flabel', 'Kaynaklar:'));
-    if (!kay.length) kb.append(el('span', 'muted small', S.staff ? 'Henüz kaynak yok.' : 'Koçun henüz kaynak eklemedi.'));
+    if (!kay.length) kb.append(el('span', 'muted small', duzen() ? 'Henüz kaynak yok.' : 'Koçun henüz kaynak eklemedi.'));
     kay.forEach(k => {
       const ch = el('span', 'kchip', k);
-      if (S.staff) { const x = el('button', 'x', '×'); x.type = 'button'; x.dataset.delres = k; x.setAttribute('aria-label', k + ' kaynağını sil'); ch.append(x); }
+      if (duzen()) { const x = el('button', 'x', '×'); x.type = 'button'; x.dataset.delres = k; x.setAttribute('aria-label', k + ' kaynağını sil'); ch.append(x); }
       kb.append(ch);
     });
-    if (S.staff) {
+    if (duzen()) {
       const i = el('input', 'sm'); i.type = 'text'; i.id = 'newRes'; i.maxLength = 40; i.placeholder = 'Kaynak adı (örn. ACİL)'; i.setAttribute('form', 'kaynakForm'); i.setAttribute('aria-label', 'Yeni kaynak adı');
       const b = el('button', 'btn primary sm', '+ Kaynak'); b.type = 'submit'; b.setAttribute('form', 'kaynakForm');
       kb.append(i, b);
@@ -66,7 +66,7 @@
       tr.append(el('td', 'rn', String(i + 1)));
       const nm = el('td'); nm.append(document.createTextNode(k));
       const n = say[d + '|' + k]; if (n) { nm.append(' '); const bd = el('span', 'badge no', '✗ ' + n); bd.title = 'Son denemelerde ' + n + ' kez yanlış'; nm.append(bd); }
-      if (S.staff && ek.includes(k)) { const x = el('button', 'x', '×'); x.type = 'button'; x.dataset.delkonu = k; x.setAttribute('aria-label', k + ' konusunu sil'); nm.append(' ', x); }
+      if (duzen() && ek.includes(k)) { const x = el('button', 'x', '×'); x.type = 'button'; x.dataset.delkonu = k; x.setAttribute('aria-label', k + ' konusunu sil'); nm.append(' ', x); }
       tr.append(nm);
       const mk = (on, res) => {
         const td = el('td', 'ctr' + (on ? ' ok' : '')); const b = el('button', 'chk'); b.type = 'button'; b.innerHTML = CHECK;
@@ -78,7 +78,7 @@
       tb.append(tr);
     });
     const ft = $('#konuFoot'); ft.replaceChildren();
-    if (S.staff) {
+    if (duzen()) {
       const tr = el('tr'); const a = el('td', 'rn', '+'); const b = el('td'); b.colSpan = 2 + kay.length;
       const i = el('input', 'sm'); i.type = 'text'; i.id = 'newKonu'; i.maxLength = 60; i.placeholder = 'Listede olmayan bir konu ekle'; i.setAttribute('form', 'konuForm'); i.style.width = 'min(22rem,70%)'; i.setAttribute('aria-label', 'Yeni konu');
       const btn = el('button', 'btn primary sm', 'Konu ekle'); btn.type = 'submit'; btn.setAttribute('form', 'konuForm');
@@ -96,7 +96,7 @@
       if (!Object.keys(all).length) delete S.takip.konular[d];
       commitTakip(); return;
     }
-    const x = e.target.closest('[data-delkonu]'); if (x && S.staff) {
+    const x = e.target.closest('[data-delkonu]'); if (x && duzen()) {
       const k = x.dataset.delkonu, d = S.ders;
       S.takip.ekKonular[d] = (S.takip.ekKonular[d] || []).filter(n => n !== k); if (!S.takip.ekKonular[d].length) delete S.takip.ekKonular[d];
       if (S.takip.konular[d]) delete S.takip.konular[d][k];
@@ -104,7 +104,7 @@
     }
   });
   $('#kaynakBar').addEventListener('click', e => {
-    const x = e.target.closest('[data-delres]'); if (!x || !S.staff) return;
+    const x = e.target.closest('[data-delres]'); if (!x || !duzen()) return;
     const r = x.dataset.delres, d = S.ders;
     askInline(x.parentNode, r + ' silinsin mi?', 'Sil', () => {
       S.takip.kaynaklar[d] = kaynakList(d).filter(n => n !== r); if (!S.takip.kaynaklar[d].length) delete S.takip.kaynaklar[d];
@@ -300,7 +300,7 @@
   });
   // ---------------------------------------------------------------- programdaki dersler penceresi (Program ekranından)
   function dersleriAc(){
-    if (!S.staff || !S.takip) return;
+    if (!duzen() || !S.takip) return;
     dersOptions($('#drsDers'), $('#drsDers').value || 'tyt-mat');
     $('#drsAd').value = ''; dersListesi(); openDialog($('#dersDlg')); $('#drsAd').focus();
   }

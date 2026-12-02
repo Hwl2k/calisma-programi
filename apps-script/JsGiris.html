@@ -17,6 +17,7 @@
   ];
   const subOk = k => SUBS.some(s => s.k === k && (!s.staff || S.staff)) ? k : null;
   const kendi = () => !!(S.cur && S.cur.self);   // yönetici kendi takibinde mi
+  const duzen = () => !!S.token;                    // program düzenleme: koç, yönetici ve öğrenci (kendi programı)
   const subAd = k => { const s = SUBS.find(x => x.k === k); return s ? ((!S.staff || kendi()) && s.adO ? s.adO : s.ad) : ''; };
 
   function show(id){ ['boot', 'login', 'app'].forEach(x => { $('#' + x).hidden = x !== id; }); }

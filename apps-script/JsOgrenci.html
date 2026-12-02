@@ -105,7 +105,7 @@
     const go1 = el('button', 'btn sm ghost', 'Haftayı gör'); go1.type = 'button'; go1.addEventListener('click', () => { S.gun = di; setSub('program'); }); h1.append(go1);
     c1.append(h1);
     const tb = el('div', 'tasks'); tb.style.gridTemplateColumns = '1fr'; c1.append(tb);
-    if (doc) taskCards(tb, di); else tb.append(emptyBox('cal', S.staff ? 'Bu hafta için program yok. Program sekmesinden hazırlayabilirsin.' : 'Koçun bu hafta için henüz program hazırlamadı.'));
+    if (doc) taskCards(tb, di); else tb.append(emptyBox('cal', S.staff ? 'Bu hafta için program yok. Program sekmesinden hazırlayabilirsin.' : 'Bu hafta için henüz program yok.'));
     const c2 = el('div', 'card'); const h2 = el('div', 'card-h'); h2.append(el('h2', '', 'TYT net gidişatı'));
     const go2 = el('button', 'btn sm ghost', 'Denemeler'); go2.type = 'button'; go2.addEventListener('click', () => setSub('deneme')); h2.append(go2); c2.append(h2);
     if (tyt.length) { const box = el('div'); c2.append(box); requestAnimationFrame(() => chart(box, tyt.slice(-10).map(x => ({ x: shortDate(x.tarih), y: denemeNet(x), tip: [denemeAd(x), dotDate(x.tarih)] })), { label: 'TYT netleri', h: 200 })); }
@@ -118,7 +118,7 @@
       const ul = el('ul', 'list'); pr.forEach(x => { const li = el('li'); li.append(elI('span', 'ico ' + (x.bitti ? 'warn' : 'no'), 'alert')); const t = el('div', 'li-t'); t.append(el('b', '', x.konu), el('small', '', M[x.ders][0] + ' · son denemelerde ' + x.n + ' kez yanlış' + (x.bitti ? '' : ' · konu bitmedi'))); li.append(t); ul.append(li); });
       c3.append(ul);
     } else c3.append(emptyBox('target', 'Denemelere yanlış yapılan konular eklendikçe tekrar edilmesi gereken konular burada görünür.'));
-    const c4 = el('div', 'card'); c4.append(el('h2', '', kendi() ? 'Notum' : S.staff ? 'Bu haftanın notu' : 'Koçunun notu'));
+    const c4 = el('div', 'card'); c4.append(el('h2', '', kendi() ? 'Notum' : 'Bu haftanın notu'));
     const nt = doc && doc.not ? doc.not : '';
     c4.append(nt ? Object.assign(el('div', 'notebox', nt), { style: 'margin-top:.7rem' }) : emptyBox('book', 'Bu hafta için not yok.'));
     g2.append(puanKart(), c3); p.append(g2, c4);
@@ -156,7 +156,7 @@
       const top = el('div', 'task-top'); top.append(el('span', 'dtag', dersKisa(row.ders)));
       if (c.d === 1) top.append(el('span', 'badge ok', '✓ Yapıldı')); else if (c.d === -1) top.append(el('span', 'badge no', '✗ Yapılmadı'));
       ti.append(top, el('b', '', row.ad), el('small', '', [c.t, c.k].filter(Boolean).join(' · ') || M[row.ders][0])); h.append(ti);
-      if (S.staff) { const e = el('button', 'btn sm ghost', 'Düzenle'); e.type = 'button'; e.dataset.cell = key; h.append(e); }
+      if (duzen()) { const e = el('button', 'btn sm ghost', 'Düzenle'); e.type = 'button'; e.dataset.cell = key; h.append(e); }
       t.append(h);
       if (Number.isFinite(c.s)) {
         const cc = Number.isFinite(c.c) ? c.c : 0, pr = el('div', 'prog');
@@ -174,7 +174,7 @@
       inp.dataset.solved = key; inp.setAttribute('aria-label', row.ad + ' için çözülen soru sayısı'); lab.append(inp); act.append(lab);
       t.append(act); box.append(t);
     });
-    if (!n) box.append(emptyBox('cal', S.staff ? 'Bu gün için görev yok. "Görev ekle" ile ekleyebilirsin.' : 'Bu gün için görev yok.'));
+    if (!n) box.append(emptyBox('cal', duzen() ? 'Bu gün için görev yok. "Görev ekle" ile ekleyebilirsin.' : 'Bu gün için görev yok.'));
   }
   function onTaskClick(e){
     const m = e.target.closest('[data-mark]');
@@ -200,9 +200,9 @@
     renderWeekNav();
     const d = S.haftaDoc, empty = !d || !Object.keys(d.h).length;
     $('#wkEmpty').hidden = !empty;
-    $('#wkEmpty').textContent = S.staff
+    $('#wkEmpty').textContent = duzen()
       ? 'Bu hafta için henüz program yok. Günlere "+ Görev" ile görev ekle' + (prevWeek() ? ' ya da "Geçen haftadan kopyala" ile önceki haftanın kaynak ve konularını getir.' : '.')
-      : 'Koçun bu hafta için henüz program hazırlamadı.';
+      : 'Bu hafta için henüz program yok.';
     const v = ['gun', 'hafta', 'tablo'].includes(pv()) ? pv() : 'hafta';
     $$('[data-pv]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.pv === v)));
     $('#dayView').hidden = v !== 'gun'; $('#boardView').hidden = v !== 'hafta'; $('#weekView').hidden = v !== 'tablo';
@@ -233,10 +233,10 @@
         col.append(b);
       });
       if (!n) col.append(el('p', 'none', 'Görev yok'));
-      if (S.staff) { const a = el('button', 'add', '+ Görev'); a.type = 'button'; a.dataset.addtask = i; col.append(a); }
+      if (duzen()) { const a = el('button', 'add', '+ Görev'); a.type = 'button'; a.dataset.addtask = i; col.append(a); }
       const ft = el('button', 'bcol-f'); ft.type = 'button'; ft.dataset.sure = i;
       ft.textContent = g.soru + ' soru · ' + (Number.isFinite(g.saat) ? fmt(g.saat, 1) + ' saat' : Number.isFinite(g.hedefSaat) ? 'hedef ' + fmt(g.hedefSaat, 1) + ' saat' : 'süre girilmedi');
-      ft.disabled = !S.staff && !d; col.append(ft);
+      ft.disabled = !duzen() && !d; col.append(ft);
       bd.append(col);
     }
     if (window.innerWidth < 1100) { const t = bd.querySelector('.today'); bd.scrollLeft = t ? Math.max(0, t.offsetLeft - 8) : 0; }
@@ -267,9 +267,9 @@
     const sel = $('#wkSel'); sel.replaceChildren();
     Array.from(new Set(S.haftalar.concat([S.hafta, S.haftaCur]))).sort().reverse().forEach(h => { const o = el('option', '', weekLabel(h, true) + (S.haftalar.includes(h) ? '' : ' (boş)')); o.value = h; sel.append(o); });
     sel.value = S.hafta;
-    $('#wkCopyBox').hidden = !S.staff || !prevWeek();
-    $('#dersBtn').hidden = !S.staff;
-    $('#wkDelBox').hidden = !S.staff || !S.haftaDoc;
+    $('#wkCopyBox').hidden = !duzen() || !prevWeek();
+    $('#dersBtn').hidden = !duzen();
+    $('#wkDelBox').hidden = !duzen() || !S.haftaDoc;
   }
   const prevWeek = () => S.haftalar.filter(h => h < S.hafta).pop() || null;
   function renderDay(){
@@ -287,7 +287,7 @@
       el('p', 'muted small', g.pl ? g.ok + ' / ' + g.pl + ' görev yapıldı · ' + g.soru + (g.hedef ? ' / ' + g.hedef : '') + ' soru' : 'Bu gün için görev yok'));
     if (g.pl) dh.append(halka(pct(g.ok, g.pl), true));
     dh.append(dhx);
-    if (S.staff) { const a = el('button', 'btn sm primary'); a.type = 'button'; a.innerHTML = icon('plus'); a.append('Görev ekle'); a.dataset.addtask = S.gun; dh.append(a); }
+    if (duzen()) { const a = el('button', 'btn sm primary'); a.type = 'button'; a.innerHTML = icon('plus'); a.append('Görev ekle'); a.dataset.addtask = S.gun; dh.append(a); }
     taskCards($('#dayTasks'), S.gun);
     const t = $('#dayTime'); t.replaceChildren();
     const s = (S.haftaDoc && S.haftaDoc.sure[S.gun]) || {};
@@ -295,17 +295,17 @@
     tx.append(el('b', '', 'Çalışma süresi · ' + DAYS[dowOf(addDays(S.hafta, S.gun))]),
       el('small', 'muted', (Number.isFinite(s.h) ? 'Hedef ' + fmt(s.h, 1) + ' saat · ' : '') + (Number.isFinite(s.g) ? 'Çalışılan ' + fmt(s.g, 1) + ' saat' : 'Çalışılan süre girilmedi')));
     t.append(elI('span', 'ico', 'clock'), tx);
-    if (S.staff || S.haftaDoc) { const b = el('button', 'btn sm', S.staff ? 'Düzenle' : 'Süre gir'); b.type = 'button'; b.addEventListener('click', () => openSure(S.gun)); t.append(b); }
+    if (duzen() || S.haftaDoc) { const b = el('button', 'btn sm', duzen() ? 'Düzenle' : 'Süre gir'); b.type = 'button'; b.addEventListener('click', () => openSure(S.gun)); t.append(b); }
   }
   $('#dayChips').addEventListener('click', e => { const b = e.target.closest('[data-day]'); if (b) { S.gun = +b.dataset.day; canlandir('#dayTasks'); renderDay(); } });
   function renderNote(){
     const d = S.haftaDoc, box = $('#noteBody'); box.replaceChildren();
-    $('#noteCard').querySelector('h2').textContent = kendi() ? 'Notum' : S.staff ? 'Öğrenciye not' : 'Koçunun notu';
-    if (S.staff) { const ta = el('textarea'); ta.id = 'wkNot'; ta.rows = 3; ta.maxLength = 2000; ta.placeholder = 'Bu hafta için öğrenciye not yaz…'; ta.value = d ? d.not : ''; ta.setAttribute('aria-label', 'Öğrenciye not'); box.append(ta); $('#noteCard').hidden = false; }
+    $('#noteCard').querySelector('h2').textContent = kendi() ? 'Notum' : S.staff ? 'Öğrenciye not' : 'Haftanın notu';
+    if (duzen()) { const ta = el('textarea'); ta.id = 'wkNot'; ta.rows = 3; ta.maxLength = 2000; ta.placeholder = 'Bu hafta için not yaz…'; ta.value = d ? d.not : ''; ta.setAttribute('aria-label', 'Öğrenciye not'); box.append(ta); $('#noteCard').hidden = false; }
     else { $('#noteCard').hidden = !(d && d.not); if (d && d.not) box.append(el('div', 'notebox', d.not)); }
   }
   $('#noteBody').addEventListener('change', e => {
-    if (e.target.id !== 'wkNot' || !S.staff) return;
+    if (e.target.id !== 'wkNot' || !duzen()) return;
     const v = e.target.value.slice(0, 2000); const doc = ensureDoc();
     if (v !== doc.not) { doc.not = v; weekSaver.queue(); renderWeekNav(); }
   });
@@ -346,11 +346,11 @@
           const td = el('td', 'c ' + part + (days[i] === TODAY ? ' tc' : '')); td.dataset.key = key;
           if (c && c.d === 1) td.classList.add('ok'); else if (c && c.d === -1) td.classList.add('no');
           const has = !!(c && (c.k || c.t || Number.isFinite(c.s) || c.d || Number.isFinite(c.c)));
-          if (S.staff || has) td.classList.add('act');
+          if (duzen() || has) td.classList.add('act');
           if (part === 'k') {
             if (c && c.d) { td.classList.add('has-mk'); td.append(el('span', 'mk ' + (c.d === 1 ? 'ok' : 'no'), c.d === 1 ? '✓' : '✗')); }
             td.append(document.createTextNode(cellText(c, 'k')));
-            if (S.staff || has) { td.tabIndex = 0; td.setAttribute('role', 'button'); td.setAttribute('aria-label', row.ad + ', ' + DAYS[dowOf(days[i])] + (has ? ': ' + [c.k, c.t].filter(Boolean).join(', ') + (c.d === 1 ? ', yaptı' : c.d === -1 ? ', yapmadı' : '') : ': boş')); }
+            if (duzen() || has) { td.tabIndex = 0; td.setAttribute('role', 'button'); td.setAttribute('aria-label', row.ad + ', ' + DAYS[dowOf(days[i])] + (has ? ': ' + [c.k, c.t].filter(Boolean).join(', ') + (c.d === 1 ? ', yaptı' : c.d === -1 ? ', yapmadı' : '') : ': boş')); }
           } else if (part === 's' && c && !Number.isFinite(c.c) && Number.isFinite(c.s)) td.append(el('span', 'plan', cellText(c, 's')));
           else td.textContent = cellText(c, part);
           if (c && cellText(c, part)) td.title = cellText(c, part);
@@ -371,7 +371,7 @@
       const s = d && d.sure[i]; const td = el('td', 'time' + (days[i] === TODAY ? ' tc' : '')); td.dataset.day = i;
       if (s && Number.isFinite(s.g)) { td.classList.add('real'); td.textContent = fmt(s.g, 1) + ' sa' + (Number.isFinite(s.h) ? ' / ' + fmt(s.h, 1) : ''); }
       else if (s && Number.isFinite(s.h)) td.textContent = 'hedef ' + fmt(s.h, 1) + ' sa';
-      if (S.staff || d) { td.classList.add('act'); td.tabIndex = 0; td.setAttribute('role', 'button'); td.setAttribute('aria-label', DAYS[dowOf(days[i])] + ' çalışma süresi'); }
+      if (duzen() || d) { td.classList.add('act'); td.tabIndex = 0; td.setAttribute('role', 'button'); td.setAttribute('aria-label', DAYS[dowOf(days[i])] + ' çalışma süresi'); }
       s2.append(td);
     }
     s2.append(el('td', 'blank')); tt.append(s2); tbl.append(tt);
@@ -437,15 +437,15 @@
     cellKey = key;
     const date = addDays(S.hafta, day);
     $('#cT').textContent = (yeni ? 'Yeni görev' : row.ad) + ' · ' + DAYS[dowOf(date)] + ' ' + dotDate(date);
-    $('#cRowF').hidden = !(S.staff && yeni);
-    if (S.staff && yeni) {
+    $('#cRowF').hidden = !(duzen() && yeni);
+    if (duzen() && yeni) {
       const sel = $('#cRow'); sel.replaceChildren();
       S.takip.satirlar.forEach(r => { const o = el('option', '', r.ad + (dolu(S.haftaDoc && S.haftaDoc.h[r.id + ':' + day]) ? ' (dolu)' : '')); o.value = r.id; sel.append(o); });
       const yo = el('option', '', '+ Yeni ders ekle…'); yo.value = '__yeni'; sel.append(yo);
       sel.value = rid;
     }
-    $('#cEdit').hidden = !S.staff; $('#cRo').hidden = S.staff; $('#cDaysF').hidden = !S.staff; $('#cClr').hidden = !S.staff;
-    if (S.staff) {
+    $('#cEdit').hidden = !duzen(); $('#cRo').hidden = duzen(); $('#cDaysF').hidden = !duzen(); $('#cClr').hidden = !duzen();
+    if (duzen()) {
       $('#cK').value = c.k || ''; $('#cTo').value = c.t || ''; $('#cS').value = Number.isFinite(c.s) ? c.s : '';
       $('#cTF').hidden = !row.konu;
       const dk = $('#dlK'); dk.replaceChildren(); kaynakList(row.ders).forEach(k => { const o = el('option'); o.value = k; dk.append(o); });
@@ -466,7 +466,7 @@
     $$('input[name="cD"]').forEach(r => { r.checked = r.value === dv; });
     $('#cC').value = Number.isFinite(c.c) ? c.c : '';
     if (!$('#ced').open) openDialog($('#ced'));
-    (S.staff ? (yeni ? $('#cRow') : $('#cK')) : $('#cC')).focus();
+    (duzen() ? (yeni ? $('#cRow') : $('#cK')) : $('#cC')).focus();
   }
   $('#cRow').addEventListener('change', e => {
     if (!cellKey) return;
@@ -477,11 +477,11 @@
   $('#cClr').addEventListener('click', () => { if (S.haftaDoc && cellKey) delete S.haftaDoc.h[cellKey]; closeDialog($('#ced')); commitWeek(); });
   $('#cForm').addEventListener('submit', e => {
     e.preventDefault(); if (!cellKey) return;
-    const doc = S.staff ? ensureDoc() : S.haftaDoc; if (!doc) { closeDialog($('#ced')); return; }
+    const doc = duzen() ? ensureDoc() : S.haftaDoc; if (!doc) { closeDialog($('#ced')); return; }
     const dSel = ($('input[name="cD"]:checked') || {}).value;
     const cv = numOrNull($('#cC').value);
     const tidy = (key, x) => { if (Object.keys(x).length) doc.h[key] = x; else delete doc.h[key]; };
-    if (S.staff) {
+    if (duzen()) {
       const k = $('#cK').value.trim().slice(0, 40), t = $('#cTF').hidden ? '' : $('#cTo').value.trim().slice(0, 60), s = numOrNull($('#cS').value);
       const rid = cellKey.split(':')[0];
       $$('#cDays input:checked').forEach(cb => {
@@ -502,19 +502,19 @@
   // ---------------------------------------------------------------- süre penceresi
   let sureDay = null;
   function openSure(i){
-    if (!S.staff && !S.haftaDoc) return;
+    if (!duzen() && !S.haftaDoc) return;
     sureDay = i; const s = (S.haftaDoc && S.haftaDoc.sure[i]) || {};
     $('#sT').textContent = 'Çalışma süresi · ' + DAYS[dowOf(addDays(S.hafta, i))];
-    $('#sHF').hidden = !S.staff; $('#sH').value = Number.isFinite(s.h) ? s.h : ''; $('#sG').value = Number.isFinite(s.g) ? s.g : '';
+    $('#sHF').hidden = !duzen(); $('#sH').value = Number.isFinite(s.h) ? s.h : ''; $('#sG').value = Number.isFinite(s.g) ? s.g : '';
     $('#sGL').textContent = S.staff ? 'Çalışılan (saat)' : 'Bugün kaç saat çalıştın?';
-    openDialog($('#sed')); (S.staff ? $('#sH') : $('#sG')).focus();
+    openDialog($('#sed')); (duzen() ? $('#sH') : $('#sG')).focus();
   }
   $('#sCancel').addEventListener('click', () => closeDialog($('#sed')));
   $('#sForm').addEventListener('submit', e => {
     e.preventDefault(); if (sureDay === null) return;
-    const doc = S.staff ? ensureDoc() : S.haftaDoc; if (!doc) return;
+    const doc = duzen() ? ensureDoc() : S.haftaDoc; if (!doc) return;
     const x = Object.assign({}, doc.sure[sureDay] || {});
-    if (S.staff) { const h = numOrNull($('#sH').value); if (h !== null) x.h = Math.min(24, h); else delete x.h; }
+    if (duzen()) { const h = numOrNull($('#sH').value); if (h !== null) x.h = Math.min(24, h); else delete x.h; }
     const g = numOrNull($('#sG').value); if (g !== null) x.g = Math.min(24, g); else delete x.g;
     if (Object.keys(x).length) doc.sure[sureDay] = x; else delete doc.sure[sureDay];
     closeDialog($('#sed')); commitWeek();
