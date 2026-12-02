@@ -488,7 +488,7 @@ function kurulum(ad, kullanici, sifre) {
 }
 
 // Yönetici şifresini unutursa: tek kullanımlık kurtarma kodu. Burada yalnızca kodun SHA-256 özeti durur.
-var KURTARMA_OZET = 'e65ea2e64c6cabaffce0ac9396dddc056c222bfa6cf26e2959c591e429137c49';
+var KURTARMA_OZET = 'd06c8406017ab28499d5ea051c58044730615c3b85abbf9e58334e9e68301e99'; // kod tire ve boşluklar olmadan özetlenir
 
 function hex_(bayt) {
   return Array.prototype.map.call(bayt, function (b) { return ('0' + ((b + 256) % 256).toString(16)).slice(-2); }).join('');
@@ -499,7 +499,7 @@ function yoneticiKurtar(kod, ad, kullanici, sifre) {
   var deneme = Number(c.get('kurtar') || 0);
   if (deneme >= 5) throw new Error('Çok fazla hatalı deneme yapıldı. 10 dakika sonra tekrar dene.');
   var p = ozellik_();
-  var oz = hex_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(kod || '').trim().toUpperCase(), Utilities.Charset.UTF_8));
+  var oz = hex_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(kod || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), Utilities.Charset.UTF_8));
   if (!esit_(oz, KURTARMA_OZET) || p.getProperty('kurtarma_kullanildi') === KURTARMA_OZET) {
     c.put('kurtar', String(deneme + 1), 600);
     throw new Error('Kurtarma kodu geçersiz ya da daha önce kullanılmış.');
