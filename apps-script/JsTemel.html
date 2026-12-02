@@ -91,9 +91,12 @@
   // Tema: 'yesil' (varsayılan, Uber Eats tarzı), 'koyu' (Abacus görünümü) ya da 'acik' (mavi kurumsal)
   const TEMALAR = ['yesil', 'koyu', 'acik'];
   const tema = () => TEMALAR.includes(document.documentElement.dataset.theme) ? document.documentElement.dataset.theme : 'yesil';
-  function temaUygula(t){
+  /** Tema yalnızca kullanıcı menüden seçince hatırlanır (kaydet = true); yoksa herkes varsayılanla açar. */
+  function temaUygula(t, kaydet){
     if (!TEMALAR.includes(t)) t = 'yesil';
-    document.documentElement.dataset.theme = t; lsSet('cp-tema', t);
+    document.documentElement.dataset.theme = t;
+    if (kaydet) lsSet('cp-tema-secim', t);
+    lsDel('cp-tema'); // eski sürümün kendiliğinden kaydettiği tema
     $$('#temaSec [data-tema]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tema === t)));
   }
 

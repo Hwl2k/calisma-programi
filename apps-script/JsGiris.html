@@ -159,7 +159,7 @@
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#userMenu').hidden) { closeMenu(); $('#userBtn').focus(); } });
   $('#outBtn').addEventListener('click', () => { closeMenu(); logout(''); });
   $('#pwBtn').addEventListener('click', () => { closeMenu(); openPw('self'); });
-  $('#temaSec').addEventListener('click', e => { const b = e.target.closest('[data-tema]'); if (b) temaUygula(b.dataset.tema); });
+  $('#temaSec').addEventListener('click', e => { const b = e.target.closest('[data-tema]'); if (b) temaUygula(b.dataset.tema, true); });
   temaUygula(tema());
   $('#sync').addEventListener('click', () => { if ($('#sync').dataset.s === 'err') { weekSaver.flush(); takipSaver.flush(); } });
 
