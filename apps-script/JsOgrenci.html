@@ -125,19 +125,44 @@
   }
 
   // ---------------------------------------------------------------- görev kartları (özet + gün görünümü)
+  const dolu = c => !!(c && (c.k || c.t || Number.isFinite(c.s) || c.d || Number.isFinite(c.c)));
+  const dersKisa = d => { const a = (M[d] ? M[d][0] : '').split(' '); return (a[0] || '') + ' ' + up((a[1] || '').slice(0, 3)); };
+  /** Bir günün özeti: planlı/yapılan görev, çözülen/hedef soru, saat. */
+  function gunOzet(i){
+    let pl = 0, ok = 0, soru = 0, hedef = 0;
+    if (S.haftaDoc) for (const [k, c] of Object.entries(S.haftaDoc.h)) if (+k.split(':')[1] === i) {
+      if (c.k || c.t || c.s) pl++; if (c.d === 1) ok++; if (Number.isFinite(c.c)) soru += c.c; if (Number.isFinite(c.s)) hedef += c.s;
+    }
+    const s = (S.haftaDoc && S.haftaDoc.sure[i]) || {};
+    return { pl, ok, soru, hedef, saat: s.g, hedefSaat: s.h };
+  }
+  /** Yüzde halkası. */
+  function halka(p, kucuk){
+    const C = 2 * Math.PI * 24, w = el('div', 'ring' + (kucuk ? ' sm' : ''));
+    w.innerHTML = '<svg viewBox="0 0 58 58" aria-hidden="true"><circle class="tr" cx="29" cy="29" r="24"/><circle class="fg" cx="29" cy="29" r="24" style="--c:' + C.toFixed(1) + '" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + (C * (1 - Math.min(100, p) / 100)).toFixed(1) + '"/></svg>';
+    w.append(el('b', '', '%' + p)); w.setAttribute('role', 'img'); w.setAttribute('aria-label', 'Yüzde ' + p + ' tamamlandı');
+    return w;
+  }
+  function gunCubugu(g){ const bar = el('span', 'dbar'); const f = el('b'); f.style.width = (g.pl ? pct(g.ok, g.pl) : 0) + '%'; bar.append(f); return bar; }
   function taskCards(box, day){
     box.replaceChildren();
     const d = S.haftaDoc; let n = 0;
     S.takip.satirlar.forEach(row => {
       const key = row.id + ':' + day, c = d && d.h[key];
-      if (!c || !(c.k || c.t || Number.isFinite(c.s) || c.d || Number.isFinite(c.c))) return;
+      if (!dolu(c)) return;
       n++;
       const t = el('div', 'task' + (c.d === 1 ? ' ok' : c.d === -1 ? ' no' : ''));
       const h = el('div', 'task-h'); const ti = el('div', 'li-t');
-      ti.append(el('b', '', row.ad), el('small', '', [c.t, c.k].filter(Boolean).join(' · ') || M[row.ders][0])); h.append(ti);
+      const top = el('div', 'task-top'); top.append(el('span', 'dtag', dersKisa(row.ders)));
+      if (c.d === 1) top.append(el('span', 'badge ok', '✓ Yapıldı')); else if (c.d === -1) top.append(el('span', 'badge no', '✗ Yapılmadı'));
+      ti.append(top, el('b', '', row.ad), el('small', '', [c.t, c.k].filter(Boolean).join(' · ') || M[row.ders][0])); h.append(ti);
       if (S.staff) { const e = el('button', 'btn sm ghost', 'Düzenle'); e.type = 'button'; e.dataset.cell = key; h.append(e); }
       t.append(h);
-      if (Number.isFinite(c.s)) { const m = el('div', 'task-meta'); m.append(el('span', 'badge brand', 'Hedef ' + c.s + ' soru')); t.append(m); }
+      if (Number.isFinite(c.s)) {
+        const cc = Number.isFinite(c.c) ? c.c : 0, pr = el('div', 'prog');
+        pr.append(meter(Math.min(100, pct(cc, c.s)), cc >= c.s ? 'ok' : ''), el('span', '', cc + ' / ' + c.s + ' soru'));
+        t.append(pr);
+      }
       const act = el('div', 'task-act');
       const ben = !S.staff || kendi();
       [['1', 'check', ben ? 'Yaptım' : 'Yaptı', 'ok'], ['-1', 'x', ben ? 'Yapamadım' : 'Yapmadı', 'no']].forEach(([v, ic, lb, cls]) => {
@@ -149,7 +174,7 @@
       inp.dataset.solved = key; inp.setAttribute('aria-label', row.ad + ' için çözülen soru sayısı'); lab.append(inp); act.append(lab);
       t.append(act); box.append(t);
     });
-    if (!n) box.append(emptyBox('cal', 'Bu gün için görev yok.'));
+    if (!n) box.append(emptyBox('cal', S.staff ? 'Bu gün için görev yok. "Görev ekle" ile ekleyebilirsin.' : 'Bu gün için görev yok.'));
   }
   function onTaskClick(e){
     const m = e.target.closest('[data-mark]');
@@ -166,7 +191,7 @@
 
   // ---------------------------------------------------------------- program
   const pv = () => lsGet(PV_KEY) || (window.innerWidth < 720 ? 'gun' : 'hafta');
-  $$('[data-pv]').forEach(b => b.addEventListener('click', () => { lsSet(PV_KEY, b.dataset.pv); renderProgram(); }));
+  $$('[data-pv]').forEach(b => b.addEventListener('click', () => { lsSet(PV_KEY, b.dataset.pv); canlandir('#pProgram'); renderProgram(); }));
   $('#wkPrev').innerHTML = icon('back'); $('#wkNext').innerHTML = icon('next');
   function renderProgram(){
     if (!S.takip) return;
@@ -176,15 +201,66 @@
     const d = S.haftaDoc, empty = !d || !Object.keys(d.h).length;
     $('#wkEmpty').hidden = !empty;
     $('#wkEmpty').textContent = S.staff
-      ? 'Bu hafta için henüz program yok. Hafta görünümünde hücrelere tıklayarak yaz' + (prevWeek() ? ' ya da "Geçen haftadan kopyala" ile önceki haftanın kaynak ve konularını getir.' : '.')
+      ? 'Bu hafta için henüz program yok. Günlere "+ Görev" ile görev ekle' + (prevWeek() ? ' ya da "Geçen haftadan kopyala" ile önceki haftanın kaynak ve konularını getir.' : '.')
       : 'Koçun bu hafta için henüz program hazırlamadı.';
-    const v = pv();
+    const v = ['gun', 'hafta', 'tablo'].includes(pv()) ? pv() : 'hafta';
     $$('[data-pv]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.pv === v)));
-    $('#dayView').hidden = v !== 'gun'; $('#weekView').hidden = v !== 'hafta';
-    if (v === 'gun') renderDay(); else renderWeek();
+    $('#dayView').hidden = v !== 'gun'; $('#boardView').hidden = v !== 'hafta'; $('#weekView').hidden = v !== 'tablo';
+    if (v === 'gun') renderDay(); else if (v === 'hafta') renderBoard(); else renderWeek();
     renderNote();
   }
+  /** Hafta panosu: 7 gün sütunu, her günün görev kartları; telefonda yana kaydırılır. */
+  function renderBoard(){
+    const bd = $('#board'); bd.replaceChildren(); const d = S.haftaDoc;
+    for (let i = 0; i < 7; i++) {
+      const date = addDays(S.hafta, i), g = gunOzet(i), bugun = date === TODAY;
+      const col = el('section', 'bcol' + (bugun ? ' today' : '')); col.setAttribute('aria-label', DAYS[dowOf(date)] + ' ' + dotDate(date));
+      const h = el('div', 'bcol-h'), r = el('div', 'r');
+      r.append(el('small', '', DAYS[dowOf(date)]), bugun ? el('span', 'badge brand', 'Bugün') : el('span', 'muted tiny', g.pl ? g.ok + '/' + g.pl : ''));
+      h.append(r, el('b', '', toUTC(date).getUTCDate() + ' ' + MONTHS[toUTC(date).getUTCMonth()]), gunCubugu(g));
+      col.append(h);
+      let n = 0;
+      S.takip.satirlar.forEach(row => {
+        const key = row.id + ':' + i, c = d && d.h[key]; if (!dolu(c)) return; n++;
+        const b = el('button', 'bt' + (c.d === 1 ? ' ok' : c.d === -1 ? ' no' : '')); b.type = 'button'; b.dataset.cell = key;
+        const top = el('span', 'bt-top'); top.append(el('span', 'dtag', dersKisa(row.ders)));
+        if (c.d) { const s = el('span', 'st ' + (c.d === 1 ? 'ok' : 'no')); s.innerHTML = icon(c.d === 1 ? 'check' : 'x'); top.append(s); }
+        const alt = [c.t, c.k].filter(Boolean).join(' · ');
+        b.append(top, el('b', '', row.ad)); if (alt) b.append(el('small', '', alt));
+        if (Number.isFinite(c.s)) { const cc = Number.isFinite(c.c) ? c.c : 0, pr = el('span', 'prog'); pr.append(meter(Math.min(100, pct(cc, c.s)), cc >= c.s ? 'ok' : ''), el('span', '', cc + '/' + c.s)); b.append(pr); }
+        else if (Number.isFinite(c.c)) b.append(el('small', '', c.c + ' soru çözüldü'));
+        b.setAttribute('aria-label', row.ad + (alt ? ', ' + alt : '') + (c.d === 1 ? ', yapıldı' : c.d === -1 ? ', yapılmadı' : ''));
+        col.append(b);
+      });
+      if (!n) col.append(el('p', 'none', 'Görev yok'));
+      if (S.staff) { const a = el('button', 'add', '+ Görev'); a.type = 'button'; a.dataset.addtask = i; col.append(a); }
+      const ft = el('button', 'bcol-f'); ft.type = 'button'; ft.dataset.sure = i;
+      ft.textContent = g.soru + ' soru · ' + (Number.isFinite(g.saat) ? fmt(g.saat, 1) + ' saat' : Number.isFinite(g.hedefSaat) ? 'hedef ' + fmt(g.hedefSaat, 1) + ' saat' : 'süre girilmedi');
+      ft.disabled = !S.staff && !d; col.append(ft);
+      bd.append(col);
+    }
+    if (window.innerWidth < 1100) { const t = bd.querySelector('.today'); bd.scrollLeft = t ? Math.max(0, t.offsetLeft - 8) : 0; }
+  }
+  function yeniGorev(day){
+    const rows = S.takip.satirlar; if (!rows.length) { toast('Önce Ayarlar sekmesinden ders satırı ekle.'); return; }
+    const bos = rows.find(r => !dolu(S.haftaDoc && S.haftaDoc.h[r.id + ':' + day])) || rows[0];
+    openCell(bos.id + ':' + day, true);
+  }
+  $('#board').addEventListener('click', e => {
+    const c = e.target.closest('[data-cell]'); if (c) { openCell(c.dataset.cell); return; }
+    const a = e.target.closest('[data-addtask]'); if (a) { yeniGorev(+a.dataset.addtask); return; }
+    const s = e.target.closest('[data-sure]'); if (s && !s.disabled) openSure(+s.dataset.sure);
+  });
+  $('#dayHead').addEventListener('click', e => { const a = e.target.closest('[data-addtask]'); if (a) yeniGorev(+a.dataset.addtask); });
   function renderWeekNav(){
+    const st = $('#wkStats'); st.replaceChildren();
+    const o = haftaOzet(S.haftaDoc); let hs = 0, hsa = 0;
+    if (S.haftaDoc) { for (const c of Object.values(S.haftaDoc.h)) if (Number.isFinite(c.s)) hs += c.s; for (const s of Object.values(S.haftaDoc.sure)) if (Number.isFinite(s.h)) hsa += s.h; }
+    const stat = (b, s) => { const w = el('div', 'wk-stat'); w.append(el('b', '', b), el('small', '', s)); return w; };
+    st.append(halka(o.planli ? pct(o.yapildi, o.planli) : 0),
+      stat(o.yapildi + ' / ' + o.planli, 'görev yapıldı'),
+      stat(fmt(o.soru, 0) + (hs ? ' / ' + fmt(hs, 0) : ''), hs ? 'soru (çözülen / hedef)' : 'soru çözüldü'),
+      stat(fmt(o.saat, 1) + (hsa ? ' / ' + fmt(hsa, 1) : ''), hsa ? 'saat (çalışılan / hedef)' : 'saat çalışıldı'));
     $('#wkLabel').textContent = weekLabel(S.hafta);
     $('#wkTag').textContent = S.hafta === S.haftaCur ? 'Bu hafta' : (S.hafta < S.haftaCur ? 'Geçmiş hafta' : 'Gelecek hafta');
     $('#wkNow').hidden = S.hafta === S.haftaCur;
@@ -198,13 +274,19 @@
   function renderDay(){
     const chips = $('#dayChips'); chips.replaceChildren();
     for (let i = 0; i < 7; i++) {
-      const date = addDays(S.hafta, i); let pl = 0, ok = 0;
-      if (S.haftaDoc) for (const [k, c] of Object.entries(S.haftaDoc.h)) if (+k.split(':')[1] === i) { if (c.k || c.t || c.s) pl++; if (c.d === 1) ok++; }
+      const date = addDays(S.hafta, i), g = gunOzet(i);
       const b = el('button', 'dchip' + (date === TODAY ? ' today' : '')); b.type = 'button'; b.setAttribute('role', 'tab'); b.dataset.day = i;
-      b.setAttribute('aria-selected', String(i === S.gun)); b.setAttribute('aria-label', DAYS[dowOf(date)] + ' ' + dotDate(date) + (pl ? ', ' + ok + '/' + pl + ' görev' : ''));
-      b.append(el('small', '', DAYS_S[dowOf(date)]), el('b', '', String(toUTC(date).getUTCDate())), el('i', pl ? (ok >= pl ? 'full' : ok ? 'half' : 'p') : ''));
+      b.setAttribute('aria-selected', String(i === S.gun)); b.setAttribute('aria-label', DAYS[dowOf(date)] + ' ' + dotDate(date) + (g.pl ? ', ' + g.ok + '/' + g.pl + ' görev' : ''));
+      b.append(el('small', '', DAYS_S[dowOf(date)]), el('b', '', String(toUTC(date).getUTCDate())), gunCubugu(g));
       chips.append(b);
     }
+    const g = gunOzet(S.gun), date = addDays(S.hafta, S.gun), dh = $('#dayHead'); dh.replaceChildren();
+    const dhx = el('div', 'dh-t');
+    dhx.append(el('h2', '', DAYS[dowOf(date)] + ', ' + toUTC(date).getUTCDate() + ' ' + MONTHS[toUTC(date).getUTCMonth()]),
+      el('p', 'muted small', g.pl ? g.ok + ' / ' + g.pl + ' görev yapıldı · ' + g.soru + (g.hedef ? ' / ' + g.hedef : '') + ' soru' : 'Bu gün için görev yok'));
+    if (g.pl) dh.append(halka(pct(g.ok, g.pl), true));
+    dh.append(dhx);
+    if (S.staff) { const a = el('button', 'btn sm primary'); a.type = 'button'; a.innerHTML = icon('plus'); a.append('Görev ekle'); a.dataset.addtask = S.gun; dh.append(a); }
     taskCards($('#dayTasks'), S.gun);
     const t = $('#dayTime'); t.replaceChildren();
     const s = (S.haftaDoc && S.haftaDoc.sure[S.gun]) || {};
@@ -341,13 +423,20 @@
 
   // ---------------------------------------------------------------- hücre penceresi
   let cellKey = null;
-  function openCell(key){
+  /** yeni = true: "+ Görev" ile açıldı; ders satırı seçilebilir. */
+  function openCell(key, yeni){
     const [rid, di] = key.split(':'); const day = +di;
     const row = S.takip.satirlar.find(r => r.id === rid); if (!row) return;
     const c = (S.haftaDoc && S.haftaDoc.h[key]) || {};
     cellKey = key;
     const date = addDays(S.hafta, day);
-    $('#cT').textContent = row.ad + ' · ' + DAYS[dowOf(date)] + ' ' + dotDate(date);
+    $('#cT').textContent = (yeni ? 'Yeni görev' : row.ad) + ' · ' + DAYS[dowOf(date)] + ' ' + dotDate(date);
+    $('#cRowF').hidden = !(S.staff && yeni);
+    if (S.staff && yeni) {
+      const sel = $('#cRow'); sel.replaceChildren();
+      S.takip.satirlar.forEach(r => { const o = el('option', '', r.ad + (dolu(S.haftaDoc && S.haftaDoc.h[r.id + ':' + day]) ? ' (dolu)' : '')); o.value = r.id; sel.append(o); });
+      sel.value = rid;
+    }
     $('#cEdit').hidden = !S.staff; $('#cRo').hidden = S.staff; $('#cDaysF').hidden = !S.staff; $('#cClr').hidden = !S.staff;
     if (S.staff) {
       $('#cK').value = c.k || ''; $('#cTo').value = c.t || ''; $('#cS').value = Number.isFinite(c.s) ? c.s : '';
@@ -369,9 +458,10 @@
     const dv = c.d === 1 ? '1' : c.d === -1 ? '-1' : '0';
     $$('input[name="cD"]').forEach(r => { r.checked = r.value === dv; });
     $('#cC').value = Number.isFinite(c.c) ? c.c : '';
-    openDialog($('#ced'));
-    (S.staff ? $('#cK') : $('#cC')).focus();
+    if (!$('#ced').open) openDialog($('#ced'));
+    (S.staff ? (yeni ? $('#cRow') : $('#cK')) : $('#cC')).focus();
   }
+  $('#cRow').addEventListener('change', e => { if (cellKey) openCell(e.target.value + ':' + cellKey.split(':')[1], true); });
   $('#cCancel').addEventListener('click', () => closeDialog($('#ced')));
   $('#cClr').addEventListener('click', () => { if (S.haftaDoc && cellKey) delete S.haftaDoc.h[cellKey]; closeDialog($('#ced')); commitWeek(); });
   $('#cForm').addEventListener('submit', e => {

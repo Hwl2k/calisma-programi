@@ -172,15 +172,18 @@
         <div id="pOzet"></div>
 
         <div id="pProgram" hidden>
-          <div class="card weeknav">
-            <div class="wn-main">
-              <button type="button" class="iconbtn" id="wkPrev" aria-label="Önceki hafta"></button>
-              <div class="wn-label"><b id="wkLabel"></b><span class="tag" id="wkTag"></span></div>
-              <button type="button" class="iconbtn" id="wkNext" aria-label="Sonraki hafta"></button>
+          <div class="card weeknav wk-hero">
+            <div class="wk-top">
+              <div class="wn-main">
+                <button type="button" class="iconbtn" id="wkPrev" aria-label="Önceki hafta"></button>
+                <div class="wn-label"><b id="wkLabel"></b><span class="tag" id="wkTag"></span></div>
+                <button type="button" class="iconbtn" id="wkNext" aria-label="Sonraki hafta"></button>
+              </div>
+              <div class="wk-stats" id="wkStats"></div>
             </div>
             <div class="wn-tools">
               <button type="button" class="btn sm ghost" id="wkNow">Bu haftaya dön</button>
-              <div class="seg" role="group" aria-label="Görünüm"><button type="button" data-pv="gun">Gün</button><button type="button" data-pv="hafta">Hafta</button></div>
+              <div class="seg" role="group" aria-label="Görünüm"><button type="button" data-pv="gun">Gün</button><button type="button" data-pv="hafta">Hafta</button><button type="button" data-pv="tablo">Tablo</button></div>
               <select id="wkSel" class="sm" aria-label="Kayıtlı haftalar"></select>
               <span id="wkCopyBox"><button type="button" class="btn sm" id="wkCopy">Geçen haftadan kopyala</button></span>
               <span id="wkDelBox"><button type="button" class="btn sm danger" id="wkDel">Haftayı sil</button></span>
@@ -189,9 +192,11 @@
           <p class="info" id="wkEmpty" hidden></p>
           <div id="dayView">
             <div class="daychips" id="dayChips" role="tablist" aria-label="Günler"></div>
+            <div class="day-head" id="dayHead"></div>
             <div class="tasks" id="dayTasks"></div>
             <div class="card daytime" id="dayTime"></div>
           </div>
+          <div id="boardView" hidden><div class="board" id="board"></div></div>
           <div id="weekView" hidden>
             <div class="card flush scroll"><table class="wk" id="wk"></table></div>
             <div class="legend"><span><i class="lgd ok"></i>✓ Yaptı</span><span><i class="lgd no"></i>✗ Yapmadı</span><span>Soru satırında hedef "20 SORU", çözülen sayı ise yalnızca rakam olarak görünür.</span></div>
@@ -282,6 +287,7 @@
 <dialog id="ced" aria-labelledby="cT">
   <div class="dtitle" id="cT">Hücre</div>
   <form id="cForm" autocomplete="off">
+    <div class="field" id="cRowF" hidden><label for="cRow">Ders satırı</label><select id="cRow"></select></div>
     <div id="cEdit" style="display:flex;flex-direction:column;gap:.7rem">
       <div class="field"><label for="cK">Kaynak adı</label><input type="text" id="cK" list="dlK" maxlength="40"><datalist id="dlK"></datalist></div>
       <div class="field" id="cTF"><label for="cTo">Konu</label><input type="text" id="cTo" list="dlT" maxlength="60"><datalist id="dlT"></datalist></div>
