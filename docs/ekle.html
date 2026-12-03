@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>YKS Takip</title>
+<!-- Ana ekrana ekleme sayfası: simge ve ad buradan alınır; ana ekrandan açılınca siteye geçer. -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="ikon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="ikon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="YKS Takip">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#06C167">
+<script>
+  // Ana ekrandaki simgeden açıldıysa doğrudan siteye geç.
+  var SITE = 'https://script.google.com/macros/s/AKfycbwp1a5a1sPHI0htQHCEGRUvwtE-pb7PD51c30ebVnxq5bQPblQrlGIknHz9ap_tc19z/exec';
+  if (window.navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches)) location.replace(SITE);
+</script>
+<style>
+  :root{color-scheme:light}
+  *{box-sizing:border-box}
+  body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#000;background:#FFFFFF}
+  header{background:#06C167;padding:max(28px,env(safe-area-inset-top)) 16px 28px;text-align:center}
+  header img{width:96px;height:96px;border-radius:22px;box-shadow:0 8px 24px rgb(0 0 0/.18)}
+  header h1{margin:.7rem 0 .2rem;font-size:1.7rem;letter-spacing:-.03em}
+  header p{margin:0;color:rgb(0 0 0/.72)}
+  main{max-width:30rem;margin:0 auto;padding:20px 16px 40px}
+  .kart{border:1px solid #EEEEEE;border-radius:18px;padding:16px 18px;margin-bottom:14px}
+  .kart h2{margin:0 0 .6rem;font-size:1.1rem}
+  ol{margin:0;padding-left:1.2rem}
+  li{margin:.35rem 0}
+  .ic{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:7px;background:#F3F3F3;vertical-align:-7px}
+  .ic svg{width:17px;height:17px}
+  .btn{display:block;text-align:center;background:#000;color:#fff;text-decoration:none;font-weight:700;border-radius:999px;padding:14px;margin-top:6px}
+  .btn.ikinci{background:#EEEEEE;color:#000}
+  #kur{display:none;width:100%;border:0;font:inherit;cursor:pointer;background:#06C167;color:#000;font-weight:800;border-radius:999px;padding:14px;margin-bottom:14px}
+  .gizli{display:none}
+  small{color:#6B6B6B}
+</style>
+</head>
+<body>
+<header>
+  <img src="ikon-192.png" alt="">
+  <h1>YKS Takip</h1>
+  <p>Telefonunun ana ekranına uygulama gibi ekle</p>
+</header>
+<main>
+  <button id="kur" type="button">Ana ekrana ekle</button>
+
+  <div class="kart" id="ios">
+    <h2>iPhone / iPad (Safari)</h2>
+    <ol>
+      <li>Bu sayfayı <b>Safari</b>'de aç (Chrome'daysan sağ üstteki menüden "Safari'de aç").</li>
+      <li>Alttaki <b>Paylaş</b> düğmesine bas <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></span>.</li>
+      <li>Listeyi aşağı kaydır ve <b>Ana Ekrana Ekle</b>'ye bas.</li>
+      <li>Sağ üstteki <b>Ekle</b>'ye bas.</li>
+    </ol>
+  </div>
+
+  <div class="kart" id="android">
+    <h2>Android (Chrome)</h2>
+    <ol>
+      <li>Sağ üstteki <b>⋮</b> menüsüne bas.</li>
+      <li><b>Ana ekrana ekle</b> ya da <b>Uygulamayı yükle</b>'ye bas.</li>
+      <li><b>Ekle</b> / <b>Yükle</b> ile onayla.</li>
+    </ol>
+  </div>
+
+  <div class="kart">
+    <h2>Sonra</h2>
+    <p style="margin:0">Ana ekranda yeşil <b>YKS Takip</b> simgesi çıkar. Ona dokununca site açılır ve giriş bilgilerin hatırlanır.</p>
+  </div>
+
+  <a class="btn" id="ac" href="./">Siteyi şimdi aç</a>
+  <p style="text-align:center"><small>Bilgisayarda: Chrome'da adres çubuğunun sağındaki "Yükle" simgesiyle masaüstüne ekleyebilirsin.</small></p>
+</main>
+<script>
+  document.getElementById('ac').href = SITE;
+  var ua = navigator.userAgent;
+  var ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var android = /Android/.test(ua);
+  if (ios) document.getElementById('android').className += ' gizli';
+  if (android) document.getElementById('ios').className += ' gizli';
+  // Android Chrome: tarayıcı izin verirse tek dokunuşla kurulum
+  var istem = null, kur = document.getElementById('kur');
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); istem = e; kur.style.display = 'block'; });
+  kur.addEventListener('click', function () { if (!istem) return; istem.prompt(); istem.userChoice.then(function () { istem = null; kur.style.display = 'none'; }); });
+</script>
+</body>
+</html>
