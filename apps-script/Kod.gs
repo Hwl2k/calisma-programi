@@ -467,12 +467,37 @@ function oturumVerisi_(u, k, jeton) {
 
 // ---------------------------------------------------------------- sayfanın çağırdığı işlevler: giriş
 
+function kayitAcik_() { return !ozellik_().getProperty('kayit_kapali'); }
+
 function baslat(jeton) {
   if (!ozellik_().getProperty('yonetici')) return { kurulu: false, kurum: kurum_() };
-  if (!jeton) return { kurulu: true, kurum: kurum_() };
+  var bos = { kurulu: true, kurum: kurum_(), kayit: kayitAcik_() };
+  if (!jeton) return bos;
   var o;
-  try { o = oturum_(jeton); } catch (e) { return { kurulu: true, kurum: kurum_() }; }
+  try { o = oturum_(jeton); } catch (e) { return bos; }
   return oturumVerisi_(o.u, o.k, jeton);
+}
+
+/** Öğrenci kendi hesabını açar (yönetici Ayarlar'dan kapatabilir). Koçsuz başlar, oturumu hemen açılır. */
+function kayitOl(ad, kullanici, sifre) {
+  var p = ozellik_();
+  if (!p.getProperty('yonetici')) throw new Error('Site henüz kurulmadı.');
+  if (!kayitAcik_()) throw new Error('Yeni kayıt şu an kapalı. Hesabını koçundan ya da kurumdan iste.');
+  ad = adKontrol_(ad);
+  var u = kullaniciAdi_(kullanici);
+  sifreKontrol_(sifre, 6);
+  var c = CacheService.getScriptCache();
+  var n = Number(c.get('kayit_sayac') || 0);
+  if (n >= 30) throw new Error('Kısa sürede çok fazla yeni kayıt yapıldı. Biraz sonra tekrar dene.');
+  if (doluluk_(p.getProperties()) >= 90) throw new Error('Sitenin saklama alanı dolmak üzere; yeni kayıt alınamıyor. Kuruma haber ver.');
+  c.put('kayit_sayac', String(n + 1), 3600);
+  return kilitle_(function () {
+    if (kisiOku_(u)) throw new Error('Bu kullanıcı adı alınmış. Başka bir ad seç.');
+    var k = yeniKisi_(ad, sifre, 's');
+    k.son = Date.now(); k.kendi = 1;
+    kisiYaz_(u, k);
+    return oturumVerisi_(u, k, oturumVer_(u, k));
+  });
 }
 
 function kurulum(ad, kullanici, sifre) {
@@ -842,7 +867,7 @@ function ayarlar_() {
     kurum: p.getProperty('kurum') || '',
     yz: !!anahtar, yzIpucu: anahtar ? '…' + anahtar.slice(-4) : '',
     yzModel: p.getProperty('ai_model') || '', yzModeller: YZ_MODELLER,
-    doluluk: doluluk_(p.getProperties())
+    doluluk: doluluk_(p.getProperties()), kayit: !p.getProperty('kayit_kapali')
   };
 }
 
@@ -855,6 +880,7 @@ function ayarKaydet(jeton, a) {
   yonetici_(jeton);
   a = a || {};
   var p = ozellik_();
+  if (typeof a.kayit === 'boolean') { if (a.kayit) p.deleteProperty('kayit_kapali'); else p.setProperty('kayit_kapali', '1'); }
   if (typeof a.kurum === 'string') {
     var kurum = a.kurum.trim().slice(0, 60);
     if (kurum) p.setProperty('kurum', kurum); else p.deleteProperty('kurum');

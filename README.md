@@ -14,6 +14,10 @@ Yönetici, koç ve öğrenci girişli YKS çalışma portalı: haftalık program
 | **Koç** | Yalnızca kendisine bağlı öğrencileri görür. Koç Paneli'nde dikkat gerektiren öğrencileri (giriş yapmayan, programı geride kalan, neti düşen) görür; program, konu takibi ve denemeleri düzenler. |
 | **Öğrenci** | Kendi Ana Sayfa, Program, Denemeler, Konular ve Asistan bölümlerini görür. Kendi programını kurar (görev ve ders ekler, hedef soru ve saati, notu yazar); ✓/✗, çözülen soru, konu işaretleri ve deneme sonuçlarını girer. Koçu aynı programı görür ve düzenler. |
 
+## Öğrencinin kendi kaydı
+
+Giriş ekranındaki **Kayıt ol** ile öğrenci kendi hesabını açar (şifre en az 6 karakter), hemen girer ve programını kendisi kurar. Bu öğrenciler koçsuz başlar; yönetici Öğrenciler sayfasından bir koça bağlayabilir. Yönetici **Ayarlar → Kurum** bölümünden kaydı kapatabilir. Saatte en fazla 30 yeni kayıt alınır; saklama alanı %90 dolunca kayıt durur.
+
 ## Bölümler
 
 - **Program:** Hafta özeti (yüzde halkası, görev, soru ve saat), 7 günlük hafta panosu (telefonda yana kaydırılır), gün görünümünde ilerleme çubuklu görev kartları ve isteyene Excel benzeri tablo.

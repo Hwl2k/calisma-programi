@@ -260,6 +260,7 @@
   // ---------------------------------------------------------------- ayarlar
   function fillSettings(a, yzKaydedildi){
     if (document.activeElement !== $('#kurumAd')) $('#kurumAd').value = a.kurum || '';
+    $('#kayitAcik').checked = a.kayit !== false;
     $('#dolT').textContent = '%' + a.doluluk + ' dolu';
     const m = $('#dolM'); m.className = 'meter' + (a.doluluk >= 85 ? ' no' : a.doluluk >= 65 ? ' warn' : ''); m.firstElementChild.style.width = a.doluluk + '%';
     const d = $('#yzDurum'); d.className = 'badge ' + (a.yz ? 'ok' : 'warn'); d.textContent = a.yz ? 'Etkin (' + a.yzIpucu + ')' : 'Kurulmadı';
@@ -275,7 +276,7 @@
   }
   $('#kurumForm').addEventListener('submit', async e => {
     e.preventDefault();
-    try { fillSettings(await gas('ayarKaydet', S.token, { kurum: $('#kurumAd').value }), false); toast('Kurum adı kaydedildi.'); } catch (err) { fail(err); }
+    try { fillSettings(await gas('ayarKaydet', S.token, { kurum: $('#kurumAd').value, kayit: $('#kayitAcik').checked }), false); toast('Kurum ayarları kaydedildi.'); } catch (err) { fail(err); }
   });
   $('#yzForm').addEventListener('submit', async e => {
     e.preventDefault(); showErr('#yzErr', ''); $('#yzOk').hidden = true;

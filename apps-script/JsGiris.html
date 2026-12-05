@@ -6,7 +6,7 @@
     { k: 'deneme', ad: 'Denemeler', i: 'exam' },
     { k: 'konu', ad: 'Konular', i: 'target' },
     { k: 'asistan', ad: 'Asistan', i: 'spark' },
-    { k: 'ayar', ad: 'Ayarlar', i: 'sliders', staff: true }
+    { k: 'ayar', ad: 'Ayarlar', i: 'sliders', menu: true }   // öğrencide hesap menüsünden açılır
   ];
   const VIEWS = [
     { k: 'benim', ad: 'Benim', i: 'home', admin: true },   // yöneticinin kendi takibi
@@ -28,18 +28,24 @@
   }
 
   // ---------------------------------------------------------------- giriş ekranı
-  function showLogin(msg){
+  let kayitModu = false, kayitAcik = false;
+  function showLogin(msg, kayit){
     show('login'); applyKurum();
-    $('#loginT').textContent = kurulu ? 'Giriş yap' : 'Yönetici hesabını oluştur';
-    $('#loginSub').textContent = kurulu ? 'Kullanıcı adın ve şifrenle gir.' : 'Kurumun ilk hesabı. Bu hesapla koç ve öğrenci hesaplarını açacaksın.';
-    $('#setupNote').hidden = kurulu; $('#nameField').hidden = kurulu; $('#loginHelp').hidden = !kurulu;
-    $('#liBtn').textContent = kurulu ? 'Giriş yap' : 'Hesabı oluştur ve gir';
-    $('#liPass').autocomplete = kurulu ? 'current-password' : 'new-password';
+    kayitModu = !!(kayit && kurulu && kayitAcik);
+    $('#loginT').textContent = !kurulu ? 'Yönetici hesabını oluştur' : kayitModu ? 'Kayıt ol' : 'Giriş yap';
+    $('#loginSub').textContent = !kurulu ? 'Kurumun ilk hesabı. Bu hesapla koç ve öğrenci hesaplarını açacaksın.' : kayitModu ? 'Hesabını aç; programını, denemelerini ve konularını kendin takip et.' : 'Kullanıcı adın ve şifrenle gir.';
+    $('#setupNote').hidden = kurulu; $('#nameField').hidden = kurulu && !kayitModu; $('#loginHelp').hidden = !kurulu || kayitModu;
+    $('#kayitKutu').hidden = !(kurulu && kayitAcik) || kayitModu; $('#kayitGeri').hidden = !kayitModu;
+    $('#liPass').previousElementSibling.textContent = kayitModu ? 'Şifre (en az 6 karakter)' : 'Şifre';
+    $('#liBtn').textContent = !kurulu ? 'Hesabı oluştur ve gir' : kayitModu ? 'Hesabımı aç' : 'Giriş yap';
+    $('#liPass').autocomplete = kurulu && !kayitModu ? 'current-password' : 'new-password';
     $('#liPass').value = '';
     $('#loginForm').hidden = false; $('#recForm').hidden = true;
     showErr('#liErr', msg || '');
-    (kurulu ? $('#liUser') : $('#liName')).focus();
+    (kurulu && !kayitModu ? $('#liUser') : $('#liName')).focus();
   }
+  $('#kayitBtn').addEventListener('click', () => showLogin('', true));
+  $('#girisBtn').addEventListener('click', () => showLogin(''));
   function showRecover(){
     $('#loginT').textContent = 'Yönetici hesabını kurtar'; $('#loginSub').textContent = '';
     $('#loginForm').hidden = true; $('#loginHelp').hidden = true; $('#setupNote').hidden = true; $('#recForm').hidden = false;
@@ -57,6 +63,7 @@
     $('#sideName').textContent = S.me.n; $('#menuName').textContent = S.me.n;
     $('#menuRole').textContent = ROL_AD[S.rol] + (S.kocAd ? ' · Koçun: ' + S.kocAd : '');
     $('#sideRole').textContent = ROL_AD[S.rol] + ' girişi';
+    $('#ayarBtn').hidden = S.staff;
     renderNav(); show('app');
     if (S.staff) {
       S.students = r.ogrenciler || []; S.kocler = r.kocler || []; S.adres = r.adres || ''; S.doluluk = r.doluluk || 0;
@@ -88,7 +95,7 @@
     const t = lsGet(TOKEN_KEY);
     try {
       const r = await gas('baslat', t || '');
-      kurulu = !!r.kurulu; S.kurum = r.kurum || '';
+      kurulu = !!r.kurulu; S.kurum = r.kurum || ''; kayitAcik = !!r.kayit;
       if (!kurulu) showLogin();
       else if (!r.kisi) { if (t) lsDel(TOKEN_KEY); showLogin(t ? 'Oturumun sona erdi. Tekrar giriş yap.' : ''); }
       else enter(r);
@@ -97,13 +104,17 @@
   $('#loginForm').addEventListener('submit', async e => {
     e.preventDefault();
     const u = $('#liUser').value, p = $('#liPass').value;
-    if (!u.trim() || !p || (!kurulu && !$('#liName').value.trim())) { showErr('#liErr', kurulu ? 'Kullanıcı adını ve şifreni yaz.' : 'Adını, kullanıcı adını ve şifreni yaz.'); return; }
+    const adGerek = !kurulu || kayitModu;
+    if (!u.trim() || !p || (adGerek && !$('#liName').value.trim())) { showErr('#liErr', adGerek ? 'Adını, kullanıcı adını ve şifreni yaz.' : 'Kullanıcı adını ve şifreni yaz.'); return; }
     const b = $('#liBtn'); const label = b.textContent; b.disabled = true; b.textContent = 'Bekle…'; showErr('#liErr', '');
-    try { enter(kurulu ? await gas('giris', u, p) : await gas('kurulum', $('#liName').value, u, p)); }
+    try {
+      if (kayitModu) { const r = await gas('kayitOl', $('#liName').value, u, p); kayitModu = false; enter(r); toast('Hoş geldin! Hesabın açıldı.'); }
+      else enter(kurulu ? await gas('giris', u, p) : await gas('kurulum', $('#liName').value, u, p));
+    }
     catch (err) {
       const m = errMsg(err);
       if (!kurulu && m.indexOf('zaten var') >= 0) { kurulu = true; showLogin(m); } else { showErr('#liErr', m); $('#liPass').select(); }
-    } finally { b.disabled = false; b.textContent = kurulu ? 'Giriş yap' : label; }
+    } finally { b.disabled = false; b.textContent = kurulu && !kayitModu ? 'Giriş yap' : label; }
   });
   $('#forgotBtn').addEventListener('click', showRecover);
   $('#rcBack').addEventListener('click', () => showLogin(''));
@@ -119,7 +130,7 @@
 
   // ---------------------------------------------------------------- menüler
   function navItems(){
-    if (!S.staff) return SUBS.filter(s => !s.staff).map(s => ({ k: s.k, ad: s.adO || s.ad, i: s.i }));
+    if (!S.staff) return SUBS.filter(s => !s.menu).map(s => ({ k: s.k, ad: s.adO || s.ad, i: s.i }));
     return VIEWS.filter(v => !v.admin || S.admin);
   }
   function renderNav(){
@@ -162,6 +173,7 @@
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#userMenu').hidden) { closeMenu(); $('#userBtn').focus(); } });
   $('#outBtn').addEventListener('click', () => { closeMenu(); logout(''); });
   $('#pwBtn').addEventListener('click', () => { closeMenu(); openPw('self'); });
+  $('#ayarBtn').addEventListener('click', () => { closeMenu(); setSub('ayar'); });
   $('#temaSec').addEventListener('click', e => { const b = e.target.closest('[data-tema]'); if (b) temaUygula(b.dataset.tema, true); });
   temaUygula(tema());
   $('#sync').addEventListener('click', () => { if ($('#sync').dataset.s === 'err') { weekSaver.flush(); takipSaver.flush(); } });

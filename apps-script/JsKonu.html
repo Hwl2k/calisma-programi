@@ -222,7 +222,7 @@
     sel.append(g1, g2); if (value) sel.value = value;
   }
   function renderAyar(){
-    if (!S.staff) return;
+    $('#cpT').closest('.card').hidden = !S.staff || kendi();
     const al = $('#aAlan'); al.replaceChildren(); ALANLAR.forEach(([v, t]) => { const o = el('option', '', t); o.value = v; al.append(o); }); al.value = S.takip.alan;
     const bs = $('#aBas'); bs.replaceChildren(); DAYS.forEach((t, i) => { const o = el('option', '', t); o.value = i; bs.append(o); }); bs.value = S.takip.basGun;
     const hd = S.takip.hedef;
@@ -265,7 +265,9 @@
   $('#aHedefTur').addEventListener('change', () => { if ($('#aHedef').value) hedefKaydet(); });
   $('#aBas').addEventListener('change', async e => {
     S.takip.basGun = +e.target.value; takipSaver.queue(); await takipSaver.now();
-    toast('Haftanın ilk günü ' + DAYS[S.takip.basGun] + ' oldu.'); openStudent(S.cur.u, 'ayar');
+    toast('Haftanın ilk günü ' + DAYS[S.takip.basGun] + ' oldu.');
+    if (kendi()) openSelf('ayar'); else if (S.staff) openStudent(S.cur.u, 'ayar');
+    else { try { loadStudent(await gas('ogrenciAc', S.token, '')); } catch (err) { fail(err); } }
   });
   $('#aKoc').addEventListener('change', async e => {
     try {

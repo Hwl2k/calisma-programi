@@ -45,7 +45,9 @@
         <p class="err" id="liErr" role="alert" hidden></p>
         <button class="btn primary wide" type="submit" id="liBtn">Giriş yap</button>
       </form>
-      <p class="muted small" id="loginHelp">Kullanıcı adını ve şifreni koçun ya da kurumun verir. <button type="button" class="link" id="forgotBtn">Yönetici şifremi unuttum</button></p>
+      <div class="kayit-kutu" id="kayitKutu" hidden><span>Hesabın yok mu?</span><button type="button" class="btn wide" id="kayitBtn">Kayıt ol, kendi programını kur</button></div>
+      <p class="muted small" id="kayitGeri" hidden>Zaten hesabın var mı? <button type="button" class="link" id="girisBtn">Giriş yap</button></p>
+      <p class="muted small" id="loginHelp">Kullanıcı adını ve şifreni kendin oluşturabilir ya da koçundan alabilirsin. <button type="button" class="link" id="forgotBtn">Yönetici şifremi unuttum</button></p>
       <form id="recForm" autocomplete="off" hidden>
         <p class="info">Sana verilen <b>kurtarma kodunu</b> yaz ve yönetici hesabın için yeni bilgiler belirle. Koçlar, öğrenciler ve programlar silinmez. Kod bir kez kullanılabilir.</p>
         <div class="field"><label for="rcCode">Kurtarma kodu</label><input type="text" id="rcCode" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX"></div>
@@ -80,6 +82,7 @@
           <div class="menu-h"><b id="menuName"></b><small id="menuRole"></small></div>
           <div class="menu-tema"><small>Tema</small><div class="seg" role="group" aria-label="Tema" id="temaSec"><button type="button" data-tema="yesil">Yeşil</button><button type="button" data-tema="koyu">Koyu</button><button type="button" data-tema="acik">Mavi</button></div></div>
           <a class="menu-link" href="https://hwl2k.github.io/calisma-programi/ekle.html" target="_top">Telefonun ana ekranına ekle</a>
+          <button type="button" id="ayarBtn" hidden>Ayarlarım (alan, hedef, dersler)</button>
           <button type="button" id="pwBtn">Şifremi değiştir</button>
           <button type="button" id="outBtn">Çıkış yap</button>
         </div>
@@ -135,6 +138,7 @@
             <h2>Kurum</h2>
             <div class="field"><label for="kurumAd">Kurum adı</label><input type="text" id="kurumAd" maxlength="60" placeholder="Örn. Zirve Eğitim Koçluk"></div>
             <p class="muted small">Giriş sayfasında, menüde ve tarayıcı sekmesinde görünür.</p>
+            <label class="row small"><input type="checkbox" id="kayitAcik"> Öğrenciler giriş ekranından kendi hesabını açabilsin</label>
             <div class="row end"><button type="submit" class="btn primary">Kaydet</button></div>
           </form>
           <div class="card">

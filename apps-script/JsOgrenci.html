@@ -105,7 +105,12 @@
     const go1 = el('button', 'btn sm ghost', 'Haftayı gör'); go1.type = 'button'; go1.addEventListener('click', () => { S.gun = di; setSub('program'); }); h1.append(go1);
     c1.append(h1);
     const tb = el('div', 'tasks'); tb.style.gridTemplateColumns = '1fr'; c1.append(tb);
-    if (doc) taskCards(tb, di); else tb.append(emptyBox('cal', S.staff ? 'Bu hafta için program yok. Program sekmesinden hazırlayabilirsin.' : 'Bu hafta için henüz program yok.'));
+    if (doc) taskCards(tb, di);
+    else {
+      const eb = emptyBox('cal', 'Bu hafta için henüz program yok. Görevlerini ekleyerek kendi programını kur.');
+      const kb = el('button', 'btn primary', 'Programını kur'); kb.type = 'button'; kb.addEventListener('click', () => { lsSet(PV_KEY, 'hafta'); setSub('program'); });
+      eb.append(kb); tb.append(eb);
+    }
     const c2 = el('div', 'card'); const h2 = el('div', 'card-h'); h2.append(el('h2', '', 'TYT net gidişatı'));
     const go2 = el('button', 'btn sm ghost', 'Denemeler'); go2.type = 'button'; go2.addEventListener('click', () => setSub('deneme')); h2.append(go2); c2.append(h2);
     if (tyt.length) { const box = el('div'); c2.append(box); requestAnimationFrame(() => chart(box, tyt.slice(-10).map(x => ({ x: shortDate(x.tarih), y: denemeNet(x), tip: [denemeAd(x), dotDate(x.tarih)] })), { label: 'TYT netleri', h: 200 })); }
