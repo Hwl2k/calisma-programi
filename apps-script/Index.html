@@ -351,6 +351,22 @@
   </form>
 </dialog>
 
+<!-- ilk kurulum (yeni öğrenci kendi hesabını kurar) -->
+<dialog id="kurDlg" class="wide" aria-labelledby="kurT">
+  <div class="dtitle" id="kurT">Hesabını kur</div>
+  <form id="kurForm" autocomplete="off">
+    <p class="muted small">Birkaç seçimle programını hazırlayalım. Hepsini sonra "Ayarlarım"dan değiştirebilirsin.</p>
+    <fieldset class="kur-adim"><legend><b>1</b> Alanın</legend><div class="seg" id="kurAlan"></div></fieldset>
+    <fieldset class="kur-adim"><legend><b>2</b> Hedef puanın (isteğe bağlı)</legend>
+      <div class="two"><div class="field"><label for="kurHedef">Hedef puan</label><input type="number" id="kurHedef" min="100" max="560" step="0.5" inputmode="decimal" placeholder="Örn. 420"></div>
+      <div class="field"><label for="kurGun">Haftan hangi gün başlasın?</label><select id="kurGun"></select></div></div>
+    </fieldset>
+    <fieldset class="kur-adim"><legend><b>3</b> Çalışacağın dersler</legend><div class="pills" id="kurDers"></div><p class="muted tiny" style="margin-top:.4rem">Seçtiklerin haftalık programında satır olarak çıkar.</p></fieldset>
+    <p class="err" id="kurErr" role="alert" hidden></p>
+    <div class="drow"><button type="button" class="btn ghost" id="kurSonra">Sonra</button><span class="sp"></span><button type="submit" class="btn primary" id="kurKaydet">Hesabımı kur</button></div>
+  </form>
+</dialog>
+
 <!-- programdaki dersler -->
 <dialog id="dersDlg" aria-labelledby="dersT">
   <div class="dtitle" id="dersT">Programdaki dersler</div>

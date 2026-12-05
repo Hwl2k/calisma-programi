@@ -36,6 +36,7 @@
     if (!alanDersleri().includes(S.ders)) S.ders = alanDersleri()[0];
     $('#stuHead').hidden = !S.staff || kendi();
     renderSubtabs(); renderSub(); setSync('ok');
+    if (!S.staff && !r.takipRev && !lsGet('cp-kur-sonra-' + S.me.u)) kurulumAc();
   }
   function renderSubtabs(){
     const bar = $('#stuTabs'); bar.replaceChildren(); bar.hidden = !S.staff;

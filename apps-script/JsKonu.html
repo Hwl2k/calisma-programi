@@ -352,4 +352,52 @@
       } catch (e) { fail(e); }
     });
   });
+
+  // ---------------------------------------------------------------- ilk kurulum: yeni öğrenci hesabını kendisi kurar
+  const KUR_EK = [['PARAGRAF', 'tyt-tur', false], ['PROBLEMLER', 'tyt-mat', false]];
+  let kurAlan = 'say';
+  function kurDersleri(){
+    const box = $('#kurDers'); box.replaceChildren();
+    TYT.concat(AYT[kurAlan]).forEach(d => { const b = el('button', 'pill', M[d][0]); b.type = 'button'; b.dataset.k = d; b.setAttribute('aria-pressed', 'true'); box.append(b); });
+    KUR_EK.forEach(([ad]) => { const b = el('button', 'pill', ad.charAt(0) + ad.slice(1).toLocaleLowerCase('tr')); b.type = 'button'; b.dataset.k = 'ek:' + ad; b.setAttribute('aria-pressed', 'true'); box.append(b); });
+  }
+  function kurulumAc(){
+    if (!S.takip) return;
+    kurAlan = S.takip.alan || 'say';
+    const al = $('#kurAlan'); al.replaceChildren();
+    ALANLAR.forEach(([v, t]) => { const b = el('button', '', t); b.type = 'button'; b.dataset.alan = v; b.setAttribute('aria-pressed', String(v === kurAlan)); al.append(b); });
+    const g = $('#kurGun'); g.replaceChildren(); DAYS.forEach((t, i) => { const o = el('option', '', t); o.value = i; g.append(o); }); g.value = S.takip.basGun || 0;
+    $('#kurHedef').value = S.takip.hedef ? S.takip.hedef.puan : '';
+    kurDersleri(); showErr('#kurErr', '');
+    openDialog($('#kurDlg'));
+  }
+  $('#kurAlan').addEventListener('click', e => {
+    const b = e.target.closest('[data-alan]'); if (!b) return;
+    kurAlan = b.dataset.alan; $$('#kurAlan [data-alan]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    kurDersleri();
+  });
+  $('#kurDers').addEventListener('click', e => { const b = e.target.closest('.pill'); if (b) b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); });
+  $('#kurSonra').addEventListener('click', () => { lsSet('cp-kur-sonra-' + S.me.u, '1'); closeDialog($('#kurDlg')); toast('İstediğin zaman "Ayarlarım"dan ayarlayabilirsin.'); });
+  $('#kurForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const sec = $$('#kurDers .pill[aria-pressed="true"]').map(b => b.dataset.k);
+    if (!sec.length) { showErr('#kurErr', 'En az bir ders seç.'); return; }
+    const hp = numOrNull($('#kurHedef').value);
+    if (hp !== null && (hp < 100 || hp > 560)) { showErr('#kurErr', 'Hedef puan 100 ile 560 arasında olmalı.'); return; }
+    const eskiGun = S.takip.basGun, gun = +$('#kurGun').value;
+    S.takip.alan = kurAlan; S.takip.basGun = gun;
+    S.takip.satirlar = sec.map(k => {
+      if (k.indexOf('ek:') === 0) { const ek = KUR_EK.find(x => x[0] === k.slice(3)); return { id: 'r' + uid(), ad: ek[0], ders: ek[1], konu: ek[2] }; }
+      return { id: 'r' + uid(), ad: up(M[k][0]), ders: k, konu: true };
+    });
+    if (hp !== null) S.takip.hedef = { puan: hp, tur: { say: 'say', ea: 'ea', soz: 'soz' }[kurAlan] || 'say' }; else delete S.takip.hedef;
+    const b = $('#kurKaydet'); b.disabled = true;
+    try {
+      takipSaver.queue(); await takipSaver.now();
+      closeDialog($('#kurDlg')); toast('Hesabın hazır! Şimdi programına görev ekle.');
+      if (gun !== eskiGun) loadStudent(await gas('ogrenciAc', S.token, ''));
+      lsSet(PV_KEY, 'hafta'); setSub('program');
+    } catch (err) { fail(err); }
+    finally { b.disabled = false; }
+  });
 </script>
