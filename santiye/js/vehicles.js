@@ -20,6 +20,16 @@ export const DEFS = {
 // Yük/toprak yığını yüzeyi
 export function heap(w, d, h, mat, nx = 18, nz = 22) { const g = new THREE.PlaneGeometry(w, d, nx, nz).rotateX(-PI / 2), p = g.attributes.position; const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; m.userData.set = (k, fl = 0) => { m.visible = k > .01; if (!m.visible) return; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), u = 2 * x / w, v = 2 * z / d, e = Math.max(0, (1 - u * u * .92) * (1 - v * v * .92)); p.setY(i, fl + h * Math.pow(k, .75) * (.3 * Math.min(1, k * 2.5) + .7 * Math.pow(e, .7)) + (noise(x * 3.1 + 7, z * 3.1) - .5) * .22 * Math.min(1, k * 3)); } p.needsUpdate = true; g.computeVertexNormals(); }; m.userData.set(0); return m; }
 
+// Bazı modellerde üçgen yönü kayıtlı normalin tersi; çift taraflı malzemede ışık ters düşüp parça simsiyah görünüyor.
+const wound = new WeakSet();
+function fixWinding(g) {
+  const P = g.attributes.position, N = g.attributes.normal, I = g.index; if (wound.has(g) || !N) return; wound.add(g);
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3(); let s = 0, k = 0; const step = Math.max(1, Math.floor(I.count / 900)) * 3;
+  for (let i = 0; i < I.count; i += step, k++) { a.fromBufferAttribute(P, I.getX(i)); b.fromBufferAttribute(P, I.getX(i + 1)).sub(a); c.fromBufferAttribute(P, I.getX(i + 2)).sub(a); s += Math.sign(b.cross(c).dot(n.fromBufferAttribute(N, I.getX(i)))); }
+  if (s / k > -.8) return;
+  for (let i = 0; i < I.count; i += 3) { const t = I.getX(i); I.setX(i, I.getX(i + 1)); I.setX(i + 1, t); }
+}
+
 export class Vehicle {
   constructor(type, model, G, x, z, yaw = 0) {
     const d = this.d = DEFS[type]; this.type = type; this.G = G; this.pos = V(x, G.gh(x, z), z); this.yaw = yaw; this.v = 0; this.steer = 0; this.Y = this.pos.y; this.vY = 0; this.P = 0; this.vP = 0; this.R = 0; this.vR = 0; this.acc = 0; this.rpm = 0; this.on = false; this.load = 0; this.thr = 0; this.mudT = 0; this.smokeT = 0; this.spin = 0; this.dirtyT = 0; this.lightsOn = false;
@@ -34,7 +44,7 @@ export class Vehicle {
     if (type === 'dumper') { this.bed = 0; this.p.bed.rotation.x = 0; const s = this.soil = heap(2.36, 5.0, 1.35, soil); s.position.set(0, .2, 2.33); this.p.bed.add(s); }
     if (type === 'mixer') { this.axis = V(0, -Math.sin(.2), Math.cos(.2)); this.drumA = 0; this.chute = V(0, 1.15, -4.6); }
     if (type === 'loader') { this.arm = 0; this.bk = 0; this.vA = this.vB = 0; this.c.add(this.p.boom); this.p.boom.updateMatrixWorld(); c.updateMatrixWorld(true); this.p.boom.attach(this.p.bucket); const s = this.soil = heap(2.7, 1.05, .8, soil, 14, 8); s.position.set(0, -.42, .72); s.rotation.x = .52; this.p.bucket.add(s); }
-    this.dirt = { uDirt: { value: { excavator: .3, dumper: .22, mixer: .2, loader: .3, tractor: .25, roller: .25, pickup: .25 }[type] ?? 0 }, uMud: { value: 0 }, uGY: { value: 0 } }; const mats = new Set(); g.traverse(o => { if (o.isMesh && !/interior|Interno|UCB_Int/.test(o.material.name) && o.material !== soil && o.material !== this.bulb) mats.add(o.material); }); for (const mt of mats) dirtMat(mt, this.dirt);
+    this.dirt = { uDirt: { value: { excavator: .3, dumper: .22, mixer: .2, loader: .3, tractor: .25, roller: .25, pickup: .25 }[type] ?? 0 }, uMud: { value: 0 }, uGY: { value: 0 } }; g.traverse(o => { if (o.isMesh && o.geometry.index) fixWinding(o.geometry); }); const mats = new Set(); g.traverse(o => { if (o.isMesh && !/interior|Interno|UCB_Int/.test(o.material.name) && o.material !== soil && o.material !== this.bulb) mats.add(o.material); }); for (const mt of mats) { if (mt.map && mt.metalness === 1 && mt.roughness === 1) { mt.metalness = .25; mt.roughness = .8; } dirtMat(mt, this.dirt); }
     if (type === 'roller') this.vib = false; if (type === 'tractor') this.initPlow();
     this.settle();
   }
