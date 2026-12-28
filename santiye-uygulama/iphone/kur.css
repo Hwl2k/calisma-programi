@@ -1,0 +1,2 @@
+#kur{position:fixed;z-index:60;right:calc(14px + env(safe-area-inset-right,0px));top:calc(14px + env(safe-area-inset-top,0px));max-width:min(300px,calc(100vw - 28px));padding:12px 14px;border-radius:8px;background:#f6f1e6;color:#14130f;font:500 15px/1.35 Barlow,sans-serif;display:grid;gap:4px}
+#kur b{font-weight:600}#kur button{justify-self:start;margin-top:4px;padding:8px 14px;border:0;border-radius:6px;background:#14130f;color:#f6f1e6;font:inherit}

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8">
+<title>Şantiye Simülatörü</title>
+<meta name="claude:search" content="Gerçekçi 3B şantiye simülatörü oyunu. Ekskavatörle toprağı kaz, damperli kamyonla taşı, silindirle sıkıştır, mikserle beton dök, kule vinçle bina kur. Açık harita, süspansiyon fiziği, toz, hava durumu ve gece gündüz. Construction simulator, excavator, truck, crane game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="stylesheet" href="font/font.css">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="ikon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Şantiye"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="stylesheet" href="kur.css"></head><body>
+<canvas id="c"></canvas>
+<section id="load"><h1>Şantiye Simülatörü</h1><div id="bar"><i></i></div><p id="ltxt">Yükleniyor</p></section>
+<section id="title" hidden><div class="tb"><h1>Şantiye<br>Simülatörü</h1><p>Kaz, yükle, taşı, sıkıştır, beton dök, vinçle kaldır. Boş bir arsadan dört katlı binaya; köyü, tarlaları, gölü ve taş ocağıyla koca bir bölgede.</p>
+<div class="row"><button id="go" class="pri">Şantiyeye gir</button><button id="new" hidden>Baştan başla</button></div>
+<div class="row sm"><label>Grafik <select id="q"><option value="low">Düşük</option><option value="medium">Orta</option><option value="high">Yüksek</option><option value="ultra">Ultra</option></select></label><button id="cred" class="lnk">Model kaynakları</button></div></div></section>
+<main id="hud" hidden>
+  <div id="miss"><b id="mt"></b><p id="md"></p><div id="mb"><i></i></div><p id="tip"></p></div>
+  <div id="tr"><div id="info"><span id="money"></span><span id="clk"></span><button id="bm" aria-label="Menü">Menü</button></div><canvas id="map" aria-label="Harita"></canvas><button id="bv">Makineler</button><div id="vehs"></div></div>
+  <div id="mp" hidden><header><h2>Harita</h2><button id="mx">Kapat</button></header><h3>İşler</h3><div id="mj"></div><h3>Git</h3><div id="mpl"></div></div>
+  <div id="hint" hidden></div><div id="toast" role="status"></div>
+  <div id="done" hidden><b id="dt"></b><span id="dp"></span></div>
+  <div id="dash" hidden><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="bg" cx="60" cy="60" r="50" pathLength="100"/><circle class="red" cx="60" cy="60" r="50" pathLength="100"/><circle id="rpm" cx="60" cy="60" r="50" pathLength="100"/></svg><div class="sp"><b id="spd">0</b><small id="su">km/sa</small></div><span id="gear">N</span><div class="ds"><span id="vn"></span><div id="ld"><span id="lv"></span><div><i></i></div></div></div></div>
+  <div id="keys"></div>
+  <div id="tc"><div id="jl" class="joy" data-l="Sür"><i></i></div><div id="jr" class="joy" data-l=""><i></i></div>
+    <div id="bt"><button id="mode">Kola geç</button><button id="act" class="pri"></button><button id="dump">Boşalt</button><button id="brk">Fren</button></div>
+    <div id="bs"><button id="be">İn</button><button id="bc">Kamera</button><button id="bl">Far</button><button id="bh">Korna</button></div></div>
+</main>
+<section id="menu" hidden><div class="pn"><h2>Mola</h2>
+<label>Saat <output id="hv"></output><input id="hour" type="range" min="0" max="23.9" step="0.1"></label>
+<div class="lb">Hava</div><div id="wx"><button data-w="clear" aria-pressed="true">Açık</button><button data-w="cloudy">Bulutlu</button><button data-w="rain">Yağmur</button><button data-w="dust">Toz fırtınası</button></div>
+<label>Ses <input id="vol" type="range" min="0" max="1" step="0.05" value="0.8"></label>
+<label>Grafik (sayfa yenilenir) <select id="q2"><option value="low">Düşük</option><option value="medium">Orta</option><option value="high">Yüksek</option><option value="ultra">Ultra</option></select></label>
+<div class="row"><button id="res" class="pri">Devam et</button><button id="rec">Aracı yola taşı</button></div></div></section>
+<dialog id="credits"><h2>Model kaynakları</h2><p>Modeller Sketchfab sanatçılarının işidir; oyun için uyarlandı.</p><ul>
+<li>Ekskavatör: <a href="https://sketchfab.com/3d-models/excavator-cat-5f195244108c46e495a1e78040f02f7e">Excavator (CAT)</a>, sarvesh12 (CC-BY-4.0)</li>
+<li>Damperli kamyon: <a href="https://sketchfab.com/3d-models/mercedes-benz-actros-tipper-3axis-2011-f0ea60be9d84488496d568a9919cb044">Mercedes-Benz Actros Tipper 3axis 2011</a>, Nieve5677 (CC-BY-4.0)</li>
+<li>Beton mikseri: <a href="https://sketchfab.com/3d-models/2009-volvo-fm-hormigonera-2e826230a59e4d6fb91fd98c39092a32">2009 Volvo FM Hormigonera</a>, tonielpro520 (CC-BY-4.0)</li>
+<li>Yükleyici: <a href="https://sketchfab.com/3d-models/hyundai-hl975a-wheel-loader-3ae998672f994c6f9ce2f336c88c8cac">Hyundai HL975A Wheel loader</a>, Lassi Kaukonen (CC-BY-4.0)</li>
+<li>Traktör: <a href="https://sketchfab.com/3d-models/new-holland-t7-tractor-286ca000c2eb42ccbf2238e1351fbf66">New Holland T7 tractor</a>, Lassi Kaukonen (CC-BY-4.0)</li>
+<li>Kabin elleri: <a href="https://sketchfab.com/3d-models/fps-arms-08ec4403a47645d8ad80633abf13d39d">fps arms</a>, DJMaesen (CC-BY-4.0)</li>
+<li>Ahır: <a href="https://sketchfab.com/3d-models/house-farm-wood-13-mb-a9732b6c1c4249a08477de9fc53ee6ad">House Farm wood - 13 MB</a>, Mehdi Shahsavan (CC-BY-4.0)</li>
+<li>Tahıl silosu: <a href="https://sketchfab.com/3d-models/grain-silo-low-poly-game-ready-270b9d405fab4d0fbb6fd29b43e237f2">Grain Silo - Low Poly Game Ready</a>, Gobby (CC-BY-4.0)</li>
+<li>Kayalar: <a href="https://sketchfab.com/3d-models/hq-big-rock-38090ffb26b345c185c615b51fb1beb6">HQ Big Rock</a>, NOT_Lonely (CC-BY-4.0)</li>
+<li>Rüzgâr türbini: <a href="https://sketchfab.com/3d-models/animated-wind-turbine-e0678e6615a74ed29c1376a591262159">Animated Wind Turbine</a>, Glowbox 3D (CC-BY-4.0)</li>
+<li>Çam ağaçları: <a href="https://sketchfab.com/3d-models/pine-trees-pack-lowpoly-game-ready-lods-e1e9c07b8e2e445c943fec660beefba2">Pine trees pack (lowpoly, game ready, LODs)</a>, LOLIPOP (CC-BY-4.0)</li>
+<li>Silindir: <a href="https://sketchfab.com/3d-models/road-roller-truck-744cd75cc35444c6bd7015b6a9db3e6f">Road roller truck</a>, Sidra (CC-BY-4.0)</li>
+<li>Kule vinç: <a href="https://sketchfab.com/3d-models/tower-crane-49851dc7a51b43bda6aea06856c26a85">Tower Crane</a>, Chamod (CC-BY-4.0)</li>
+<li>Saha aracı: <a href="https://sketchfab.com/3d-models/lightbody-90-md-utility-low-poly-model-d3aca50a8f2b4917bb9f4ce2bf1ccfe5">Lightbody '90 MD Utility - Low poly model</a>, Daniel Zhabotinsky (CC-BY-4.0)</li>
+<li>Trafik araçları: <a href="https://sketchfab.com/3d-models/doutrive-78-low-poly-model-30700a84311c4bea9ef722f0773ce92a">Doutrive '78 - Low poly model</a>, Daniel Zhabotinsky (CC-BY-4.0)</li>
+<li>Şehir binaları: <a href="https://sketchfab.com/3d-models/downtown-buildings-set-low-poly-model-7378e7fb9c914c39880d9913a6f4e1d6">Downtown Buildings Set - Low Poly model</a>, Daniel Zhabotinsky (CC-BY-4.0)</li>
+<li>Ağaçlar: <a href="https://sketchfab.com/3d-models/maple-trees-pack-lowpoly-game-ready-lods-b5d2833c258f4054a01ee2b4ef85adf0">Maple trees pack (lowpoly, game ready, LODs)</a>, LOLIPOP (CC-BY-4.0)</li>
+<li>İşçiler: <a href="https://sketchfab.com/3d-models/low-poly-construction-workers-animated-7b62e6e1b58c476f8b421dd007a4ff90">Low-Poly Construction workers (animated)</a>, Jungle Jim (CC-BY-4.0)</li>
+<li>Şantiye malzemeleri: <a href="https://sketchfab.com/3d-models/construction-site-asset-pack-a6cccf5af6514f2f9289beeead38fe1b">Construction Site Asset Pack</a>, vmatthew (CC-BY-4.0)</li>
+<li>Konteyner: <a href="https://sketchfab.com/3d-models/classic-shipping-container-freegameready-772f4be391a245f699c54e6cf157c58d">Classic Shipping Container (Free/Gameready)</a>, Sebastian Webster (CC-BY-4.0)</li>
+<li>İskele: <a href="https://sketchfab.com/3d-models/realistic-metal-scaffolding-c1f03864ec72449c8968f0630c287c8d">Realistic Metal Scaffolding</a>, Jungle Jim (CC-BY-4.0)</li>
+<li>Beton bariyer: <a href="https://sketchfab.com/3d-models/jersey-barrier-b52246c9611a42a99a03b425535a0237">Jersey Barrier</a>, emran.bayati (CC-BY-4.0)</li>
+<li>Seyyar tuvalet: <a href="https://sketchfab.com/3d-models/porta-potty-porta-loo-b970702ea74a456e89673e73cfb6d873">Porta Potty | Porta Loo</a>, Sean Thomas (CC-BY-4.0)</li>
+<li>Tuğla paletleri: <a href="https://sketchfab.com/3d-models/bricks-on-pallet-set-1802a2aae346409eb9bdb87c028a8d8a">Bricks On Pallet Set</a>, nermin (CC-BY-4.0)</li>
+<li>Çimento torbaları: <a href="https://sketchfab.com/3d-models/cement-bags-low-poly-31a738878cac4b768addb44860d30da3">Cement bags Low-poly</a>, Dmytro Nikonov (CC-BY-4.0)</li>
+<li>Çakıl zemin: <a href="https://sketchfab.com/3d-models/rocky-dirt-02-5775930339854f44911240abe24e1810">Rocky Dirt 02</a>, chrisg4919 (CC-BY-4.0)</li>
+<li>Toprak zemin: <a href="https://sketchfab.com/3d-models/gravel-ground-module-scan-dry-2-6ef549171a894560ad5d70cfad87343e">Gravel Ground Module Scan Dry 2</a>, Per's Scan Collection (CC-BY-4.0)</li>
+<li>Çamur zemin: <a href="https://sketchfab.com/3d-models/cracked-dirt-01-8af80e62b77442b484e0efe6c4f5ba7c">Cracked Dirt 01</a>, chrisg4919 (CC-BY-4.0)</li>
+<li>Asfalt: <a href="https://sketchfab.com/3d-models/asphalt-wet-flat-pbr-seamless-9d95f96c46a44854a1cbc0e5a0b10543">Asphalt Wet Flat - PBR Seamless</a>, -Arthur- (CC-BY-4.0)</li>
+<li>Çim zemin: <a href="https://sketchfab.com/3d-models/grass02-9ed1e321c74c4828baebf084a5d53c80">Grass02</a>, Publicdomaintextures (CC-BY-4.0)</li>
+</ul><button id="cc" class="pri">Kapat</button></dialog>
+<div id="fade"></div>
+<script type="module" src="js/main.js"></script>
+<script defer src="kur.js"></script></body></html>

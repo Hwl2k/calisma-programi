@@ -17,6 +17,20 @@ echo '{"info":{"author":"xcode","version":1}}' > "$A/Assets.xcassets/Contents.js
 echo '{"images":[{"filename":"ikon.png","idiom":"universal","platform":"ios","size":"1024x1024"}],"info":{"author":"xcode","version":1}}' > "$I/Contents.json"
 rm -f "$C/Santiye.swiftpm.zip"; (cd "$T" && zip -qr "$C/Santiye.swiftpm.zip" Santiye.swiftpm)
 
+# iPhone: Safari'den ana ekrana eklenen sürüm (bir sitede yayınlanması gerekir)
+W="$T/web"; cp -r "$T/oyun" "$W"; cp "$K"/iphone/* "$W/"
+for b in 180 192 512; do convert "$K/ikon.png" -resize $b "$W/ikon-$b.png"; done
+sed -i 's|</head>|<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="ikon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Şantiye"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="stylesheet" href="kur.css"></head>|; s|</body>|<script defer src="kur.js"></script></body>|' "$W/index.html"
+grep -q 'kur.js' "$W/index.html" && grep -q 'apple-touch-icon' "$W/index.html"
+python3 - "$W" <<'P'
+import hashlib,json,os,sys
+w=sys.argv[1]; l=sorted(os.path.relpath(os.path.join(d,f),w) for d,_,fs in os.walk(w) for f in fs if f not in('sw.js','index.html','KREDI.md'))
+h=hashlib.sha256()
+for f in l+['index.html']: h.update(open(os.path.join(w,f),'rb').read())
+p=os.path.join(w,'sw.js'); s=open(p).read().replace('__SURUM__',h.hexdigest()[:10]).replace('__DOSYALAR__',json.dumps(['./']+l)); open(p,'w').write(s)
+P
+rm -rf "$C/web"; cp -r "$W" "$C/web"
+
 if [ -n "${ANDROID_BT:-}" ]; then
   R="$T/res"; cp -r "$K/android/res" "$R"
   for b in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do mkdir -p "$R/mipmap-${b%:*}"; convert "$K/ikon.png" -resize ${b#*:} "$R/mipmap-${b%:*}/ikon.png"; done
