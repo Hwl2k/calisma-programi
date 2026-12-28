@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Kule Vinç ve Ekskavatör Simülatörü</title>
+<meta name="claude:search" content="Tarayıcıda çalışan 3D şantiye simülatörü: kule vinç operatörü olarak bomu döndürüp arabayı ve kancayı yönetir, yükleri sapanla bağlayıp binaya taşırsınız; ekskavatörle hendek kazıp damperli kamyon yüklersiniz. Yük moment sınırlayıcısı, rüzgar, sarkan yük fiziği, kabin görünümü ve görev puanlaması vardır. Crane simulator, excavator simulator, construction site sim.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--y:#f2b705;--ink:#f4f1e8;--mut:#9fa6ad;--bg:#121416;--pan:rgba(16,18,20,.82);--line:rgba(255,255,255,.12);--red:#ff3b2f;--grn:#34d67a;--amb:#ffae00}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.45 Barlow,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;touch-action:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font:600 15px Barlow,sans-serif;color:var(--ink);background:#23272b;border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 16px;cursor:pointer}
+button:hover{background:#2d3237}button:focus-visible{outline:2px solid var(--y);outline-offset:2px}
+button.pri{background:var(--y);color:#111;border-color:var(--y);font-weight:700}button.pri:hover{background:#ffc928}
+h1,h2,h3,.cond{font-family:"Barlow Condensed",sans-serif;margin:0}
+.hidden{display:none!important}
+body:not(.run) #top,body:not(.run) #panel,body:not(.run) #mini,body:not(.run) #hint,body:not(.run) #touch{display:none}
+
+/* Üst çubuk */
+#top{position:fixed;top:0;left:0;right:0;display:flex;gap:8px;align-items:flex-start;padding:10px 12px;pointer-events:none;z-index:5}
+#top>*{pointer-events:auto}
+#job{background:var(--pan);border:1px solid var(--line);border-left:4px solid var(--y);border-radius:8px;padding:10px 14px;max-width:min(420px,52vw);backdrop-filter:blur(6px)}
+#job h3{font-size:20px;line-height:1.1;font-weight:700}
+#job p{margin:4px 0 0;color:#cfd3d6;font-size:14px}
+#job .live{margin-top:6px;font:600 15px "Barlow Condensed";display:flex;gap:14px;flex-wrap:wrap}
+#job .bar{height:6px;background:#2a2e33;border-radius:3px;margin-top:6px;overflow:hidden}#job .bar i{display:block;height:100%;background:var(--y);width:0}
+#tools{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+#tools button{background:var(--pan);backdrop-filter:blur(6px);min-width:44px;padding:0 12px}
+#warn{position:fixed;top:10px;left:50%;transform:translateX(-50%);display:flex;gap:6px;z-index:6;pointer-events:none}
+#warn span{font:800 16px "Barlow Condensed";letter-spacing:.02em;padding:6px 12px;border-radius:6px;background:var(--red);color:#fff;box-shadow:0 2px 12px rgba(0,0,0,.4);animation:bl .5s steps(2) infinite}
+#warn span.amb{background:var(--amb);color:#111;animation:none}
+@keyframes bl{50%{opacity:.45}}
+#toast{position:fixed;top:34%;left:50%;transform:translate(-50%,-50%);font:700 26px "Barlow Condensed";background:rgba(10,12,14,.8);padding:10px 22px;border-radius:10px;border:1px solid var(--line);opacity:0;transition:opacity .25s;pointer-events:none;z-index:7;text-align:center;max-width:90vw}
+#toast.on{opacity:1}
+
+/* Gösterge paneli */
+#panel{position:fixed;left:12px;bottom:12px;background:var(--pan);backdrop-filter:blur(6px);border:1px solid var(--line);border-radius:10px;padding:12px 14px;width:300px;z-index:5}
+#panel h2{font-size:15px;color:var(--y);font-weight:700;display:flex;justify-content:space-between}
+#panel h2 b{color:var(--mut);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 10px;margin-top:8px}
+.grid div{font:500 12px Barlow;color:var(--mut)}.grid div b{display:block;font:700 24px/1.05 "Barlow Condensed";color:var(--ink)}
+.lmi{margin-top:10px}.lmi .t{display:flex;justify-content:space-between;font:600 13px Barlow;color:var(--mut)}
+.lmi .t b{font:800 18px "Barlow Condensed";color:var(--ink)}
+.lmi .b{height:14px;background:#24282c;border-radius:4px;position:relative;overflow:hidden;margin-top:3px}
+.lmi .b i{position:absolute;inset:0 auto 0 0;width:0;background:var(--grn);transition:width .1s}
+.lmi .b s{position:absolute;top:0;bottom:0;width:2px;background:#fff;left:81.8%}
+#chart{width:100%;height:84px;display:block;margin-top:8px}
+.lamps{display:flex;gap:5px;margin-top:8px;flex-wrap:wrap}.lamps span{font:600 11px Barlow;padding:2px 7px;border-radius:4px;background:#24282c;color:#7c838a}.lamps span.on{background:var(--grn);color:#062}.lamps span.r{background:var(--red);color:#fff}
+
+#mini{position:fixed;right:12px;bottom:12px;width:190px;height:190px;border-radius:10px;background:var(--pan);border:1px solid var(--line);z-index:5}
+#hint{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);font:500 13px Barlow;color:#d5d9dc;background:rgba(10,12,14,.6);padding:6px 12px;border-radius:6px;z-index:4;white-space:nowrap;max-width:calc(100vw - 540px);overflow:hidden;text-overflow:ellipsis}
+#hint kbd,.help kbd{font:700 12px "Barlow Condensed";background:#2d3237;border:1px solid #444;border-bottom-width:2px;border-radius:4px;padding:0 5px;color:#fff}
+
+/* Dokunmatik */
+#touch{display:none}
+@media (pointer:coarse){
+  #touch{display:block}
+  .stick{position:fixed;bottom:22px;width:132px;height:132px;border-radius:50%;background:rgba(20,22,24,.55);border:2px solid rgba(255,255,255,.18);z-index:8;touch-action:none}
+  .stick i{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px;border-radius:50%;background:var(--y);opacity:.9;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+  .stick em{position:absolute;top:-20px;left:0;right:0;text-align:center;font:600 12px Barlow;color:#ddd;font-style:normal}
+  #stickL{left:18px}#stickR{right:18px}
+  #tbtn{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;display:flex;flex-direction:column;gap:8px;z-index:8}
+  #tbtn button{min-width:64px;background:rgba(20,22,24,.7)}
+  #panel{left:8px;bottom:172px;width:min(290px,64vw);padding:7px 10px}
+  #panel h2{font-size:13px}#panel h2 b{display:none}
+  #panel .grid{gap:2px 8px;margin-top:4px}#panel .grid div{font-size:11px}#panel .grid div b{font-size:18px}
+  #panel .grid div:nth-child(n+4){display:none}#chart,.lamps{display:none!important}.lmi{margin-top:5px}
+  #mini{display:none}#hint{display:none}#bCam,#bHelp{display:none}
+  #job{max-width:56vw;padding:7px 10px}#job p{display:none}#job h3{font-size:16px}#job .live{font-size:13px;gap:8px}
+  #toast{font-size:18px;top:44%}
+  #tools button{min-height:40px}
+}
+
+/* Kaplamalar */
+.ov{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(8,9,10,.55);padding:16px;overflow:auto}
+.card{background:#16191c;border:1px solid var(--line);border-radius:14px;width:min(860px,100%);padding:26px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#start{background:linear-gradient(180deg,rgba(8,9,10,.15),rgba(8,9,10,.75) 60%)}
+#start .card{background:rgba(18,20,22,.88);backdrop-filter:blur(8px)}
+#start h1{font-size:clamp(34px,6vw,52px);line-height:1.02;font-weight:800}
+#start h1 em{font-style:normal;color:var(--y)}
+#start .sub{color:#c9ced2;margin:8px 0 18px;max-width:62ch;font-size:16px}
+.pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.pick button{height:auto;padding:16px;text-align:left;display:block;border-width:2px}
+.pick button b{display:block;font:800 24px "Barlow Condensed"}.pick button span{color:var(--mut);font-weight:500;font-size:14px}
+.pick button.sel{border-color:var(--y);background:#2a2610}
+.opts{display:flex;gap:18px;flex-wrap:wrap;margin:16px 0;align-items:center}
+.opts label{font-weight:600;color:#cfd3d6;display:flex;gap:8px;align-items:center}
+select{font:600 15px Barlow;background:#23272b;color:var(--ink);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 10px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.help{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 26px;margin-top:14px;font-size:14px;color:#cfd3d6}
+.help h3{grid-column:1/-1;font-size:18px;color:var(--y);margin-top:10px}
+.help div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:4px 0}
+.jobs{display:grid;gap:8px;margin-top:12px}
+.jobs button{height:auto;padding:12px 14px;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.jobs button b{font:700 18px "Barlow Condensed"}.jobs button span{color:var(--mut);font-size:13px;display:block;font-weight:500}
+.jobs button em{font-style:normal;font:800 18px "Barlow Condensed";color:var(--grn);white-space:nowrap}
+.jobs button.act{border-color:var(--y)}
+#loading{position:fixed;inset:0;display:grid;place-items:center;z-index:30;background:#121416;font:700 22px "Barlow Condensed";color:var(--y)}
+#loading small{display:block;color:var(--mut);font:500 14px Barlow;text-align:center;margin-top:6px}
+.stars{font-size:40px;color:var(--y);letter-spacing:4px}
+@media (max-width:640px){.pick,.help{grid-template-columns:minmax(0,1fr)}.card{padding:18px}#tools button{padding:0 10px}}
+@media (prefers-reduced-motion:reduce){#warn span{animation:none}}
+</style>
+<script type="importmap">
+{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/"}}
+</script>
+</head>
+<body>
+<div id="loading"><div>Şantiye hazırlanıyor…<small id="loadmsg">Modeller ve dokular üretiliyor</small></div></div>
+<canvas id="c"></canvas>
+
+<div id="top">
+  <div id="job"><h3 id="jobT">—</h3><p id="jobB"></p><div class="live" id="jobL"></div><div class="bar"><i id="jobP"></i></div></div>
+  <div id="tools">
+    <button id="bJobs" title="Görevler (G)">Görevler</button>
+    <button id="bCam" title="Kamera (C)">Kamera</button>
+    <button id="bVeh" title="Araç değiştir (Tab)">Ekskavatör</button>
+    <button id="bSnd" title="Ses (N)">Ses</button>
+    <button id="bHelp" title="Tuşlar (F1)">?</button>
+  </div>
+</div>
+<div id="warn"></div>
+<div id="toast"></div>
+
+<div id="panel">
+  <div id="pCrane">
+    <h2>VT-550 · Yük moment sınırlayıcı <b id="camName">Kabin</b></h2>
+    <div class="grid">
+      <div>Yük<b id="vLoad">0,00 t</b></div>
+      <div>Yarıçap<b id="vR">0,0 m</b></div>
+      <div>Kanca<b id="vH">0,0 m</b></div>
+      <div>Dönüş<b id="vS">0°</b></div>
+      <div>Rüzgar<b id="vW">0 km/s</b></div>
+      <div>Salınım<b id="vSw">0,0°</b></div>
+    </div>
+    <div class="lmi"><div class="t"><span>Moment · izin <b id="vMax">8,0 t</b></span><b id="vPct">%0</b></div><div class="b"><i id="lmiBar"></i><s></s></div></div>
+    <canvas id="chart" width="560" height="168"></canvas>
+    <div class="lamps"><span id="lHook">KANCA BOŞ</span><span id="lSlack">HALAT GEVŞEK</span><span id="lFine">HASSAS</span></div>
+  </div>
+  <div id="pEx" class="hidden">
+    <h2>EX-210 · Makine bilgisi <b id="camName2">Kabin</b></h2>
+    <div class="grid">
+      <div>Motor<b id="eRpm">0 d/d</b></div>
+      <div>Basınç<b id="eP">0 bar</b></div>
+      <div>Mod<b id="eMode">Kazı</b></div>
+      <div>Kova<b id="eFill">0,00 m³</b></div>
+      <div>Kova ucu<b id="eDepth">0,0 m</b></div>
+      <div>Kamyon<b id="eTruck">0,0 m³</b></div>
+    </div>
+    <div class="lmi"><div class="t"><span>Kova doluluk</span><b id="eFillP">%0</b></div><div class="b"><i id="fillBar"></i></div></div>
+    <div class="lamps"><span id="lMode">KAZI MODU</span><span id="lDig">KAZIYOR</span><span id="lFine2">HASSAS</span></div>
+  </div>
+</div>
+<canvas id="mini" width="380" height="380"></canvas>
+<div id="hint"></div>
+
+<div id="touch">
+  <div class="stick" id="stickL"><em id="sLlab">Dönüş · Araba</em><i></i></div>
+  <div class="stick" id="stickR"><em id="sRlab">Kaldır / İndir</em><i></i></div>
+  <div id="tbtn">
+    <button data-key="KeyB" id="tB">Bağla</button>
+    <button data-key="Fine">Hassas</button>
+    <button data-key="KeyM" id="tM" class="hidden">Mod</button>
+    <button data-key="KeyC">Kamera</button>
+  </div>
+</div>
+
+<div class="ov" id="start">
+  <div class="card">
+    <h1>Kule vinç ve <em>ekskavatör</em> simülatörü</h1>
+    <p class="sub">Beş katlı betonarme şantiyede 56 m bomlu kule vinci ve 21 tonluk paletli ekskavatörü kullanın. Yük diyagramına uyun, sarkan yükü sönümleyin, hendeği kazıp kamyonu doldurun.</p>
+    <div class="pick">
+      <button id="pCraneB" class="sel"><b>Kule vinç operatörü</b><span>VT-550 flat-top · 8 t · 56 m · kabin, kanca kamerası, moment sınırlayıcı</span></button>
+      <button id="pExB"><b>Ekskavatör operatörü</b><span>EX-210 · 1,0 m³ kova · ISO kumanda · kazı ve kamyon yükleme</span></button>
+    </div>
+    <div class="opts">
+      <label>Rüzgar <select id="oWind"><option value="1.5">Sakin (5 km/s)</option><option value="5" selected>Orta (18 km/s)</option><option value="10">Sert (36 km/s)</option><option value="15">Fırtınaya yakın (54 km/s)</option></select></label>
+      <label>Grafik <select id="oQ"><option value="high">Yüksek</option><option value="low">Düşük (telefon)</option></select></label>
+    </div>
+    <div class="row"><button class="pri" id="go">Vardiyaya başla</button><button id="showHelp">Kumandalar</button></div>
+    <div class="help hidden" id="helpBox"></div>
+  </div>
+</div>
+
+<div class="ov hidden" id="jobsOv"><div class="card"><div class="row" style="justify-content:space-between"><h2 style="font-size:30px">Görevler</h2><span id="total" class="cond" style="font-size:22px;color:var(--y)"></span></div><div class="jobs" id="jobList"></div><div class="row" style="margin-top:14px"><button class="pri" data-close>Kapat</button></div></div></div>
+<div class="ov hidden" id="helpOv"><div class="card"><h2 style="font-size:30px">Kumandalar</h2><div class="help" id="helpBox2"></div><div class="row" style="margin-top:14px"><button class="pri" data-close>Kapat</button></div></div></div>
+<div class="ov hidden" id="doneOv"><div class="card" style="text-align:center;max-width:460px"><div class="stars" id="stars"></div><h2 style="font-size:32px" id="doneT"></h2><p id="doneB" style="color:#cfd3d6"></p><div class="row" style="justify-content:center"><button class="pri" id="nextJob">Sonraki görev</button><button data-close>Devam</button></div></div></div>
+<div class="ov hidden" id="pauseOv"><div class="card" style="max-width:420px;text-align:center"><h2 style="font-size:34px">Duraklatıldı</h2><div class="row" style="justify-content:center;margin-top:14px"><button class="pri" data-close>Devam et</button></div></div></div>
+
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>
