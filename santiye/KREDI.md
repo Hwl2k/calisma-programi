@@ -1,0 +1,36 @@
+# Model ve doku kaynakları
+
+Hepsi Sketchfab üzerinden, belirtilen lisansla alındı; oyuna uyarlamak için parçalara ayrıldı, ölçeklendi ve sıkıştırıldı.
+
+- Ekskavatör: [Excavator (CAT)](https://sketchfab.com/3d-models/excavator-cat-5f195244108c46e495a1e78040f02f7e), sarvesh12 (CC-BY-4.0)
+- Damperli kamyon: [Mercedes-Benz Actros Tipper 3axis 2011](https://sketchfab.com/3d-models/mercedes-benz-actros-tipper-3axis-2011-f0ea60be9d84488496d568a9919cb044), Nieve5677 (CC-BY-4.0)
+- Beton mikseri: [2009 Volvo FM Hormigonera](https://sketchfab.com/3d-models/2009-volvo-fm-hormigonera-2e826230a59e4d6fb91fd98c39092a32), tonielpro520 (CC-BY-4.0)
+- Yükleyici: [Hyundai HL975A Wheel loader](https://sketchfab.com/3d-models/hyundai-hl975a-wheel-loader-3ae998672f994c6f9ce2f336c88c8cac), Lassi Kaukonen (CC-BY-4.0)
+- Traktör: [New Holland T7 tractor](https://sketchfab.com/3d-models/new-holland-t7-tractor-286ca000c2eb42ccbf2238e1351fbf66), Lassi Kaukonen (CC-BY-4.0)
+- Kabin elleri: [fps arms](https://sketchfab.com/3d-models/fps-arms-08ec4403a47645d8ad80633abf13d39d), DJMaesen (CC-BY-4.0)
+- Ahır: [House Farm wood - 13 MB](https://sketchfab.com/3d-models/house-farm-wood-13-mb-a9732b6c1c4249a08477de9fc53ee6ad), Mehdi Shahsavan (CC-BY-4.0)
+- Tahıl silosu: [Grain Silo - Low Poly Game Ready](https://sketchfab.com/3d-models/grain-silo-low-poly-game-ready-270b9d405fab4d0fbb6fd29b43e237f2), Gobby (CC-BY-4.0)
+- Kayalar: [HQ Big Rock](https://sketchfab.com/3d-models/hq-big-rock-38090ffb26b345c185c615b51fb1beb6), NOT_Lonely (CC-BY-4.0)
+- Rüzgâr türbini: [Animated Wind Turbine](https://sketchfab.com/3d-models/animated-wind-turbine-e0678e6615a74ed29c1376a591262159), Glowbox 3D (CC-BY-4.0)
+- Çam ağaçları: [Pine trees pack (lowpoly, game ready, LODs)](https://sketchfab.com/3d-models/pine-trees-pack-lowpoly-game-ready-lods-e1e9c07b8e2e445c943fec660beefba2), LOLIPOP (CC-BY-4.0)
+- Silindir: [Road roller truck](https://sketchfab.com/3d-models/road-roller-truck-744cd75cc35444c6bd7015b6a9db3e6f), Sidra (CC-BY-4.0)
+- Kule vinç: [Tower Crane](https://sketchfab.com/3d-models/tower-crane-49851dc7a51b43bda6aea06856c26a85), Chamod (CC-BY-4.0)
+- Saha aracı: [Lightbody '90 MD Utility - Low poly model](https://sketchfab.com/3d-models/lightbody-90-md-utility-low-poly-model-d3aca50a8f2b4917bb9f4ce2bf1ccfe5), Daniel Zhabotinsky (CC-BY-4.0)
+- Trafik araçları: [Doutrive '78 - Low poly model](https://sketchfab.com/3d-models/doutrive-78-low-poly-model-30700a84311c4bea9ef722f0773ce92a), Daniel Zhabotinsky (CC-BY-4.0)
+- Şehir binaları: [Downtown Buildings Set - Low Poly model](https://sketchfab.com/3d-models/downtown-buildings-set-low-poly-model-7378e7fb9c914c39880d9913a6f4e1d6), Daniel Zhabotinsky (CC-BY-4.0)
+- Ağaçlar: [Maple trees pack (lowpoly, game ready, LODs)](https://sketchfab.com/3d-models/maple-trees-pack-lowpoly-game-ready-lods-b5d2833c258f4054a01ee2b4ef85adf0), LOLIPOP (CC-BY-4.0)
+- İşçiler: [Low-Poly Construction workers (animated)](https://sketchfab.com/3d-models/low-poly-construction-workers-animated-7b62e6e1b58c476f8b421dd007a4ff90), Jungle Jim (CC-BY-4.0)
+- Şantiye malzemeleri: [Construction Site Asset Pack](https://sketchfab.com/3d-models/construction-site-asset-pack-a6cccf5af6514f2f9289beeead38fe1b), vmatthew (CC-BY-4.0)
+- Konteyner: [Classic Shipping Container (Free/Gameready)](https://sketchfab.com/3d-models/classic-shipping-container-freegameready-772f4be391a245f699c54e6cf157c58d), Sebastian Webster (CC-BY-4.0)
+- İskele: [Realistic Metal Scaffolding](https://sketchfab.com/3d-models/realistic-metal-scaffolding-c1f03864ec72449c8968f0630c287c8d), Jungle Jim (CC-BY-4.0)
+- Beton bariyer: [Jersey Barrier](https://sketchfab.com/3d-models/jersey-barrier-b52246c9611a42a99a03b425535a0237), emran.bayati (CC-BY-4.0)
+- Seyyar tuvalet: [Porta Potty | Porta Loo](https://sketchfab.com/3d-models/porta-potty-porta-loo-b970702ea74a456e89673e73cfb6d873), Sean Thomas (CC-BY-4.0)
+- Tuğla paletleri: [Bricks On Pallet Set](https://sketchfab.com/3d-models/bricks-on-pallet-set-1802a2aae346409eb9bdb87c028a8d8a), nermin (CC-BY-4.0)
+- Çimento torbaları: [Cement bags Low-poly](https://sketchfab.com/3d-models/cement-bags-low-poly-31a738878cac4b768addb44860d30da3), Dmytro Nikonov (CC-BY-4.0)
+- Çakıl zemin: [Rocky Dirt 02](https://sketchfab.com/3d-models/rocky-dirt-02-5775930339854f44911240abe24e1810), chrisg4919 (CC-BY-4.0)
+- Toprak zemin: [Gravel Ground Module Scan Dry 2](https://sketchfab.com/3d-models/gravel-ground-module-scan-dry-2-6ef549171a894560ad5d70cfad87343e), Per's Scan Collection (CC-BY-4.0)
+- Çamur zemin: [Cracked Dirt 01](https://sketchfab.com/3d-models/cracked-dirt-01-8af80e62b77442b484e0efe6c4f5ba7c), chrisg4919 (CC-BY-4.0)
+- Asfalt: [Asphalt Wet Flat - PBR Seamless](https://sketchfab.com/3d-models/asphalt-wet-flat-pbr-seamless-9d95f96c46a44854a1cbc0e5a0b10543), -Arthur- (CC-BY-4.0)
+- Çim zemin: [Grass02](https://sketchfab.com/3d-models/grass02-9ed1e321c74c4828baebf084a5d53c80), Publicdomaintextures (CC-BY-4.0)
+
+Üç boyutlu motor: [three.js](https://threejs.org) (MIT).
