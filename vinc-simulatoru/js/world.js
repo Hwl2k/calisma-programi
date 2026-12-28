@@ -7,6 +7,9 @@ import { DigTerrain } from './terrain.js';
 
 export const BUILDING = { x0: 16, x1: 40, z0: -9, z1: 9, floor: 3.5, floors: 4 };
 export const DIG = { x0: -60, z0: 4, size: 34, cell: 0.25 };
+export const SITE = { x0: -75, x1: 100, z0: -55, z1: 60 };
+export const PIT = { x0: 30, x1: 58, z0: -50, z1: -30, depth: 6 };
+export const TOWER = { x0: 66, x1: 86, z0: 8, z1: 26, floors: 15, fh: 3.2 };
 
 export class World {
   constructor(scene, renderer, M, T, quality) {
@@ -22,6 +25,11 @@ export class World {
     this.buildBuilding();
     this.buildYard();
     this.buildSiteFurniture();
+    this.buildTower();
+    this.buildPit();
+    this.buildPumpTruck();
+    this.buildWorkshop();
+    this.buildTraffic();
     this.buildCity();
   }
 
@@ -65,7 +73,8 @@ export class World {
     const { M, T } = this;
     // Dış zemin: çim (şantiye alanında delik)
     const outer = new THREE.Shape([V(-900, -900, 0), V(900, -900, 0), V(900, 900, 0), V(-900, 900, 0)].map(v => new THREE.Vector2(v.x, v.y)));
-    const site = new THREE.Path([[-75, -55], [80, -55], [80, 60], [-75, 60]].map(([x, y]) => new THREE.Vector2(x, y)));
+    const rectPts = (x0, z0, x1, z1) => [[x0, -z0], [x1, -z0], [x1, -z1], [x0, -z1]].map(([x, y]) => new THREE.Vector2(x, y));
+    const site = new THREE.Path(rectPts(SITE.x0, SITE.z0, SITE.x1, SITE.z1));
     outer.holes.push(site);
     const grass = new THREE.Mesh(new THREE.ShapeGeometry(outer).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: T.grass.map, normalMap: T.grass.normalMap, roughness: 1 }));
     grass.material.map.repeat.set(0.25, 0.25); grass.material.normalMap.repeat.set(0.25, 0.25);
@@ -73,7 +82,8 @@ export class World {
     this.fixUV(grass.geometry, 1);
     this.scene.add(grass);
     // Şantiye zemini (kazı alanında delik)
-    const sh = new THREE.Shape([[-75, -55], [80, -55], [80, 60], [-75, 60]].map(([x, y]) => new THREE.Vector2(x, y)));
+    const sh = new THREE.Shape(rectPts(SITE.x0, SITE.z0, SITE.x1, SITE.z1));
+    sh.holes.push(new THREE.Path(rectPts(PIT.x0, PIT.z0, PIT.x1, PIT.z1)));
     const d = DIG; // ShapeGeometry XY düzlemi → X,-Z
     sh.holes.push(new THREE.Path([[d.x0, -(d.z0)], [d.x0, -(d.z0 + d.size)], [d.x0 + d.size, -(d.z0 + d.size)], [d.x0 + d.size, -d.z0]].map(([x, y]) => new THREE.Vector2(x, y))));
     const g = new THREE.ShapeGeometry(sh).rotateX(-Math.PI / 2);
@@ -308,7 +318,7 @@ export class World {
     for (let i = 0; i < 3; i++) { const t = box(1.1, 2.3, 1.1, M.blue, -55 + i * 1.25, 1.15, -40, scene); box(1.12, 0.12, 1.12, M.white, -55 + i * 1.25, 2.33, -40, scene); }
     // Çit: panel + beton ayak
     const fenceSeg = [];
-    const P = [[-75, -55], [80, -55], [80, 60], [-75, 60]];
+    const P = [[SITE.x0, SITE.z0], [SITE.x1, SITE.z0], [SITE.x1, SITE.z1], [SITE.x0, SITE.z1]];
     for (let e = 0; e < 4; e++) {
       const [ax, az] = P[e], [bx, bz] = P[(e + 1) % 4];
       const L = Math.hypot(bx - ax, bz - az), n = Math.round(L / 3.5);
@@ -349,7 +359,7 @@ export class World {
     const trunkM = new THREE.MeshStandardMaterial({ color: 0x5a4030, roughness: 1 }), crownM = new THREE.MeshStandardMaterial({ color: 0x3f6a33, roughness: 1, flatShading: true });
     const N = 90; const tr = new THREE.InstancedMesh(trunkG, trunkM, N), cr = new THREE.InstancedMesh(crownG, crownM, N);
     for (let i = 0; i < N; i++) {
-      let x, z; do { x = (r() - 0.5) * 400; z = (r() - 0.5) * 400; } while ((x > -85 && x < 90 && z > -70 && z < 70) || Math.abs(x) < 9);
+      let x, z; do { x = (r() - 0.5) * 400; z = (r() - 0.5) * 400; } while ((x > -85 && x < 110 && z > -70 && z < 70) || Math.abs(x) < 9);
       const s = 0.7 + r() * 0.8; m4.makeScale(s, s, s); m4.setPosition(x, 1.5 * s, z); tr.setMatrixAt(i, m4);
       m4.makeScale(s, s * (0.9 + r() * 0.4), s); m4.setPosition(x, 4.2 * s, z); cr.setMatrixAt(i, m4);
     }
@@ -364,6 +374,184 @@ export class World {
     for (const ax of [3.6, -1.2, -2.6]) for (const s of [-1, 1]) cyl(0.52, 0.52, 0.4, M.rubber, 20, g, { x: ax, y: 0.52, z: s * 1.05, rx: Math.PI / 2 });
     const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.25, 5, 20).rotateZ(Math.PI / 2 - 0.2), M.hiVis); drum.position.set(-0.7, 2.6, 0); drum.castShadow = true; g.add(drum);
     for (let i = 0; i < 6; i++) { const sp = new THREE.Mesh(new THREE.TorusGeometry(1.0 + i * 0.03, 0.03, 4, 24), M.white); sp.rotation.y = Math.PI / 2; sp.rotation.x = 0.2; sp.position.set(-2.6 + i * 0.75, 2.6 - (-2.6 + i * 0.75 + 0.7) * 0.2, 0); g.add(sp); }
+  }
+
+
+  // ---------- Kule B: 15 katlı yüksek blok (giydirme cephe + üst katlar karkas) ----------
+  buildTower() {
+    const { M, scene } = this; const B = TOWER; const g = new THREE.Group(); scene.add(g);
+    const W = B.x1 - B.x0, D = B.z1 - B.z0, cx = (B.x0 + B.x1) / 2, cz = (B.z0 + B.z1) / 2, fh = B.fh;
+    const clad = 10; // giydirme cephesi biten kat sayısı
+    // Giydirme cephe dokusu: koyu yansıtıcı cam + alüminyum dikmeler + kat bantları
+    const c = document.createElement('canvas'); c.width = 256; c.height = 256; const x = c.getContext('2d');
+    const gr = x.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#8fb0c4'); gr.addColorStop(1, '#4f6f84');
+    x.fillStyle = gr; x.fillRect(0, 0, 256, 256);
+    x.fillStyle = '#b8bec3'; x.fillRect(0, 0, 256, 18); for (let i = 0; i < 256; i += 64) x.fillRect(i, 0, 5, 256);
+    x.fillStyle = 'rgba(255,255,255,.06)'; x.fillRect(5, 18, 59, 238);
+    const ct = new THREE.CanvasTexture(c); ct.colorSpace = THREE.SRGBColorSpace; ct.wrapS = ct.wrapT = THREE.RepeatWrapping; ct.anisotropy = 8;
+    const glassMat = (w) => { const m = new THREE.MeshStandardMaterial({ map: ct.clone(), metalness: 0.55, roughness: 0.12, envMapIntensity: 1.6 }); m.map.repeat.set(w / 6, clad); m.map.needsUpdate = true; return m; };
+    const top = new THREE.MeshStandardMaterial({ color: 0x5b5f63, roughness: 0.9 });
+    const body = new THREE.Mesh(new THREE.BoxGeometry(W, clad * fh, D), [glassMat(D), glassMat(D), top, top, glassMat(W), glassMat(W)]);
+    body.position.set(cx, clad * fh / 2, cz); body.castShadow = body.receiveShadow = true; g.add(body);
+    // Zemin kat girişi: sundurma
+    box(8, 0.3, 3, M.darkSteel, cx, 4.2, B.z0 - 1.5, g);
+    // Karkas üst katlar
+    const cols = [];
+    for (let f = clad; f < B.floors; f++) {
+      const y0 = f * fh, topY = (f + 1) * fh;
+      if (f < B.floors - 1 || true) box(W + 0.6, 0.3, D + 0.6, M.concrete, cx, topY - 0.15, cz, g);
+      for (let xx = B.x0; xx <= B.x1 + 0.01; xx += 5) for (let zz = B.z0; zz <= B.z1 + 0.01; zz += 6) cols.push([xx, (y0 + topY - 0.3) / 2, zz, fh - 0.3]);
+      this.addPlatform(B.x0 - 0.3, B.x1 + 0.3, B.z0 - 0.3, B.z1 + 0.3, topY);
+    }
+    const cm = new THREE.InstancedMesh(new THREE.BoxGeometry(0.6, 1, 0.6), M.concrete, cols.length); const m4 = new THREE.Matrix4();
+    cols.forEach(([a, b, cc, h], i) => { m4.makeScale(1, h, 1); m4.setPosition(a, b, cc); cm.setMatrixAt(i, m4); }); cm.castShadow = cm.receiveShadow = true; g.add(cm);
+    // Çekirdek perde (asansör/merdiven) + tırmanır kalıp platformu
+    const H = B.floors * fh;
+    box(7, H + 3.5, 6, M.concreteDark, cx, (H + 3.5) / 2, cz, g);
+    const cf = new MemberBatch(M.craneYellow, { box: true });
+    for (const [ax, az] of [[-4, -3.5], [4, -3.5], [4, 3.5], [-4, 3.5]]) cf.add(V(cx + ax, H + 1, cz + az), V(cx + ax, H + 6.5, cz + az), 0.08);
+    for (const y of [H + 1.2, H + 3.6, H + 6.4]) for (const [a, b] of [[[-4, -3.5], [4, -3.5]], [[4, -3.5], [4, 3.5]], [[4, 3.5], [-4, 3.5]], [[-4, 3.5], [-4, -3.5]]]) cf.add(V(cx + a[0], y, cz + a[1]), V(cx + b[0], y, cz + b[1]), 0.05);
+    g.add(cf.build());
+    box(8.2, 0.1, 7.2, M.grating, cx, H + 1.2, cz, g);
+    const wrapM = new THREE.MeshStandardMaterial({ color: 0xf2b705, roughness: 0.6, transparent: true, opacity: 0.85, side: THREE.DoubleSide });
+    for (const [px, pz, ry, w] of [[0, -3.6, 0, 8], [0, 3.6, 0, 8], [-4.05, 0, Math.PI / 2, 7], [4.05, 0, Math.PI / 2, 7]]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, 2.8), wrapM); p.position.set(cx + px, H + 4.6, cz + pz); p.rotation.y = ry; g.add(p); }
+    // Kenar koruma ekranları (üst 2 kat, sarı perde)
+    const scr = new THREE.MeshStandardMaterial({ map: textTexture(['GÜVENLİK EKRANI'], { w: 512, h: 128, bg: '#f2b705', fg: '#111', font: 'bold 44px Arial', border: false }), roughness: 0.6, side: THREE.DoubleSide });
+    for (const [px, pz, ry, w] of [[0, -D / 2 - 0.6, 0, W + 1.2], [0, D / 2 + 0.6, 0, W + 1.2], [-W / 2 - 0.6, 0, Math.PI / 2, D + 1.2], [W / 2 + 0.6, 0, Math.PI / 2, D + 1.2]]) {
+      const p = new THREE.Mesh(new THREE.PlaneGeometry(w, 2 * fh), scr); p.position.set(cx + px, (B.floors - 1) * fh + 0.4, cz + pz); p.rotation.y = ry; g.add(p);
+    }
+    // Cephe asansörü
+    const hm = new MemberBatch(M.craneYellow, { box: true });
+    for (let y = 0; y < H + 3; y += 1.5) for (const [a, b] of [[V(-.3, y, -.3), V(-.3, y + 1.5, -.3)], [V(.3, y, -.3), V(.3, y + 1.5, -.3)], [V(-.3, y, .3), V(-.3, y + 1.5, .3)], [V(.3, y, .3), V(.3, y + 1.5, .3)], [V(-.3, y, -.3), V(.3, y + 1.5, -.3)]]) hm.add(a.add(V(B.x0 - 1.4, 0, cz)), b.add(V(B.x0 - 1.4, 0, cz)), 0.03);
+    g.add(hm.build());
+    const cage = box(1.4, 2.3, 1.6, M.corrWhite, B.x0 - 2.6, 22, cz, g); this.towerLift = cage;
+    // Çatı ikaz lambası
+    const l = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), M.redLight); l.position.set(cx, H + 3.8, cz); g.add(l); this.blinkers.push(l);
+  }
+
+  // ---------- 2. etap temel çukuru: palplanş perde, kuşak kirişi, köşe payandaları ----------
+  buildPit() {
+    const { M, T, scene } = this; const P = PIT, d = P.depth; const g = new THREE.Group(); scene.add(g);
+    const W = P.x1 - P.x0, D = P.z1 - P.z0, cx = (P.x0 + P.x1) / 2, cz = (P.z0 + P.z1) / 2;
+    const pile = new THREE.MeshStandardMaterial({ color: 0x5a4a3e, map: T.corrugated.map.clone(), normalMap: T.corrugated.normalMap.clone(), roughness: 0.6, metalness: 0.6, side: THREE.DoubleSide });
+    pile.map.repeat.set(6, 1); pile.normalMap.repeat.set(6, 1); pile.map.needsUpdate = pile.normalMap.needsUpdate = true;
+    for (const [px, pz, ry, w] of [[0, -D / 2, 0, W], [0, D / 2, Math.PI, W], [-W / 2, 0, Math.PI / 2, D], [W / 2, 0, -Math.PI / 2, D]]) {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d + 0.6), pile); m.position.set(cx + px, -d / 2 + 0.3, cz + pz); m.rotation.y = ry; m.receiveShadow = true; g.add(m);
+      const cap = box(w, 0.3, 0.5, M.concreteDark, cx + px * 1.02, 0.15, cz + pz * 1.02, g); cap.rotation.y = ry;
+      for (const y of [-1.6, -4.0]) { const wl = box(w - 0.2, 0.45, 0.35, M.darkSteel, cx + px * 0.985, y, cz + pz * 0.985, g); wl.rotation.y = ry; }
+    }
+    // Köşe payandaları (boru)
+    const st = new MemberBatch(M.craneRed, { seg: 10 });
+    for (const y of [-1.6, -4.0]) for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+      const a = V(cx + sx * (W / 2 - 0.3), y, cz + sz * (D / 2 - 6)), b = V(cx + sx * (W / 2 - 6), y, cz + sz * (D / 2 - 0.3)); st.add(a, b, 0.2);
+    }
+    g.add(st.build());
+    // Taban: grobeton + iki kat hasır donatı (alfa dokulu)
+    box(W, 0.2, D, M.concreteDark, cx, -d - 0.1, cz, g);
+    const rc = document.createElement('canvas'); rc.width = rc.height = 128; const rx = rc.getContext('2d');
+    rx.strokeStyle = '#7b4a2e'; rx.lineWidth = 3; for (let i = 0; i <= 128; i += 16) { rx.beginPath(); rx.moveTo(i, 0); rx.lineTo(i, 128); rx.stroke(); rx.beginPath(); rx.moveTo(0, i); rx.lineTo(128, i); rx.stroke(); }
+    const rt = new THREE.CanvasTexture(rc); rt.wrapS = rt.wrapT = THREE.RepeatWrapping; rt.repeat.set(W * 0.6 / 1.6, D / 1.6); rt.colorSpace = THREE.SRGBColorSpace;
+    const mat = new THREE.MeshStandardMaterial({ map: rt, alphaTest: 0.5, transparent: false, roughness: 0.7, metalness: 0.4, side: THREE.DoubleSide });
+    for (const y of [0.08, 0.6]) { const r = new THREE.Mesh(new THREE.PlaneGeometry(W * 0.6, D - 1).rotateX(-Math.PI / 2), mat); r.position.set(P.x0 + W * 0.3 + 0.5, -d + y, cz); g.add(r); }
+    const chairs = new MemberBatch(M.rebar, { seg: 4 });
+    for (let xx = P.x0 + 1; xx < P.x0 + W * 0.6; xx += 1.6) for (let zz = P.z0 + 1; zz < P.z1 - 1; zz += 1.6) chairs.add(V(xx, -d + 0.08, zz), V(xx, -d + 0.6, zz), 0.012);
+    g.add(chairs.build());
+    // Merdiven kulesi (köşe)
+    const sc = new MemberBatch(M.galv, { seg: 6 }); const sx0 = P.x1 - 3.2, sz0 = P.z0 + 0.6;
+    for (const [a, b] of [[0, 0], [2.5, 0], [0, 2.5], [2.5, 2.5]]) sc.add(V(sx0 + a, -d, sz0 + b), V(sx0 + a, 1.1, sz0 + b), 0.03);
+    for (let y = -d; y <= 1; y += 2) { sc.add(V(sx0, y, sz0), V(sx0 + 2.5, y, sz0), 0.025); sc.add(V(sx0, y, sz0 + 2.5), V(sx0 + 2.5, y, sz0 + 2.5), 0.025); }
+    g.add(sc.build());
+    for (let y = -d; y < 0; y += 1) { const s = box(2.4, 0.05, 1.1, M.grating, sx0 + 1.25, y + 0.5, sz0 + (Math.round(y) % 2 ? 0.6 : 1.9), g); s.rotation.z = Math.round(y) % 2 ? 0.38 : -0.38; }
+    // Drenaj pompası + hortum
+    box(0.6, 0.5, 0.4, M.blue, P.x0 + 1.2, -d + 0.25, P.z1 - 1.2, g);
+    const hc = new THREE.CatmullRomCurve3([V(P.x0 + 1.2, -d + 0.5, P.z1 - 1.2), V(P.x0 + 0.6, -3, P.z1 - 0.6), V(P.x0 + 0.3, 0.2, P.z1 - 0.3), V(P.x0 - 2, 0.1, P.z1 + 1)]);
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(hc, 30, 0.06, 6), M.black));
+    // Kenar korkuluğu ve uyarı levhası
+    const rail = new MemberBatch(M.craneRed, { seg: 6 });
+    const E = [[P.x0 - 1, P.z0 - 1], [P.x1 + 1, P.z0 - 1], [P.x1 + 1, P.z1 + 1], [P.x0 - 1, P.z1 + 1]];
+    for (let i = 0; i < 4; i++) {
+      const [ax, az] = E[i], [bx, bz] = E[(i + 1) % 4]; const L = Math.hypot(bx - ax, bz - az), n = Math.ceil(L / 2.2);
+      for (let k = 0; k <= n; k++) { const t = k / n; rail.add(V(ax + (bx - ax) * t, 0, az + (bz - az) * t), V(ax + (bx - ax) * t, 1.1, az + (bz - az) * t), 0.025); }
+      rail.add(V(ax, 1.05, az), V(bx, 1.05, bz), 0.025); rail.add(V(ax, 0.55, az), V(bx, 0.55, bz), 0.02);
+    }
+    g.add(rail.build());
+    const t = textTexture(['DİKKAT!', 'DERİN KAZI', '−6,00 m'], { bg: '#ffd000', fg: '#111', font: 'bold 56px Arial' });
+    const sg = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 0.9), new THREE.MeshStandardMaterial({ map: t })); sg.position.set(cx, 1.4, P.z1 + 1.05); g.add(sg);
+    const sg2 = sg.clone(); sg2.position.set(cx, 1.4, P.z0 - 1.05); sg2.rotation.y = Math.PI; g.add(sg2);
+  }
+
+  // ---------- Beton pompası (açık bom) ----------
+  buildPumpTruck() {
+    const { M, scene } = this; const g = new THREE.Group(); g.position.set(23, 0, -21); g.rotation.y = 0; scene.add(g);
+    const white = M.white, red = M.craneRed;
+    box(1.0, 0.35, 10, M.black, 0, 1.0, 0, g);
+    box(2.5, 2.0, 2.2, white, 0, 2.2, -4.6, g); box(2.2, 0.9, 0.05, M.glass, 0, 2.6, -5.72, g);
+    for (const z of [-4.4, 0.5, 1.9, 3.3]) for (const s of [-1, 1]) cyl(0.52, 0.52, 0.42, M.rubber, 20, g, { x: s * 1.1, y: 0.52, z, rz: Math.PI / 2 });
+    box(2.4, 1.2, 6.5, white, 0, 1.8, 1.0, g);
+    box(1.6, 0.9, 1.4, M.darkSteel, 0, 1.0, 4.6, g); // hazne
+    // Ayaklar (açık)
+    for (const [sx, z, a] of [[-1, -2.5, -0.5], [1, -2.5, 0.5], [-1, 3.2, -1.0], [1, 3.2, 1.0]]) {
+      const L = 4.2; const ex = sx * L * Math.cos(Math.abs(a) > 0.7 ? 0.5 : 0.3), ez = Math.sign(z) * L * 0.5 * (Math.abs(a) > 0.7 ? 1 : 0.6);
+      const leg = new MemberBatch(red, { box: true }); leg.add(V(0, 1.3, z), V(ex, 1.1, z + ez), 0.14); leg.add(V(ex, 1.1, z + ez), V(ex, 0.25, z + ez), 0.1); g.add(leg.build());
+      box(0.8, 0.12, 0.8, M.wood, ex, 0.06, z + ez, g);
+    }
+    // Döner kule + 4 parçalı bom (binanın üstüne doğru)
+    const tur = cyl(0.7, 0.8, 0.9, red, 16, g, { y: 2.9, z: -2.6 });
+    const pts = [V(0, 3.4, -2.6)]; let a = 0; const segs = [[11, 80], [9, 25], [8, 8], [1.0, -55]];
+    for (const [L, deg] of segs) { const r = deg * Math.PI / 180; const p = pts[pts.length - 1]; pts.push(V(0, p.y + Math.sin(r) * L, p.z + Math.cos(r) * L)); }
+    const bm = new MemberBatch(red, { box: true }), pipe = new MemberBatch(M.galv, { seg: 8 });
+    for (let i = 0; i < pts.length - 1; i++) { const w = 0.32 - i * 0.05; bm.add(pts[i], pts[i + 1], w); pipe.add(pts[i].clone().add(V(0.32, 0.15, 0)), pts[i + 1].clone().add(V(0.32, 0.15, 0)), 0.07); }
+    g.add(bm.build(), pipe.build());
+    for (let i = 1; i < pts.length - 1; i++) cyl(0.3, 0.3, 0.8, M.darkSteel, 12, g, { x: 0, y: pts[i].y, z: pts[i].z, rz: Math.PI / 2 });
+    const end = pts[pts.length - 1];
+    const hose = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.8, 8), M.black); hose.position.set(0, end.y - 0.4, end.z); g.add(hose);
+    g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    const wk = worker(M); wk.position.set(0.6, 17.5, end.z + 0.5); wk.rotation.y = 1.2; g.add(wk);
+  }
+
+  // ---------- Demir atölyesi + otopark ----------
+  buildWorkshop() {
+    const { M, scene } = this; const g = new THREE.Group(); g.position.set(-6, 0, 47); scene.add(g);
+    for (const x of [-6, 0, 6]) for (const z of [-4, 4]) box(0.2, 4.2, 0.2, M.darkSteel, x, 2.1, z, g);
+    const roof = box(12.6, 0.12, 8.8, M.corrWhite, 0, 4.25, 0, g); roof.rotation.x = 0.05;
+    box(5, 0.9, 1.2, M.galv, -2, 0.45, 0, g); box(0.9, 1.0, 0.9, M.blue, 2.5, 0.5, 0, g);
+    const rb = new MemberBatch(M.rebar, { seg: 5 });
+    for (let i = 0; i < 14; i++) rb.add(V(-5, 0.95, -0.4 + i * 0.06), V(1, 0.95, -0.4 + i * 0.06), 0.012);
+    for (let i = 0; i < 30; i++) rb.add(V(-5.5, 0.1 + (i % 5) * 0.05, -3 + Math.floor(i / 5) * 0.06), V(5.5, 0.1 + (i % 5) * 0.05, -3 + Math.floor(i / 5) * 0.06), 0.014);
+    g.add(rb.build());
+    const w1 = worker(M); w1.position.set(-2, 0, 1.1); w1.rotation.y = -1.57; g.add(w1);
+    // Otopark (personel araçları)
+    const r = rng(55);
+    for (let i = 0; i < 7; i++) { const c = this.makeCar(r); c.g.position.set(-70 + i * 3.0, 0, -45); c.g.rotation.y = Math.PI / 2; }
+    // Yürüyen işçiler
+    this.walkers = [];
+    const addW = (a, b, v) => { const wk = worker(M); scene.add(wk); this.walkers.push({ g: wk, a, b, v, t: Math.random() * 6 }); };
+    addW(V(-30, 0, -24), V(-12, 0, -24), 0.12); addW(V(8, 0, 12), V(8, 0, 28), 0.1); addW(V(18, 14, -6), V(38, 14, -6), 0.08); addW(V(34, -6, -46), V(50, -6, -34), 0.07);
+  }
+
+  makeCar(r, bus = false) {
+    const { M, scene } = this; const g = new THREE.Group(); scene.add(g);
+    const cols = [0xd7d9dc, 0x1d1f22, 0x8b1e1e, 0x2a4f8a, 0xe8e6e0, 0x5d6266, 0x7a6a4f];
+    const paint = new THREE.MeshStandardMaterial({ color: bus ? 0x1a6bb0 : cols[Math.floor(r() * cols.length)], metalness: 0.6, roughness: 0.3 });
+    const L = bus ? 11 : 4.3, Wd = bus ? 2.5 : 1.8;
+    box(L, bus ? 2.4 : 0.7, Wd, paint, 0, bus ? 1.6 : 0.62, 0, g);
+    if (!bus) { box(2.3, 0.62, Wd - 0.12, paint, -0.2, 1.25, 0, g); box(2.32, 0.46, Wd - 0.08, M.black, -0.2, 1.25, 0, g); }
+    else box(L - 0.4, 0.9, Wd + 0.02, M.black, 0, 2.1, 0, g);
+    const wheels = [];
+    for (const x of [-L / 2 + 0.85, L / 2 - 0.85]) for (const s of [-1, 1]) wheels.push(cyl(0.33, 0.33, 0.24, M.rubber, 14, g, { x, y: 0.33, z: s * (Wd / 2 - 0.05), rx: Math.PI / 2 }));
+    box(0.05, 0.12, 0.3, M.whiteLight, L / 2, 0.7, 0.6, g); box(0.05, 0.12, 0.3, M.whiteLight, L / 2, 0.7, -0.6, g);
+    box(0.05, 0.12, 0.3, M.redLight, -L / 2, 0.75, 0.6, g); box(0.05, 0.12, 0.3, M.redLight, -L / 2, 0.75, -0.6, g);
+    return { g, wheels };
+  }
+
+  buildTraffic() {
+    const r = rng(9); this.cars = [];
+    for (let i = 0; i < 12; i++) {
+      const c = this.makeCar(r, i === 5); const dir = i % 2 ? 1 : -1;
+      c.v = dir * (9 + r() * 6); c.g.position.set(-250 + r() * 500, 0, dir > 0 ? -64.2 : -59.8); c.g.rotation.y = dir > 0 ? 0 : Math.PI;
+      if (dir < 0) c.v = -Math.abs(c.v);
+      this.cars.push(c);
+    }
   }
 
   buildCity() {
@@ -386,7 +574,17 @@ export class World {
   }
 
   // Zemin yüksekliği (kazı alanı dahil)
-  ground(x, z) { return this.terrain.inside(x, z) ? this.terrain.heightAt(x, z) : 0; }
+  ground(x, z) {
+    if (this.terrain.inside(x, z)) return this.terrain.heightAt(x, z);
+    if (x > PIT.x0 && x < PIT.x1 && z > PIT.z0 && z < PIT.z1) return -PIT.depth;
+    return 0;
+  }
+  // Paletli araçların giremeyeceği yerler
+  blocked(x, z) {
+    const inR = (x0, x1, z0, z1) => x > x0 && x < x1 && z > z0 && z < z1;
+    return x < SITE.x0 + 3 || x > SITE.x1 - 3 || z < SITE.z0 + 3 || z > SITE.z1 - 3 || inR(-7, 7, -7, 7) || inR(14, 42, -11.5, 11) ||
+      inR(TOWER.x0 - 3, TOWER.x1 + 3, TOWER.z0 - 3, TOWER.z1 + 3) || inR(PIT.x0 - 2, PIT.x1 + 2, PIT.z0 - 2, PIT.z1 + 2) || inR(55, 69, 25, 39);
+  }
   // Yük destek yüksekliği: zemin + platformlar (döşemeler vb.) + ekstra (kamyon kasası vb.)
   heightAt(x, z, below = Infinity) {
     let h = this.ground(x, z);
@@ -403,5 +601,15 @@ export class World {
     const a = Math.atan2(w.dir.y, w.dir.x) + Math.sin(w.t * 0.02) * 0.002;
     w.dir.set(Math.cos(a), Math.sin(a));
     this.terrain.sync();
+    for (const c of this.cars) {
+      c.g.position.x += c.v * dt; if (c.g.position.x > 260) c.g.position.x = -260; if (c.g.position.x < -260) c.g.position.x = 260;
+      for (const wh of c.wheels) wh.rotation.y -= c.v * dt / 0.33;
+    }
+    for (const wk of this.walkers) {
+      wk.t += dt * wk.v; const k = (Math.sin(wk.t) + 1) / 2, dir = Math.cos(wk.t) > 0 ? 1 : -1;
+      wk.g.position.lerpVectors(wk.a, wk.b, k); wk.g.position.y = wk.a.y + Math.abs(Math.sin(wk.t * 9)) * 0.04;
+      wk.g.rotation.y = Math.atan2(-(wk.b.z - wk.a.z) * dir, (wk.b.x - wk.a.x) * dir);
+      wk.g.children[0].rotation.z = Math.sin(wk.t * 9) * 0.5; wk.g.children[2].rotation.z = -Math.sin(wk.t * 9) * 0.5;
+    }
   }
 }

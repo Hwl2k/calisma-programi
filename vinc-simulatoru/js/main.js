@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { makeTextures } from './textures.js';
 import { makeMaterials, V, clamp } from './helpers.js';
-import { World, BUILDING, DIG } from './world.js';
+import { World, BUILDING, DIG, PIT, TOWER } from './world.js';
+import { PlanView, drawGuide } from './plan.js';
 import { TowerCrane, CRANE, loadChart } from './crane.js';
 import { Excavator, DumpTruck, EX } from './excavator.js';
 import { Missions, TRENCH } from './missions.js';
@@ -35,6 +36,12 @@ const crane = new TowerCrane(scene, world, M);
 const missions = new Missions(world, scene, M);
 const ex = new Excavator(scene, world, M, { x: -40, z: 16.5, yaw: -Math.PI / 2 });
 const truck = new DumpTruck(scene, M, { x: -33.2, z: 20, yaw: Math.PI / 2 });
+// İkinci kule vinç (B blok, daha yüksek: vinçler arası kot farkı) ve temel çukurundaki ekskavatör – otomatik çalışır
+const crane2 = new TowerCrane(scene, world, M, { pos: V(62, 0, 34), H: 62, jibTip: 45.5, rMax: 43, cjEnd: -15.3, label: ['VT-400 FLAT-TOP', '6 t · 45 m'] });
+crane2.slew = 0.8; crane2.r = 25; crane2.updateTransforms();
+const ex2 = new Excavator(scene, world, M, { x: 46, z: -39, yaw: 0.3 });
+world.design = (x, z) => missions.design(x, z);
+world.terrain.designFn = world.design;
 const input = new Input(canvas);
 const snd = new Sound();
 world.wind.base = parseFloat($('oWind').value);
@@ -119,11 +126,14 @@ const helpHTML = `
 <div><span>Bom kaldır / indir</span><span><kbd>↑</kbd> <kbd>↓</kbd></span></div>
 <div><span>Kova kapat / boşalt</span><span><kbd>←</kbd> <kbd>→</kbd></span></div>
 <div><span>Kazı / yürüyüş modu</span><span><kbd>M</kbd></span></div>
+<div><span>Güç / eko motor modu</span><span><kbd>E</kbd></span></div>
+<div><span>Makine kontrol renkleri</span><span><kbd>K</kbd></span></div>
 <div><span>Yürüyüşte ileri, dönüş</span><span><kbd>W</kbd><kbd>S</kbd> <kbd>A</kbd><kbd>D</kbd></span></div>
 <h3>Genel</h3>
 <div><span>Kamera değiştir</span><span><kbd>C</kbd> · fareyle sürükle, tekerlek</span></div>
 <div><span>Araç değiştir</span><span><kbd>Tab</kbd></span></div>
 <div><span>Görevler</span><span><kbd>G</kbd></span></div>
+<div><span>Proje paftaları (kazı alanı çiz)</span><span><kbd>J</kbd></span></div>
 <div><span>Korna</span><span><kbd>H</kbd></span></div>
 <div><span>Duraklat</span><span><kbd>P</kbd> / <kbd>Esc</kbd></span></div>
 <div><span>Oyun kolu</span><span>sol/sağ çubuk · A bağla · Y kamera · LB hassas</span></div>`;
@@ -141,6 +151,26 @@ $('go').onclick = () => {
 };
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { b.closest('.ov').classList.add('hidden'); state.paused = false; });
 $('bJobs').onclick = () => openJobs();
+$('bPlan').onclick = () => openPlan();
+const plan = new PlanView($('planC'), { world, missions, crane, crane2, ex, truck });
+plan.onPending = d => { $('pAdd').disabled = false; $('pInfo').textContent = `${fmt(Math.abs(d.x1 - d.x0), 1)} × ${fmt(Math.abs(d.z1 - d.z0), 1)} m · ${fmt(Math.abs(d.x1 - d.x0) * Math.abs(d.z1 - d.z0) * parseFloat($('pDepth').value))} m³`; };
+function setPlanView(v) { plan.view = v; $('pvSite').classList.toggle('pri', v === 'site'); $('pvDig').classList.toggle('pri', v === 'dig'); plan.fit(); plan.draw(); }
+function zoneList() {
+  $('zoneList').innerHTML = missions.zones.map((z, i) => `<span>${z.name} · ${fmt(z.x1 - z.x0)}×${fmt(z.z1 - z.z0)} m · −${fmt(z.depth, 2)}${z.done ? ' ✓' : ''}${i ? `<button data-z="${i}" aria-label="${z.name} alanını sil">Sil</button>` : ''}</span>`).join('');
+  $('zoneList').querySelectorAll('[data-z]').forEach(b => b.onclick = () => { missions.removeZone(missions.zones[+b.dataset.z]); zoneList(); plan.draw(); });
+}
+function openPlan() { state.paused = true; $('planOv').classList.remove('hidden'); requestAnimationFrame(() => { setPlanView(plan.view); zoneList(); }); }
+$('pvSite').onclick = () => setPlanView('site');
+$('pvDig').onclick = () => setPlanView('dig');
+$('pDraw').onclick = () => { if (plan.view !== 'dig') setPlanView('dig'); plan.drawMode = !plan.drawMode; $('pDraw').classList.toggle('pri', plan.drawMode); $('pDraw').textContent = plan.drawMode ? 'Çizim açık · sürükleyin' : 'Kazı alanı çiz'; };
+$('pDepth').onchange = () => plan.pending && plan.onPending(plan.pending);
+$('pAdd').onclick = () => {
+  const d = plan.pending; if (!d) return;
+  const job = missions.addZone(d.x0, d.z0, d.x1, d.z1, parseFloat($('pDepth').value));
+  plan.pending = null; $('pAdd').disabled = true; $('pInfo').textContent = `${job.zone.name} projeye eklendi`;
+  setVehicle('ex'); missions.select('ex', missions.ex.indexOf(job)); zoneList(); plan.draw();
+};
+addEventListener('resize', () => { if (!$('planOv').classList.contains('hidden')) { plan.fit(); plan.draw(); } });
 $('bCam').onclick = () => nextCam();
 $('bVeh').onclick = () => setVehicle(state.vehicle === 'crane' ? 'ex' : 'crane');
 $('bHelp').onclick = () => { $('helpOv').classList.remove('hidden'); state.paused = true; };
@@ -213,7 +243,9 @@ function drawMini() {
   const rect = (x0, z0, x1, z1, col) => { const [a, b] = P(x0, z0), [e, f] = P(x1, z1); mx.fillStyle = col; mx.fillRect(a, b, e - a, f - b); };
   rect(DIG.x0, DIG.z0, DIG.x0 + DIG.size, DIG.z0 + DIG.size, '#4a3a2a');
   rect(BUILDING.x0, BUILDING.z0, BUILDING.x1, BUILDING.z1, '#9c9a94'); rect(BUILDING.x0, BUILDING.z0, BUILDING.x0 + 12, BUILDING.z1, '#b9b7b0');
-  rect(TRENCH.x0, TRENCH.z0, TRENCH.x1, TRENCH.z1, '#e8e2d0');
+  for (const z of missions.zones) rect(z.x0, z.z0, z.x1, z.z1, z.done ? '#5be38d' : '#e8e2d0');
+  rect(TOWER.x0, TOWER.z0, TOWER.x1, TOWER.z1, '#6f8796'); rect(PIT.x0, PIT.z0, PIT.x1, PIT.z1, '#2a2219');
+  { const [ox2, oz2] = P(crane2.root.position.x, crane2.root.position.z), ca2 = Math.cos(crane2.slew), sa2 = -Math.sin(crane2.slew); mx.strokeStyle = 'rgba(242,183,5,.6)'; mx.lineWidth = 4; mx.beginPath(); mx.moveTo(ox2 + ca2 * 15 * S * -1, oz2 + sa2 * 15 * S * -1); mx.lineTo(ox2 + ca2 * 45.5 * S, oz2 + sa2 * 45.5 * S); mx.stroke(); }
   // Vinç: çalışma çemberi, bom
   const [ox, oz] = P(0, 0);
   mx.strokeStyle = 'rgba(242,183,5,.35)'; mx.lineWidth = 2; mx.setLineDash([8, 8]); mx.beginPath(); mx.arc(ox, oz, CRANE.rMax * S, 0, 7); mx.stroke(); mx.setLineDash([]);
@@ -273,7 +305,11 @@ function updateHUD() {
     setWarn(ws);
   } else {
     $('eRpm').textContent = ex.rpm.toFixed(0) + ' d/d'; $('eP').textContent = ex.pressure.toFixed(0) + ' bar';
-    $('eMode').textContent = ex.mode === 'kazi' ? 'Kazı' : 'Yürüyüş';
+    $('eMode').textContent = (ex.mode === 'kazi' ? 'Kazı' : 'Yürüyüş') + ' · ' + (ex.power === 'eko' ? 'E' : 'G');
+    $('eFuel').textContent = '%' + (ex.fuel ?? 0).toFixed(0); $('eTemp').textContent = (ex.coolant ?? 0).toFixed(0) + ' °C'; $('eHours').textContent = fmt(ex.hours ?? 0) + ' s';
+    $('eLoadT').textContent = fmt(ex.payload || 0) + ' t';
+    $('lIdle').classList.toggle('on', ex.autoIdle); $('lShare').classList.toggle('on', ex.share < 0.98); $('lLift').classList.toggle('r', (ex.lift || 0) > 0.02);
+    drawGuide($('guide'), ex, world);
     $('eFill').textContent = fmt(ex.fill, 2) + ' m³';
     const tip = ex.tip(tmpV); $('eDepth').textContent = fmt(tip.y) + ' m';
     $('eTruck').textContent = fmt(truck.vol) + ' m³';
@@ -283,6 +319,8 @@ function updateHUD() {
     $('camName2').textContent = CAMS.ex[state.cam];
     const ws = [];
     if (ex.fill >= EX.bucketCap - 0.02) ws.push(['KOVA DOLU', 'amb']);
+    if (ex.stalled) ws.push(['SERT ZEMİN · EMNİYET VALFİ', 'amb']);
+    if ((ex.lift || 0) > 0.06) ws.push(['MAKİNE ÖNDEN KALKTI']);
     if (truck.state !== 'bekle') ws.push([truck.state === 'cik' ? 'KAMYON ÇIKIYOR' : 'KAMYON GERİ GELİYOR', 'amb']);
     setWarn(ws);
   }
@@ -301,7 +339,7 @@ function updateHUD() {
       }
     } else {
       prog = j.progress || 0;
-      live = j.done ? `Tamamlandı · ${j.score} puan` : j.kind === 'trench' ? `<span>Hedef derinliğe kazılan alan %${(prog * 100).toFixed(0)}</span><span>Kazılan ${fmt(ex.dug)} m³</span>` : `<span>Kamyonda ${fmt(truck.vol)} / ${j.target} m³</span>`;
+      live = j.done ? `Tamamlandı · ${j.score} puan` : j.kind === 'zone' ? `<span>Hedef derinliğe kazılan alan %${(prog * 100).toFixed(0)}</span><span>Kazılan ${fmt(ex.dug)} m³</span>` : `<span>Kamyonda ${fmt(truck.vol)} / ${j.target} m³</span>`;
     }
     $('jobL').innerHTML = live; $('jobP').style.width = (prog * 100) + '%';
   }
@@ -309,11 +347,11 @@ function updateHUD() {
 
 function saveState() { /* yeniden yüklemede görev ilerlemesi */ }
 const hot = window.claude?.hot;
-window.__sim = { crane, ex, truck, missions, state, world, camera, renderer };
-hot?.snapshot?.(() => ({ v: state.vehicle, c: missions.crane.map(j => j.done ? j.score : 0), e: missions.ex.map(j => j.done ? j.score : 0) }));
+window.__sim = { crane, crane2, ex, ex2, truck, missions, state, world, camera, renderer, plan };
+hot?.snapshot?.(() => ({ v: state.vehicle, c: missions.crane.map(j => j.done ? j.score : 0), e: missions.ex.map(j => j.done ? j.score : 0), z: missions.zones.slice(1).map(z => [z.x0, z.z0, z.x1, z.z1, z.depth]) }));
 
 // ---------- Döngü ----------
-let last = performance.now(), acc = 0, chartT = 0, clank = [0, 0], impactCool = 0, prevOver = false, smokeT = 0, screenT = 0;
+let autoT = 0, last = performance.now(), acc = 0, chartT = 0, clank = [0, 0], impactCool = 0, prevOver = false, smokeT = 0, screenT = 0;
 const STEP = 1 / 60;
 function frame(now) {
   requestAnimationFrame(frame);
@@ -327,6 +365,9 @@ function frame(now) {
     if (input.was('KeyG')) openJobs();
     if (input.was('F1')) { $('helpOv').classList.remove('hidden'); state.paused = true; }
     if (input.was('KeyN')) $('bSnd').click();
+    if (input.was('KeyJ')) openPlan();
+    if (input.was('KeyK')) { world.terrain.showDesign = !world.terrain.showDesign; world.terrain.refreshAll(); toast(world.terrain.showDesign ? 'Makine kontrol renkleri açık · kırmızı: kazılacak, yeşil: kotta, mavi: fazla kazı' : 'Makine kontrol renkleri kapalı', 2.4); }
+    if (input.was('KeyE') && state.vehicle === 'ex') { ex.power = ex.power === 'eko' ? 'guc' : 'eko'; toast(ex.power === 'eko' ? 'Eko mod · 1700 d/d' : 'Güç modu · 2000 d/d', 1.4); }
     if (input.was('KeyM') && state.vehicle === 'ex') { ex.mode = ex.mode === 'kazi' ? 'yuruyus' : 'kazi'; toast(ex.mode === 'kazi' ? 'Kazı modu' : 'Yürüyüş modu · W/S ileri-geri, A/D dönüş', 1.6); }
     if (input.was('KeyB') && state.vehicle === 'crane') {
       const r = crane.tryAttach(missions.loads); toast(r.msg, 2);
@@ -341,7 +382,13 @@ function frame(now) {
     acc += dt; let n = 0;
     while (acc >= STEP && n < 6) {
       world.update(STEP);
-      crane.update(STEP, { slew: ci.lx, trolley: ci.ly, hoist: ci.ry, rotate: ci.rot }, inp.fine && state.vehicle === 'crane');
+      crane.update(STEP, { slew: -ci.lx, trolley: ci.ly, hoist: ci.ry, rotate: ci.rot }, inp.fine && state.vehicle === 'crane');
+      autoT += STEP;
+      { // KV-2 otomatik çalışma döngüsü
+        const ts = 0.8 + Math.sin(autoT * 0.035) * 0.55, tr = 24 + Math.sin(autoT * 0.05 + 1) * 14, tl = 34 + Math.sin(autoT * 0.045) * 16;
+        crane2.update(STEP, { slew: clamp((ts - crane2.slew) * 4, -1, 1) * 0.7, trolley: clamp((tr - crane2.r) * 0.5, -1, 1) * 0.6, hoist: clamp((crane2.L - tl) * 0.3, -1, 1) * 0.6, rotate: 0 }, false);
+        const k = autoT * 0.6; ex2.update(STEP, { lx: Math.sin(k * 0.21) * 0.35, ly: Math.sin(k * 0.5) * 0.8, rx: Math.sin(k * 0.5 + 1.2) * 0.7, ry: Math.sin(k * 0.37 + 0.4) * 0.7 }, false, null);
+      }
       for (const l of missions.loads) if (!l.attached) { l.updateFree(STEP); l.sync(null); }
       ex.update(STEP, ei, inp.fine && state.vehicle === 'ex', truck);
       truck.update(STEP);
@@ -406,7 +453,8 @@ function frame(now) {
 
 function start(data) {
   if (data?.c) data.c.forEach((s, i) => { if (s) { const j = missions.crane[i]; j.done = true; j.score = s; j.obj.done = true; } });
-  if (data?.e) data.e.forEach((s, i) => { if (s) { missions.ex[i].done = true; missions.ex[i].score = s; } });
+  if (Array.isArray(data?.z)) data.z.forEach(z => missions.addZone(...z));
+  if (data?.e) data.e.forEach((s, i) => { const j = missions.ex[i]; if (s && j) { j.done = true; j.score = s; if (j.zone) j.zone.done = true; } });
   if (data?.v) startVehicle = data.v;
   missions.active.crane = Math.max(0, missions.crane.findIndex(j => !j.done));
   missions.active.ex = Math.max(0, missions.ex.findIndex(j => !j.done));

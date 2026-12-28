@@ -15,9 +15,10 @@ export function loadChart(r) { return Math.min(CRANE.maxLoad, CRANE.maxLoad * 16
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _q = new THREE.Quaternion(), _up = new THREE.Vector3(0, 1, 0);
 
 export class TowerCrane {
-  constructor(scene, world, M) {
+  constructor(scene, world, M, opts = {}) {
     this.scene = scene; this.world = world; this.M = M;
-    this.root = new THREE.Group(); scene.add(this.root);
+    this.C = { ...CRANE, ...opts }; this.label = opts.label || ['VT-550 FLAT-TOP', '8 t · 56 m'];
+    this.root = new THREE.Group(); if (opts.pos) this.root.position.copy(opts.pos); scene.add(this.root); this.root.updateMatrixWorld(true);
     this.slew = 0.6; this.slewVel = 0; this.r = 22; this.rVel = 0; this.L = 20; this.Lvel = 0;
     this.hoistDrum = 0; this.wheelRot = 0; this.anemo = 0;
     this.load = null; this.resting = false; this.impact = 0;
@@ -32,48 +33,63 @@ export class TowerCrane {
 
   // ---------- MODEL ----------
   buildBase() {
+    // Çapraz şasi (X taban) + beton balast blokları + payandalar (referans: flat-top şehir vinçleri)
     const { M } = this; const g = this.root;
-    box(7.5, 1.0, 7.5, M.concrete, 0, -0.1, 0, g);
-    this.world.addPlatform(-3.75, 3.75, -3.75, 3.75, 0.4);
-    // Ankraj ayakları
-    for (const [x, z] of [[-0.85, -0.85], [0.85, -0.85], [-0.85, 0.85], [0.85, 0.85]]) {
-      box(0.5, 0.25, 0.5, M.darkSteel, x, 0.52, z, g);
-      for (const [dx, dz] of [[-.18, -.18], [.18, -.18], [-.18, .18], [.18, .18]]) cyl(0.025, 0.025, 0.12, M.chrome, 6, g, { x: x + dx, y: 0.7, z: z + dz });
+    const beam = M.craneYellow;
+    for (const rot of [0, Math.PI / 2]) {
+      const b = box(9.2, 0.6, 0.55, beam, 0, 0.5, 0, g); b.rotation.y = rot;
+      for (const s of [-1, 1]) {
+        const ex = Math.cos(rot) * s * 4.4, ez = -Math.sin(rot) * s * 4.4;
+        box(1.3, 0.25, 1.3, M.concreteDark, ex, 0.12, ez, g); // beton ayak
+        box(0.9, 0.06, 0.9, M.darkSteel, ex, 0.27, ez, g);    // çelik yayma plakası
+        for (const [dx, dz] of [[-.32, -.32], [.32, -.32], [-.32, .32], [.32, .32]]) cyl(0.03, 0.03, 0.1, M.chrome, 6, g, { x: ex + dx, y: 0.33, z: ez + dz });
+      }
     }
-    // Temel çevresi bariyer
+    box(2.1, 0.8, 2.1, beam, 0, 0.6, 0, g); // merkez düğüm
+    // Balast blokları (iki taraf, iki sıra)
+    for (const sx of [-1, 1]) for (let k = 0; k < 2; k++) for (const sz of [-1, 1]) {
+      const bl = box(1.15, 0.95, 1.6, M.concrete, sx * 2.15, 1.27 + k * 0.97, sz * 0.82, g);
+      const lug = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.022, 6, 10), M.steel); lug.position.set(sx * 2.15, 1.76 + k * 0.97, sz * 0.82); lug.rotation.x = Math.PI / 2; g.add(lug);
+    }
+    this.world.addPlatform(-4.6, 4.6, -4.6, 4.6, 0.8);
+    this.world.addPlatform(-2.75, -1.55, -1.65, 1.65, 2.72); this.world.addPlatform(1.55, 2.75, -1.65, 1.65, 2.72);
+    // Payandalar: kollardan kuleye
+    const st = new MemberBatch(M.craneYellow, { box: true });
+    for (const [x, z] of [[3.4, 0], [-3.4, 0], [0, 3.4], [0, -3.4]]) st.add(V(x, 0.8, z), V(Math.sign(x) * 0.85, 5.2, Math.sign(z) * 0.85), 0.075);
+    g.add(st.build());
+    // Temel çevresi bariyer + elektrik panosu
     const rail = new MemberBatch(M.craneRed, { seg: 6 });
-    for (const [ax, az, bx, bz] of [[-4.5, -4.5, 4.5, -4.5], [4.5, -4.5, 4.5, 4.5], [4.5, 4.5, -4.5, 4.5], [-4.5, 4.5, -4.5, -4.5]]) {
+    for (const [ax, az, bx, bz] of [[-5.6, -5.6, 5.6, -5.6], [5.6, -5.6, 5.6, 5.6], [5.6, 5.6, -5.6, 5.6], [-5.6, 5.6, -5.6, -5.6]]) {
       for (let t = 0; t <= 1.001; t += 0.25) rail.add(V(ax + (bx - ax) * t, 0, az + (bz - az) * t), V(ax + (bx - ax) * t, 1.1, az + (bz - az) * t), 0.03);
       rail.add(V(ax, 1.05, az), V(bx, 1.05, bz), 0.03); rail.add(V(ax, 0.55, az), V(bx, 0.55, bz), 0.025);
     }
     g.add(rail.build());
-    // Elektrik panosu
-    box(0.8, 1.6, 0.4, M.galv, 3.0, 1.2, -4.2, g);
-    box(0.7, 0.25, 0.42, M.craneRed, 3.0, 1.85, -4.2, g);
+    box(0.8, 1.6, 0.4, M.galv, 3.6, 0.8, -5.3, g);
+    box(0.7, 0.25, 0.42, M.craneRed, 3.6, 1.65, -5.3, g);
   }
 
   buildMast() {
-    const { M } = this; const C = CRANE, w = 0.85, y0 = 0.4;
+    const { M } = this; const C = this.C, w = 0.85, y0 = 0.9;
     const chords = new MemberBatch(M.craneYellow, { box: true }), lac = new MemberBatch(M.craneYellow, { seg: 6 });
     const corners = [[-w, -w], [w, -w], [w, w], [-w, w]];
     const nSec = Math.round((C.H - y0) / 3);
     const plates = [];
     for (let s = 0; s < nSec; s++) {
-      const ya = y0 + s * 3, yb = ya + 3;
+      const ya = y0 + s * 3, yb = ya + 3, ym = ya + 1.5;
       for (const [x, z] of corners) chords.add(V(x, ya, z), V(x, yb, z), 0.085);
       for (let f = 0; f < 4; f++) {
         const [x1, z1] = corners[f], [x2, z2] = corners[(f + 1) % 4];
-        lac.add(V(x1, ya + 0.1, z1), V(x2, ya + 0.1, z2), 0.045);
-        // K tipi çapraz örgü
-        lac.add(V(x1, ya + 0.1, z1), V((x1 + x2) / 2, ya + 1.5, (z1 + z2) / 2), 0.04);
-        lac.add(V(x2, ya + 0.1, z2), V((x1 + x2) / 2, ya + 1.5, (z1 + z2) / 2), 0.04);
-        lac.add(V((x1 + x2) / 2, ya + 1.5, (z1 + z2) / 2), V(x1, yb - 0.1, z1), 0.04);
-        lac.add(V((x1 + x2) / 2, ya + 1.5, (z1 + z2) / 2), V(x2, yb - 0.1, z2), 0.04);
+        // Yatay + Z çapraz (zikzak) örgü
+        lac.add(V(x1, ya + 0.12, z1), V(x2, ya + 0.12, z2), 0.045);
+        lac.add(V(x1, ym, z1), V(x2, ym, z2), 0.032);
+        lac.add(V(x1, ya + 0.12, z1), V(x2, ym, z2), 0.04);
+        lac.add(V(x2, ym, z2), V(x1, yb - 0.12, z1), 0.04);
       }
+      // iç yatay çapraz (diyafram)
+      if (s % 3 === 0) lac.add(V(-w, ya + 0.12, -w), V(w, ya + 0.12, w), 0.03);
       for (const [x, z] of corners) plates.push([x, ya, z]);
     }
     this.root.add(chords.build(), lac.build());
-    // Seksiyon bağlantı lamaları (cıvatalı)
     const pm = new THREE.InstancedMesh(new THREE.BoxGeometry(0.26, 0.32, 0.26), M.craneYellow, plates.length);
     const bm = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.03, 0.03, 0.32, 6), M.darkSteel, plates.length * 2);
     const m4 = new THREE.Matrix4();
@@ -83,22 +99,26 @@ export class TowerCrane {
       m4.makeRotationX(Math.PI / 2); m4.setPosition(x + Math.sign(x) * 0.14, y - 0.08, z); bm.setMatrixAt(i * 2 + 1, m4);
     });
     pm.castShadow = bm.castShadow = true; this.root.add(pm, bm);
-    // İç merdiven + dinlenme sahanlıkları + sırt koruması
+    // İç merdiven, sırt kafesi, dinlenme sahanlıkları
     const lad = new MemberBatch(M.galv, { seg: 5 });
     const lx = -0.55, lz = 0.6;
     lad.add(V(lx - 0.22, y0, lz), V(lx - 0.22, C.H, lz), 0.022); lad.add(V(lx + 0.22, y0, lz), V(lx + 0.22, C.H, lz), 0.022);
     for (let y = y0 + 0.3; y < C.H; y += 0.3) lad.add(V(lx - 0.22, y, lz), V(lx + 0.22, y, lz), 0.014);
-    for (let y = y0 + 2; y < C.H; y += 1.0) { // sırt kafesi halkaları
+    for (let y = y0 + 2.5; y < C.H; y += 1.0) {
       const pts = 8; for (let i = 0; i < pts; i++) { const a0 = Math.PI * i / pts, a1 = Math.PI * (i + 1) / pts; lad.add(V(lx - Math.cos(a0) * 0.35, y, lz - Math.sin(a0) * 0.6), V(lx - Math.cos(a1) * 0.35, y, lz - Math.sin(a1) * 0.6), 0.012); }
     }
     this.root.add(lad.build());
     for (let y = y0 + 9; y < C.H; y += 9) { const p = box(1.5, 0.04, 1.5, M.grating, 0, y, 0, this.root); p.castShadow = false; }
-    // Kule tepe adaptörü
     box(2.0, 0.4, 2.0, M.craneYellow, 0, C.H - 0.2, 0, this.root);
+    // Kule kimlik levhası (mavi)
+    const t = textTexture([this.label[0].split(' ')[0], this.label[1]], { w: 256, h: 512, bg: '#1550a8', fg: '#ffffff', font: 'bold 50px Arial' });
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 1.5), new THREE.MeshStandardMaterial({ map: t, roughness: 0.5 }));
+    sign.position.set(0, C.H - 9, w + 0.1); this.root.add(sign);
+    const s2 = sign.clone(); s2.position.z = -w - 0.1; s2.rotation.y = Math.PI; this.root.add(s2);
   }
 
   buildSlewing() {
-    const { M } = this; const C = CRANE;
+    const { M } = this; const C = this.C;
     this.slewG = new THREE.Group(); this.slewG.position.y = C.H; this.root.add(this.slewG);
     const g = this.slewG;
     cyl(1.15, 1.15, 0.28, M.darkSteel, 40, g, { y: 0.14 });
@@ -128,7 +148,7 @@ export class TowerCrane {
   }
 
   buildJib() {
-    const { M } = this; const C = CRANE, g = this.slewG, y = C.JY, hz = 0.8, ht = 1.75, x0 = 1.3, x1 = C.jibTip, P = 2.5;
+    const { M } = this; const C = this.C, g = this.slewG, y = C.JY, hz = 0.8, ht = 1.75, x0 = 1.3, x1 = C.jibTip, P = 2.5;
     const ch = new MemberBatch(M.craneYellow, { box: true }), lac = new MemberBatch(M.craneYellow, { seg: 6 });
     ch.add(V(x0, y, -hz), V(x1, y, -hz), 0.1); ch.add(V(x0, y, hz), V(x1, y, hz), 0.1);
     ch.add(V(x0 - 0.1, y + ht, 0), V(x1 - 1.25, y + ht, 0), 0.09);
@@ -155,20 +175,20 @@ export class TowerCrane {
     box(0.3, 0.4, 1.8, M.craneRed, x1 + 0.1, y + 0.1, 0, g);
     const tl = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), M.redLight); tl.position.set(x1 + 0.1, y + 0.45, 0); g.add(tl); this.lights.push(tl);
     // Yük diyagramı tabelaları (bom üzerinde)
-    for (const r of [15, 25, 35, 45, 56]) {
+    for (const r of [15, 25, 35, 45, 56].filter(r => r < C.jibTip - 1)) {
       const t = textTexture([`${loadChart(r).toFixed(1).replace('.', ',')} t`, `${r} m`], { w: 256, h: 256, bg: '#ffffff', fg: '#c40f0f', font: 'bold 78px Arial' });
       const pl = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.9), new THREE.MeshStandardMaterial({ map: t, side: THREE.DoubleSide, roughness: 0.6 }));
       pl.position.set(r, y + 0.95, hz + 0.08); g.add(pl);
       const pl2 = pl.clone(); pl2.position.z = -hz - 0.08; pl2.rotation.y = Math.PI; g.add(pl2);
     }
     // Model levhası
-    const brand = textTexture(['VT-550 FLAT-TOP', '8 t · 56 m'], { w: 1024, h: 256, bg: '#f2b705', fg: '#111111', font: 'bold 92px Arial', border: false });
+    const brand = textTexture(this.label, { w: 1024, h: 256, bg: '#f2b705', fg: '#111111', font: 'bold 92px Arial', border: false });
     const bp = new THREE.Mesh(new THREE.PlaneGeometry(5.5, 1.3), new THREE.MeshStandardMaterial({ map: brand, side: THREE.DoubleSide, roughness: 0.5 }));
     bp.position.set(-7, C.JY + 1.25, 1.17); this.brand = bp;
   }
 
   buildCounterJib() {
-    const { M } = this; const C = CRANE, g = this.slewG, y = C.JY, x0 = -1.3, x1 = C.cjEnd;
+    const { M } = this; const C = this.C, g = this.slewG, y = C.JY, x0 = -1.3, x1 = C.cjEnd;
     const ch = new MemberBatch(M.craneYellow, { box: true }), lac = new MemberBatch(M.craneYellow, { seg: 6 });
     for (const z of [-1.0, 1.0]) { ch.add(V(x0, y, z), V(x1, y, z), 0.16); ch.add(V(x0, y + 0.6, z), V(x1 + 2, y + 0.6, z), 0.07); }
     for (let x = x0; x >= x1 - 0.01; x -= 1.7) {
@@ -273,7 +293,7 @@ export class TowerCrane {
   }
 
   buildTrolley() {
-    const { M } = this; const C = CRANE;
+    const { M } = this; const C = this.C;
     const t = new THREE.Group(); this.slewG.add(t); this.trolley = t;
     box(1.7, 0.2, 0.25, M.craneYellow, 0, -0.2, -0.65, t); box(1.7, 0.2, 0.25, M.craneYellow, 0, -0.2, 0.65, t);
     box(0.25, 0.18, 1.3, M.craneYellow, -0.7, -0.22, 0, t); box(0.25, 0.18, 1.3, M.craneYellow, 0.7, -0.22, 0, t);
@@ -342,7 +362,7 @@ export class TowerCrane {
   loadPct() { return this.hangingMass() / loadChart(this.r) * 100; }
 
   update(dt, input, fine) {
-    const C = CRANE, w = this.world.wind;
+    const C = this.C, w = this.world.wind;
     const k = fine ? 0.3 : 1;
     let cs = input.slew, ct = input.trolley, ch = input.hoist;
     // Limitler
@@ -447,9 +467,9 @@ export class TowerCrane {
     // Bom boyunca halatlar (yerel)
     const y = CRANE.JY - 0.15;
     placeBetween(this.jibRopes[0], V(1.3, y, 0), V(this.r - 0.3, y, 0), 0.01);
-    placeBetween(this.jibRopes[1], V(this.r + 0.3, y, 0), V(CRANE.jibTip, y, 0), 0.01);
+    placeBetween(this.jibRopes[1], V(this.r + 0.3, y, 0), V(this.C.jibTip, y, 0), 0.01);
     placeBetween(this.jibRopes[2], V(1.3, CRANE.JY - 0.05, 0.3), V(this.r - 0.8, CRANE.JY - 0.05, 0.3), 0.007);
-    placeBetween(this.jibRopes[3], V(this.r + 0.8, CRANE.JY - 0.05, 0.3), V(CRANE.jibTip, CRANE.JY - 0.05, 0.3), 0.007);
+    placeBetween(this.jibRopes[3], V(this.r + 0.8, CRANE.JY - 0.05, 0.3), V(this.C.jibTip, CRANE.JY - 0.05, 0.3), 0.007);
     placeBetween(this.cjRope, V(-6.5, CRANE.JY + 1.3, 0), V(1.3, y, 0), 0.01);
     // Yük
     const hp = this.hookPoint(new THREE.Vector3());

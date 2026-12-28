@@ -12,6 +12,7 @@ export class DigTerrain {
       const w = Math.min(1, e);
       this.h[j * this.n + i] = w * (Math.sin(i * 0.11) * Math.cos(j * 0.09) * 0.08 + Math.sin(i * 0.031 + j * 0.05) * 0.06);
     }
+    this.h0 = this.h.slice(); // doğal zemin (kazı/dolgu farkı için)
     const geo = new THREE.PlaneGeometry(size, size, this.n - 1, this.n - 1);
     geo.rotateX(-Math.PI / 2);
     geo.translate(x0 + size / 2, 0, z0 + size / 2);
@@ -28,6 +29,8 @@ export class DigTerrain {
     this.dirty = true; this.minI = 0; this.maxI = this.n - 1; this.minJ = 0; this.maxJ = this.n - 1;
     this.sync();
   }
+  refreshAll() { this.mark(0, 0, this.n - 1, this.n - 1); }
+  natural(x, z) { const i = Math.round((x - this.x0) / this.cell), j = Math.round((z - this.z0) / this.cell); return (i < 0 || j < 0 || i >= this.n || j >= this.n) ? 0 : this.h0[j * this.n + i]; }
   inside(x, z) { return x > this.x0 && z > this.z0 && x < this.x0 + this.size && z < this.z0 + this.size; }
   heightAt(x, z) {
     const fx = (x - this.x0) / this.cell, fz = (z - this.z0) / this.cell;
@@ -106,8 +109,23 @@ export class DigTerrain {
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
       const k = j * n + i; const h = this.h[k];
       pos.setY(k, h);
-      const dark = h < -0.05 ? Math.max(0.6, 1 + h * 0.12) : (h > 0.15 ? 1.08 : 1);
-      col.setXYZ(k, dark, dark * 0.97, dark * 0.95);
+      // Zemin katmanları: bitkisel toprak → kil → çakıllı sert zemin
+      let r = 1, g = 0.97, b = 0.95;
+      if (h < -2.0) { r = 1.25; g = 1.18; b = 1.05; }
+      else if (h < -0.5) { r = 1.22; g = 0.86; b = 0.66; }
+      else if (h < -0.05) { r = 0.9; g = 0.86; b = 0.82; }
+      else if (h > 0.15) { r = 1.1; g = 1.06; b = 1.0; }
+      // Makine kontrol (3D tasarım yüzeyi) renklendirmesi
+      if (this.showDesign && this.designFn) {
+        const d = this.designFn(this.x0 + i * this.cell, this.z0 + j * this.cell);
+        if (d != null) {
+          const diff = h - d;
+          if (diff > 0.08) { const t = Math.min(1, diff / 1.5); r = 1.3 + t * 0.4; g = 0.75 - t * 0.35; b = 0.55 - t * 0.25; }
+          else if (diff < -0.08) { r = 0.55; g = 0.75; b = 1.6; }
+          else { r = 0.55; g = 1.5; b = 0.6; }
+        }
+      }
+      col.setXYZ(k, r, g, b);
     }
     pos.needsUpdate = true; col.needsUpdate = true;
     this.geo.computeVertexNormals();

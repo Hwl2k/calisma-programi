@@ -335,45 +335,68 @@ export class Excavator {
   placeOnGround() {
     const c = Math.cos(this.yaw), s = Math.sin(this.yaw);
     const sample = (lx, lz) => this.world.ground(this.pos.x + lx * c + lz * s, this.pos.z - lx * s + lz * c);
-    const f = (sample(1.6, -1) + sample(1.6, 1)) / 2, b = (sample(-1.6, -1) + sample(-1.6, 1)) / 2;
-    const l = (sample(1.6, -1) + sample(-1.6, -1)) / 2, r = (sample(1.6, 1) + sample(-1.6, 1)) / 2;
-    const ty = Math.max(f, b, l, r) - 0.05 * 0 + Math.min(0, 0);
-    this.pos.y += (((f + b) / 2 + Math.max(0, Math.max(f, b) - (f + b) / 2)) - this.pos.y) * 0.3;
-    this.pitch += (Math.atan2(f - b, 3.2) - this.pitch) * 0.2;
-    this.roll += (Math.atan2(l - r, 2.0) - this.roll) * 0.2;
+    const fl = sample(1.6, -1), fr = sample(1.6, 1), bl = sample(-1.6, -1), br = sample(-1.6, 1);
+    const f = (fl + fr) / 2, b = (bl + br) / 2, l = (fl + bl) / 2, r = (fr + br) / 2;
+    const lift = this.lift || 0, sw = this.swing;
+    const ty = Math.max(f, b, l, r) - Math.abs(f - b) * 0.25 - Math.abs(l - r) * 0.25 + lift * 1.4;
+    this.pos.y += (ty - this.pos.y) * 0.3;
+    this.pitch += (Math.atan2(f - b, 3.2) + lift * Math.cos(sw) - this.pitch) * 0.25;
+    this.roll += (Math.atan2(l - r, 2.0) + lift * Math.sin(sw) - this.roll) * 0.25;
   }
+
+  // Zemin katmanı sertliği (bitkisel toprak / kil / çakıllı sert zemin)
+  hardness(y) { return y > -0.5 ? 0.45 : y > -2.0 ? 0.85 : 1.45; }
 
   update(dt, input, fine, truck) {
     const k = fine ? 0.35 : 1;
     const prev = { boom: this.boom, arm: this.arm, bucket: this.bucket, swing: this.swing };
-    let flow = 0;
-    if (this.mode === 'yuruyus') {
-      // Yürüyüş: W/S ileri-geri, A/D yerinde dönüş (karşı palet)
+    const anyInput = Math.abs(input.lx) + Math.abs(input.ly) + Math.abs(input.rx) + Math.abs(input.ry) > 0.05;
+    // Motor: güç modu / eko mod, otomatik rölanti (4 sn hareketsizlikte)
+    this.idleT = anyInput ? 0 : (this.idleT || 0) + dt;
+    this.autoIdle = this.idleT > 4;
+    const rated = this.power === 'eko' ? 1700 : 2000;
+    const resist = this.resist || 0;
+    const rpmTarget = !this.engineOn ? 0 : this.autoIdle ? 1000 : rated - 380 * resist - 120 * Math.min(1, (this.flow || 0) * 0.5);
+    this.rpm = approach(this.rpm, rpmTarget, (rpmTarget > this.rpm ? 700 : 900) * dt);
+    // Hidrolik pompa debisi: devirle orantılı; talepler toplamı aşarsa paylaştırılır (öncelik yok)
+    const travel = this.mode === 'yuruyus';
+    const dem = {
+      boom: Math.abs(input.ry), arm: travel ? 0 : Math.abs(input.ly), bucket: Math.abs(input.rx) * 0.6,
+      swing: travel ? 0 : Math.abs(input.lx) * 0.7, tracks: travel ? (Math.abs(input.ly) + Math.abs(input.lx)) * 0.9 : 0,
+    };
+    const sum = dem.boom + dem.arm + dem.bucket + dem.swing + dem.tracks;
+    const cap = 2.3 * (this.rpm / 2000) * (this.power === 'eko' ? 0.88 : 1);
+    const share = sum > cap ? cap / sum : 1;
+    this.share = share;
+    const payload = this.fill * 1.6; // gevşek toprak ~1,6 t/m³
+    const r1 = 1 - resist * 0.85; // kazı direnci altında yavaşlama
+    if (travel) {
       const f = input.ly, t = input.lx;
-      this.trackL = approach(this.trackL, clamp(f + t, -1, 1) * EX.trackMax * k, 1.5 * dt);
-      this.trackR = approach(this.trackR, clamp(f - t, -1, 1) * EX.trackMax * k, 1.5 * dt);
+      this.trackL = approach(this.trackL, clamp(f + t, -1, 1) * EX.trackMax * k * share, 1.5 * dt);
+      this.trackR = approach(this.trackR, clamp(f - t, -1, 1) * EX.trackMax * k * share, 1.5 * dt);
       this.swingVel = approach(this.swingVel, 0, EX.swingAcc * dt);
+      this.vel.arm = approach(this.vel.arm, 0, 2 * dt);
     } else {
       this.trackL = approach(this.trackL, 0, 2 * dt); this.trackR = approach(this.trackR, 0, 2 * dt);
-      this.swingVel = approach(this.swingVel, input.lx * EX.swingMax * k, EX.swingAcc * dt * (input.lx ? 1 : 1.4));
-      // ISO düzeni: sol kol ileri/geri = arm, sağ kol ileri/geri = bom, sağ kol sağ/sol = kova
-      this.vel.arm = approach(this.vel.arm, input.ly * EX.arm.rate * k, 1.6 * dt);
+      // Kule dönüşü: kova yüküyle atalet artar
+      const sAcc = EX.swingAcc / (1 + payload * 0.25);
+      this.swingVel = approach(this.swingVel, input.lx * EX.swingMax * k * share, sAcc * dt * (input.lx ? 1 : 1.4));
+      // ISO: sol kol ileri/geri = arm, sağ kol ileri/geri = bom, sağ kol sağ/sol = kova
+      this.vel.arm = approach(this.vel.arm, input.ly * EX.arm.rate * k * share * (input.ly < 0 ? r1 : 1), 1.6 * dt);
     }
-    this.vel.boom = approach(this.vel.boom, input.ry * EX.boom.rate * k, 1.2 * dt);
-    this.vel.bucket = approach(this.vel.bucket, input.rx * EX.bucket.rate * k, 3 * dt);
-    if (this.mode === 'yuruyus') this.vel.arm = approach(this.vel.arm, 0, 2 * dt);
+    const boomUp = input.ry > 0 ? 1 - payload * 0.12 : 1.1; // yüklü kaldırma yavaş, indirme ağırlıkla hızlı
+    this.vel.boom = approach(this.vel.boom, input.ry * EX.boom.rate * k * share * boomUp * (input.ry < 0 ? r1 : 1), 1.2 * dt);
+    this.vel.bucket = approach(this.vel.bucket, input.rx * EX.bucket.rate * k * share * (input.rx < 0 ? r1 : 1), 3 * dt);
     this.swing -= this.swingVel * dt;
     this.boom = clamp(this.boom + this.vel.boom * dt, EX.boom.min, EX.boom.max);
     this.arm = clamp(this.arm + this.vel.arm * dt, EX.arm.min, EX.arm.max);
     this.bucket = clamp(this.bucket + this.vel.bucket * dt, EX.bucket.min, EX.bucket.max);
-    flow = Math.abs(this.vel.boom) / EX.boom.rate + Math.abs(this.vel.arm) / EX.arm.rate + Math.abs(this.vel.bucket) / EX.bucket.rate * 0.5 + Math.abs(this.swingVel) / EX.swingMax + (Math.abs(this.trackL) + Math.abs(this.trackR)) / EX.trackMax * 0.6;
+    const flow = Math.abs(this.vel.boom) / EX.boom.rate + Math.abs(this.vel.arm) / EX.arm.rate + Math.abs(this.vel.bucket) / EX.bucket.rate * 0.5 + Math.abs(this.swingVel) / EX.swingMax + (Math.abs(this.trackL) + Math.abs(this.trackR)) / EX.trackMax * 0.6;
     // Paletler
     const v = (this.trackL + this.trackR) / 2, w = (this.trackR - this.trackL) / (2 * this.gauge);
     if (Math.abs(v) > 1e-4 || Math.abs(w) > 1e-4) {
       const nx = this.pos.x + Math.cos(this.yaw) * v * dt, nz = this.pos.z - Math.sin(this.yaw) * v * dt;
-      // şantiye sınırları + vinç temeli + bina
-      const blocked = Math.abs(nx) < 6 && Math.abs(nz) < 6 || nx < -70 || nx > 75 || nz < -50 || nz > 55 || (nx > 14 && nx < 42 && nz > -11 && nz < 11);
-      if (!blocked) { this.pos.x = nx; this.pos.z = nz; }
+      if (!this.world.blocked(nx, nz)) { this.pos.x = nx; this.pos.z = nz; }
       this.yaw += w * dt;
       this.trackOffL += this.trackL * dt; this.trackOffR += this.trackR * dt;
       this.updateTracks();
@@ -387,31 +410,40 @@ export class Excavator {
     const tipW = this.tip(new THREE.Vector3());
     const T = this.world.terrain;
     const gnd = this.world.ground(tipW.x, tipW.z);
-    this.digging = false;
+    this.digging = false; let res = 0, stalled = false;
     if (tipW.y < gnd - 0.02) {
+      const hard = this.hardness(tipW.y);
+      res = clamp((gnd - tipW.y) * hard * 1.6, 0, 0.92);
       if (T.inside(tipW.x, tipW.z) && this.fill < EX.bucketCap) {
-        // bıçak yanal yönü = kova grubunun z ekseni
         const lat = this.bucketG.localToWorld(V(0, 0, 1)).sub(this.bucketG.localToWorld(V(0, 0, 0))).normalize();
         const opening = this.openingDir();
         const scoop = opening.y > -0.3; // ağız aşağı bakmıyorsa toprak kovaya girer
-        // Kesme hacmi: bıçağın ağız yönündeki hızı × genişlik × kesme kalınlığı
+        // Kesme hacmi = bıçağın ağız yönündeki hızı × genişlik × kesme kalınlığı / sertlik
         const mv = _w.subVectors(tipW, this.prevTip || tipW);
-        const cut = Math.max(0, mv.dot(opening)) * 1.0 * clamp(gnd - tipW.y, 0.05, 0.45) * 1.6 + 0.0004;
-        const vol = T.dig(tipW, lat, 1.0, Math.min(cut, (EX.bucketCap - this.fill) * (scoop ? 1 : 0.05)));
-        this.fill += scoop ? vol : 0;
+        const cut = (Math.max(0, mv.dot(opening)) * 1.0 * clamp(gnd - tipW.y, 0.05, 0.45) * 1.8 + 0.0003) / hard;
+        const swell = 1.25; // kabarma: yerinde 1 m³ → kovada 1,25 m³
+        const vol = T.dig(tipW, lat, 1.0, Math.min(cut, (EX.bucketCap - this.fill) / swell * (scoop ? 1 : 0.05)));
+        this.fill += scoop ? vol * swell : 0;
         this.dug += vol;
-        this.digging = vol > 0.0005;
-        this.load = Math.min(1, this.load + vol * 8);
-      }
+        this.digging = vol > 0.0004;
+      } else if (!T.inside(tipW.x, tipW.z)) res = 0.92; // sıkıştırılmış saha zemini / beton
       const after = this.tip(new THREE.Vector3());
       const g2 = this.world.ground(after.x, after.z);
-      if (after.y < g2 - 0.4) { // sert zemin/dolu kova: hareket durdurulur
-        Object.assign(this, prev); this.vel.boom = Math.max(0, this.vel.boom); this.vel.arm *= 0.3; this.swingVel *= 0.3; this.updatePose();
-        this.load = 1;
+      const penA = g2 - after.y, penP = this.pen || 0;
+      if ((penA > 0.4 && penA > penP + 0.003) || (!T.inside(after.x, after.z) && penA > 0.05 && penA > penP + 0.003)) {
+        Object.assign(this, prev); this.vel.arm *= 0.3; this.swingVel *= 0.3; this.updatePose();
+        stalled = true;
       }
     }
+    // Bomu yere bastırınca makinenin önü kalkar (gerçek ekskavatör davranışı)
+    if (stalled && input.ry < -0.2 && !travel) this.lift = Math.min(0.13, (this.lift || 0) + dt * 0.12 * -input.ry);
+    else this.lift = Math.max(0, (this.lift || 0) - dt * (input.ry > 0 ? 0.25 : 0.06));
+    if (this.lift > 0 && stalled) this.vel.boom = Math.min(0, this.vel.boom);
+    else if (stalled) this.vel.boom = Math.max(0, this.vel.boom);
+    this.resist = approach(this.resist || 0, stalled ? 1 : res, dt * 4);
+    { const tp = this.tip(_w); this.pen = Math.max(0, this.world.ground(tp.x, tp.z) - tp.y); }
+    this.stalled = stalled;
     this.prevTip = this.tip(this.prevTip || new THREE.Vector3());
-    // Kamyon kasası çarpışması (kova kasanın içine giremez – kenar üstü)
     if (truck && truck.hitTest(this.tip(_w))) { Object.assign(this, prev); this.vel.boom = Math.max(0, this.vel.boom); this.updatePose(); }
     // Boşaltma
     this.spilling = false;
@@ -421,19 +453,23 @@ export class Excavator {
       this.fill -= rate; this.spilling = true;
       const c = this.bucketG.localToWorld(V(0.7, 0.1, 0));
       if (truck && truck.inBed(c)) { truck.add(rate); this.dumpedTruck += rate; }
-      else if (T.inside(c.x, c.z)) T.deposit(c.x, c.z, rate);
+      else if (T.inside(c.x, c.z)) T.deposit(c.x, c.z, rate / 1.25);
       this.spillPos = c;
     }
     this.soil.visible = this.fill > 0.02;
     if (this.soil.visible) { const s = Math.cbrt(this.fill / EX.bucketCap); this.soil.scale.set(0.9 * s + 0.1, 0.9 * s + 0.1, 0.95); }
-    // Motor devri (yük algılamalı)
-    this.load = approach(this.load, Math.min(1, flow * 0.5), dt * 1.5);
-    const target = this.engineOn ? 1050 + 850 * Math.min(1, flow * 0.6 + this.load * 0.4) : 0;
-    this.rpm = approach(this.rpm, target, 900 * dt);
-    this.pressure = 30 + 300 * Math.min(1, this.load * 0.8 + flow * 0.25);
+    // Göstergeler: basınç (emniyet valfi 343 bar), yük, yakıt, saat, soğutma suyu
     this.flow = flow;
+    this.load = approach(this.load, Math.min(1, flow * 0.35 + this.resist * 0.7), dt * 2);
+    this.pressure = this.stalled ? 343 : 35 + 300 * Math.min(1, this.resist * 0.9 + flow * 0.18 + payload * 0.04);
+    this.hours = (this.hours ?? 4812.3) + dt / 3600;
+    this.fuel = Math.max(0, (this.fuel ?? 78) - dt * (0.0008 + this.load * 0.004) * (this.rpm / 2000));
+    this.coolant = approach(this.coolant ?? 62, 84 + this.load * 8, dt * 0.4);
+    this.payload = payload;
+    const dz = this.world.design?.(tipW.x, tipW.z);
+    this.designDiff = dz == null ? null : tipW.y - dz;
     // Kollar
-    this.levers[0].rotation.set(-input.lx * 0.3, 0, (this.mode === 'yuruyus' ? 0 : input.ly) * -0.3);
+    this.levers[0].rotation.set(-input.lx * 0.3, 0, (travel ? 0 : input.ly) * -0.3);
     this.levers[1].rotation.set(-input.rx * 0.3, 0, -input.ry * 0.3);
     this.travelLevers[0].rotation.z = -this.trackL * 0.3; this.travelLevers[1].rotation.z = -this.trackR * 0.3;
     this.beacon.rotation.y += dt * 8;

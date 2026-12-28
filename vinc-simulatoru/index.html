@@ -49,6 +49,7 @@ body:not(.run) #top,body:not(.run) #panel,body:not(.run) #mini,body:not(.run) #h
 .lmi .b i{position:absolute;inset:0 auto 0 0;width:0;background:var(--grn);transition:width .1s}
 .lmi .b s{position:absolute;top:0;bottom:0;width:2px;background:#fff;left:81.8%}
 #chart{width:100%;height:84px;display:block;margin-top:8px}
+#guide{width:100%;height:104px;display:block;margin-top:8px;border-radius:6px}
 .lamps{display:flex;gap:5px;margin-top:8px;flex-wrap:wrap}.lamps span{font:600 11px Barlow;padding:2px 7px;border-radius:4px;background:#24282c;color:#7c838a}.lamps span.on{background:var(--grn);color:#062}.lamps span.r{background:var(--red);color:#fff}
 
 #mini{position:fixed;right:12px;bottom:12px;width:190px;height:190px;border-radius:10px;background:var(--pan);border:1px solid var(--line);z-index:5}
@@ -68,7 +69,7 @@ body:not(.run) #top,body:not(.run) #panel,body:not(.run) #mini,body:not(.run) #h
   #panel{left:8px;bottom:172px;width:min(290px,64vw);padding:7px 10px}
   #panel h2{font-size:13px}#panel h2 b{display:none}
   #panel .grid{gap:2px 8px;margin-top:4px}#panel .grid div{font-size:11px}#panel .grid div b{font-size:18px}
-  #panel .grid div:nth-child(n+4){display:none}#chart,.lamps{display:none!important}.lmi{margin-top:5px}
+  #panel .grid div:nth-child(n+4){display:none}#chart,#guide,.lamps{display:none!important}.lmi{margin-top:5px}
   #mini{display:none}#hint{display:none}#bCam,#bHelp{display:none}
   #job{max-width:56vw;padding:7px 10px}#job p{display:none}#job h3{font-size:16px}#job .live{font-size:13px;gap:8px}
   #toast{font-size:18px;top:44%}
@@ -102,6 +103,11 @@ select{font:600 15px Barlow;background:#23272b;color:var(--ink);border:1px solid
 #loading{position:fixed;inset:0;display:grid;place-items:center;z-index:30;background:#121416;font:700 22px "Barlow Condensed";color:var(--y)}
 #loading small{display:block;color:var(--mut);font:500 14px Barlow;text-align:center;margin-top:6px}
 .stars{font-size:40px;color:var(--y);letter-spacing:4px}
+#planOv .card{width:min(1200px,100%)}
+#planC{width:100%;height:min(62vh,620px);display:block;margin-top:10px;border-radius:8px;touch-action:none;cursor:crosshair}
+#zoneList span{font:600 13px Barlow;background:#23272b;border:1px solid var(--line);border-radius:6px;padding:4px 4px 4px 10px;display:inline-flex;gap:6px;align-items:center}
+#zoneList span button{min-height:30px;padding:0 8px;font-size:13px}
+button:disabled{opacity:.45;cursor:default}
 @media (max-width:640px){.pick,.help{grid-template-columns:minmax(0,1fr)}.card{padding:18px}#tools button{padding:0 10px}}
 @media (prefers-reduced-motion:reduce){#warn span{animation:none}}
 </style>
@@ -117,6 +123,7 @@ select{font:600 15px Barlow;background:#23272b;color:var(--ink);border:1px solid
   <div id="job"><h3 id="jobT">—</h3><p id="jobB"></p><div class="live" id="jobL"></div><div class="bar"><i id="jobP"></i></div></div>
   <div id="tools">
     <button id="bJobs" title="Görevler (G)">Görevler</button>
+    <button id="bPlan" title="Proje paftaları (J)">Proje</button>
     <button id="bCam" title="Kamera (C)">Kamera</button>
     <button id="bVeh" title="Araç değiştir (Tab)">Ekskavatör</button>
     <button id="bSnd" title="Ses (N)">Ses</button>
@@ -142,17 +149,21 @@ select{font:600 15px Barlow;background:#23272b;color:var(--ink);border:1px solid
     <div class="lamps"><span id="lHook">KANCA BOŞ</span><span id="lSlack">HALAT GEVŞEK</span><span id="lFine">HASSAS</span></div>
   </div>
   <div id="pEx" class="hidden">
-    <h2>EX-210 · Makine bilgisi <b id="camName2">Kabin</b></h2>
+    <h2>EX-210 · Makine kontrol <b id="camName2">Kabin</b></h2>
+    <canvas id="guide" width="560" height="200"></canvas>
     <div class="grid">
+      <div>Kova ucu<b id="eDepth">0,0 m</b></div>
+      <div>Kova<b id="eFill">0,00 m³</b></div>
+      <div>Kamyon<b id="eTruck">0,0 m³</b></div>
       <div>Motor<b id="eRpm">0 d/d</b></div>
       <div>Basınç<b id="eP">0 bar</b></div>
       <div>Mod<b id="eMode">Kazı</b></div>
-      <div>Kova<b id="eFill">0,00 m³</b></div>
-      <div>Kova ucu<b id="eDepth">0,0 m</b></div>
-      <div>Kamyon<b id="eTruck">0,0 m³</b></div>
+      <div>Yakıt<b id="eFuel">%0</b></div>
+      <div>Su ısısı<b id="eTemp">0 °C</b></div>
+      <div>Saat<b id="eHours">0 s</b></div>
     </div>
-    <div class="lmi"><div class="t"><span>Kova doluluk</span><b id="eFillP">%0</b></div><div class="b"><i id="fillBar"></i></div></div>
-    <div class="lamps"><span id="lMode">KAZI MODU</span><span id="lDig">KAZIYOR</span><span id="lFine2">HASSAS</span></div>
+    <div class="lmi"><div class="t"><span>Kova doluluk · <b id="eLoadT" style="font-size:15px">0,0 t</b></span><b id="eFillP">%0</b></div><div class="b"><i id="fillBar"></i></div></div>
+    <div class="lamps"><span id="lMode">KAZI MODU</span><span id="lDig">KAZIYOR</span><span id="lIdle">OTO RÖLANTİ</span><span id="lShare">DEBİ PAYLAŞIMI</span><span id="lLift">MAKİNE KALKIK</span><span id="lFine2">HASSAS</span></div>
   </div>
 </div>
 <canvas id="mini" width="380" height="380"></canvas>
@@ -172,7 +183,7 @@ select{font:600 15px Barlow;background:#23272b;color:var(--ink);border:1px solid
 <div class="ov" id="start">
   <div class="card">
     <h1>Kule vinç ve <em>ekskavatör</em> simülatörü</h1>
-    <p class="sub">Beş katlı betonarme şantiyede 56 m bomlu kule vinci ve 21 tonluk paletli ekskavatörü kullanın. Yük diyagramına uyun, sarkan yükü sönümleyin, hendeği kazıp kamyonu doldurun.</p>
+    <p class="sub">Üç bloklu konut şantiyesi: 56 m bomlu kule vinç, 15 katlı B blok, 6 m derin temel çukuru. Yük diyagramına uyun, sarkan yükü sönümleyin; ekskavatörle proje paftasına kazı alanı çizip makine kontrol ekranıyla tam kotunda kazın.</p>
     <div class="pick">
       <button id="pCraneB" class="sel"><b>Kule vinç operatörü</b><span>VT-550 flat-top · 8 t · 56 m · kabin, kanca kamerası, moment sınırlayıcı</span></button>
       <button id="pExB"><b>Ekskavatör operatörü</b><span>EX-210 · 1,0 m³ kova · ISO kumanda · kazı ve kamyon yükleme</span></button>
@@ -187,6 +198,19 @@ select{font:600 15px Barlow;background:#23272b;color:var(--ink);border:1px solid
 </div>
 
 <div class="ov hidden" id="jobsOv"><div class="card"><div class="row" style="justify-content:space-between"><h2 style="font-size:30px">Görevler</h2><span id="total" class="cond" style="font-size:22px;color:var(--y)"></span></div><div class="jobs" id="jobList"></div><div class="row" style="margin-top:14px"><button class="pri" data-close>Kapat</button></div></div></div>
+<div class="ov hidden" id="planOv"><div class="card plan">
+  <div class="row" style="justify-content:space-between"><h2 style="font-size:28px">Proje paftaları</h2>
+    <div class="row"><button id="pvSite" class="pri">Vaziyet planı</button><button id="pvDig">Hafriyat paftası</button></div></div>
+  <canvas id="planC"></canvas>
+  <div class="row" style="margin-top:10px">
+    <button id="pDraw">Kazı alanı çiz</button>
+    <label class="cond" style="font-size:16px">Kazı kotu <select id="pDepth"><option value="0.5">−0,50 m</option><option value="1">−1,00 m</option><option value="1.5" selected>−1,50 m</option><option value="2">−2,00 m</option><option value="2.5">−2,50 m</option><option value="3">−3,00 m</option></select></label>
+    <button id="pAdd" class="pri" disabled>Projeye ekle</button>
+    <span id="pInfo" style="color:#cfd3d6"></span>
+    <button data-close style="margin-left:auto">Kapat</button>
+  </div>
+  <div id="zoneList" class="row" style="margin-top:8px;gap:6px"></div>
+</div></div>
 <div class="ov hidden" id="helpOv"><div class="card"><h2 style="font-size:30px">Kumandalar</h2><div class="help" id="helpBox2"></div><div class="row" style="margin-top:14px"><button class="pri" data-close>Kapat</button></div></div></div>
 <div class="ov hidden" id="doneOv"><div class="card" style="text-align:center;max-width:460px"><div class="stars" id="stars"></div><h2 style="font-size:32px" id="doneT"></h2><p id="doneB" style="color:#cfd3d6"></p><div class="row" style="justify-content:center"><button class="pri" id="nextJob">Sonraki görev</button><button data-close>Devam</button></div></div></div>
 <div class="ov hidden" id="pauseOv"><div class="card" style="max-width:420px;text-align:center"><h2 style="font-size:34px">Duraklatıldı</h2><div class="row" style="justify-content:center;margin-top:14px"><button class="pri" data-close>Devam et</button></div></div></div>
