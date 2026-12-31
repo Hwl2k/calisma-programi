@@ -1,7 +1,7 @@
 import MapKit
 
 /// Navigasyonda rotaya oturtulmuş konum. Her karede biz taşırız.
-final class PuckAnnotation: NSObject, MKAnnotation {
+nonisolated final class PuckAnnotation: NSObject, MKAnnotation {
     @objc dynamic var coordinate: CLLocationCoordinate2D
 
     init(coordinate: CLLocationCoordinate2D) {

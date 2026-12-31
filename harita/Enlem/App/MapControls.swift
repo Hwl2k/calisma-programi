@@ -3,7 +3,6 @@ import SwiftUI
 /// Haritanın üstündeki düğmeler: trafik, görünüm, eğim, konum.
 struct MapControls: View {
     @Environment(AppModel.self) private var model
-    @State private var showsLayers = false
 
     var body: some View {
         VStack {

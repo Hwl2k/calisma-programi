@@ -6,16 +6,15 @@ final class LabTests: XCTestCase {
     @MainActor
     func testStyles() throws {
         let variants: [(String, String, [String: String])] = [
-            ("lab-1-duz", "dark", [:]),
-            ("lab-2-yarisaydam", "dark", ["LAB_CASING": "0,0,0,0,1,normal", "LAB_LINE": "1,1,1,0.45,16,normal"]),
-            ("lab-3-overlay", "dark", ["LAB_CASING": "1,1,1,0.18,18,normal", "LAB_LINE": "1,1,1,1,14,overlay"]),
-            ("lab-4-pluslighter", "dark", ["LAB_CASING": "0,0,0,0,1,normal", "LAB_LINE": "0.34,0.34,0.36,1,15,plusLighter"]),
-            ("lab-5-dodge", "dark", ["LAB_CASING": "1,1,1,0.18,18,normal", "LAB_LINE": "0.55,0.55,0.55,1,14,colorDodge"]),
-            ("lab-6-ham", "dark", ["LAB_SHADE": "1,1,1,1,0,multiply"]),
-            ("lab-7-overlay-ton", "dark", ["LAB_SHADE": "0.36,0.29,0.25,1,0,overlay", "LAB_CASING": "1,1,1,0.18,18,normal", "LAB_LINE": "1,1,1,1,14,overlay"]),
-            ("lab-8-beyaz-duz", "light", [:]),
-            ("lab-9-beyaz-yarisaydam", "light", ["LAB_CASING": "0,0,0,0,1,normal", "LAB_LINE": "0,0,0,0.38,16,normal"]),
-            ("lab-10-beyaz-multiply", "light", ["LAB_CASING": "0,0,0,0,1,normal", "LAB_LINE": "0.5,0.5,0.52,1,15,multiply"])
+            ("lab-01-boru", "dark", [:]),
+            ("lab-02-duz", "dark", ["LAB_ROUTE": "0,0,0,1,12,normal;1,1,1,1,7,normal"]),
+            ("lab-03-yalniz-ters", "dark", ["LAB_ROUTE": "1,1,1,1,16,difference"]),
+            ("lab-04-overlay", "dark", ["LAB_ROUTE": "1,1,1,0.18,18,normal;1,1,1,1,14,overlay"]),
+            ("lab-05-dodge", "dark", ["LAB_ROUTE": "1,1,1,0.18,18,normal;0.5,0.5,0.5,1,14,colorDodge"]),
+            ("lab-06-ham", "dark", ["LAB_SHADE": "1,1,1,1,0,multiply"]),
+            ("lab-07-koyu-ton", "dark", ["LAB_SHADE": "0.62,0.50,0.43,1,0,multiply"]),
+            ("lab-08-beyaz-boru", "light", [:]),
+            ("lab-09-beyaz-duz", "light", ["LAB_ROUTE": "1,1,1,1,12,normal;0,0,0,1,7,normal"])
         ]
         for (name, theme, environment) in variants {
             let app = XCUIApplication()

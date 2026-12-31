@@ -63,7 +63,50 @@ nonisolated struct ManeuverArrow: Shape {
     }
 }
 
-/// Manevranın simgesi: dönüşler kavşak açısıyla çizilir, diğerleri tanıdık simgelerdir.
+/// Dönel kavşakta izlenen yol: alttan girer, halkayı dolaşır, çıkışın gerçek yönünde biter.
+nonisolated struct RoundaboutArrow: Shape {
+    /// Girişe göre çıkış yönü: sağa artı, sola eksi (derece)
+    var angle: Double
+    var isClockwise: Bool
+
+    /// Halkanın yarıçapı ve çizgi kalınlığı, kutunun kenarına oranla
+    static let radius = 0.2
+    static let width = 0.13
+
+    func path(in rect: CGRect) -> Path {
+        let side = Double(min(rect.width, rect.height))
+        let head = side * 0.2
+        // Geri dönüşte halka neredeyse baştan sona dolaşılır; çıkış kolu girişin üstüne binmesin.
+        let turn = abs(angle) > 150 ? (isClockwise ? 140 : -140) : max(-140, min(140, angle))
+        let exit = turn * .pi / 180
+        func point(_ heading: Double, _ distance: Double) -> CGPoint {
+            CGPoint(x: rect.midX + sin(heading) * distance, y: rect.midY - cos(heading) * distance)
+        }
+
+        let entry: Double = isClockwise ? -.pi : .pi
+        let steps = max(3, Int(abs(exit - entry) / 0.12))
+        var axis = [point(entry, side * 0.5)]
+        for i in 0...steps {
+            axis.append(point(entry + (exit - entry) * Double(i) / Double(steps), side * Self.radius))
+        }
+        let neck = side * 0.5 - head
+        axis.append(point(exit, neck + head * 0.2))
+
+        var line = Path()
+        line.addLines(axis)
+        var shape = line.strokedPath(StrokeStyle(lineWidth: side * Self.width, lineCap: .butt, lineJoin: .round))
+
+        let base = point(exit, neck)
+        let normal = CGVector(dx: cos(exit) * head * 0.78, dy: sin(exit) * head * 0.78)
+        shape.move(to: point(exit, side * 0.5))
+        shape.addLine(to: CGPoint(x: base.x + normal.dx, y: base.y + normal.dy))
+        shape.addLine(to: CGPoint(x: base.x - normal.dx, y: base.y - normal.dy))
+        shape.closeSubpath()
+        return shape
+    }
+}
+
+/// Manevranın simgesi: dönüşler kavşak açısıyla çizilir, varış tanıdık bir simgedir.
 struct ManeuverGlyph: View {
     let maneuver: Maneuver
     var size: CGFloat
@@ -74,7 +117,14 @@ struct ManeuverGlyph: View {
             case .arrive:
                 Image(systemName: "flag.checkered").font(.system(size: size * 0.72, weight: .bold))
             case .roundabout:
-                Image(systemName: "arrow.trianglehead.clockwise").font(.system(size: size * 0.8, weight: .bold))
+                ZStack {
+                    // Soluk halka kavşağın kendisi, dolu çizgi izlenecek yol
+                    Circle()
+                        .stroke(lineWidth: size * RoundaboutArrow.width)
+                        .frame(width: size * RoundaboutArrow.radius * 2, height: size * RoundaboutArrow.radius * 2)
+                        .opacity(0.3)
+                    RoundaboutArrow(angle: maneuver.angle, isClockwise: maneuver.isClockwise)
+                }
             case .depart, .straight:
                 ManeuverArrow(angle: 0)
             default:

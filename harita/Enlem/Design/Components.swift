@@ -63,7 +63,7 @@ struct InkToggleStyle: ToggleStyle {
         }
         .buttonStyle(.plain)
         .sensoryFeedback(.selection, trigger: configuration.isOn)
-        .accessibilityRepresentation { Toggle(isOn: configuration.$isOn) { configuration.label } }
+        .accessibilityRepresentation { Toggle(isOn: configuration.$isOn) { configuration.label }.toggleStyle(.switch) }
     }
 }
 

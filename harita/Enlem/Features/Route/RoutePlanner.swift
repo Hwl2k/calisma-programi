@@ -28,6 +28,14 @@ final class RoutePlanner {
     @ObservationIgnored private let directions: DirectionsService
     @ObservationIgnored private let here: () -> Place?
     @ObservationIgnored private var work: Task<Void, Never>?
+    @ObservationIgnored private var comparison = Comparison()
+
+    /// Seçeneklerin birbirinden ayrıldığı yerler: haritada yalnızca bu parçalar ve süre balonları çizilir.
+    private nonisolated struct Comparison: Sendable {
+        nonisolated struct Pair: Hashable { let route: Route.ID, other: Route.ID }
+        var parts: [Pair: [[Coordinate]]] = [:]
+        var bubbles: [Route.ID: Coordinate] = [:]
+    }
 
     init(destination: Place, preferences: Preferences, map: MapController, directions: DirectionsService, here: @escaping () -> Place?) {
         self.destination = destination
@@ -94,7 +102,10 @@ final class RoutePlanner {
         do {
             let found = try await directions.routes(from: start, to: destination, mode: mode, preferences: preferences.routing)
             try Task.checkCancellation()
-            routes = Array(found.prefix(3))
+            let best = Array(found.prefix(3))
+            comparison = await Self.compare(best)
+            try Task.checkCancellation()
+            routes = best
             selectedID = routes.first?.id
             phase = .ready
             draw(animated: true)
@@ -113,6 +124,20 @@ final class RoutePlanner {
         // Çok kısa yolda çıkış saati fark etmez.
         guard !Task.isCancelled, fastest.travelTime > 600 else { return }
         await planDepartures(from: start, now: fastest.travelTime)
+    }
+
+    /// Uzun rotada binlerce nokta karşılaştırılır; arka planda yapılır.
+    @concurrent
+    private static func compare(_ routes: [Route]) async -> Comparison {
+        var comparison = Comparison()
+        for route in routes {
+            let others = routes.filter { $0.id != route.id }
+            comparison.bubbles[route.id] = route.path.distinctPoint(from: others.map(\.path))
+            for other in others {
+                comparison.parts[.init(route: route.id, other: other.id)] = route.path.parts(apartFrom: other.path)
+            }
+        }
+        return comparison
     }
 
     private func planDepartures(from start: Place, now: TimeInterval) async {
@@ -147,8 +172,18 @@ final class RoutePlanner {
     }
 
     private func draw(animated: Bool) {
-        let bubbles = Dictionary(uniqueKeysWithValues: routes.map { ($0.id, TripText.current.durationText($0.travelTime)) })
-        map.show(routes: routes, selected: selectedID, bubbles: bubbles, animated: animated)
+        guard let selectedID else { return }
+        let lines = routes.map { route in
+            RouteLine(
+                route, isSelected: route.id == selectedID,
+                parts: comparison.parts[.init(route: route.id, other: selectedID)] ?? [],
+                bubble: .init(
+                    text: TripText.current.durationText(route.travelTime),
+                    point: comparison.bubbles[route.id] ?? route.path.coordinate(at: route.path.length / 2)
+                )
+            )
+        }
+        map.show(lines, animated: animated)
     }
 
     private func fit(_ coordinates: [Coordinate]) {

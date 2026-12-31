@@ -44,6 +44,7 @@ extension RouteStep {
 
     private static func maneuver(at offset: Double, sign: SignText, path: RoutePath) -> Maneuver {
         let before = path.bearing(at: max(0, offset - 34), ahead: 28)
+        if sign.isRoundabout { return roundabout(at: offset, from: before, path: path) }
         let after = path.bearing(at: offset + 8, ahead: 28)
         var angle = Heading.delta(from: before, to: after)
         // Otoyol ayrımlarında açı birkaç derecedir; tarafı cümle belirler.
@@ -51,7 +52,22 @@ extension RouteStep {
             let least: Double = sign.isFullTurn ? 60 : 32
             if side == .right { angle = max(angle, least) } else { angle = min(angle, -least) }
         }
-        return Maneuver(angle: angle, isRoundabout: sign.isRoundabout)
+        return Maneuver(angle: angle)
+    }
+
+    /// Dönel kavşakta açı girişten değil çıkıştan okunur: çizginin kıvrılmayı bıraktığı yere bakılır.
+    private static func roundabout(at offset: Double, from before: Double, path: RoutePath) -> Maneuver {
+        func isStraight(at distance: Double) -> Bool {
+            let bearings = (0..<4).map { path.bearing(at: distance + Double($0) * 8, ahead: 8) }
+            return bearings.allSatisfy { abs(Heading.delta(from: bearings[0], to: $0)) < 10 }
+        }
+        var exit = offset + 16
+        while exit < min(offset + 300, path.length - 34), !isStraight(at: exit) { exit += 4 }
+        // Sağdan akan trafikte kavşağa sağa kırarak girilir; sola kırılıyorsa akış saat yönündedir.
+        let entry = Heading.delta(from: before, to: path.bearing(at: offset + 3, ahead: 10))
+        return Maneuver(
+            kind: .roundabout, angle: Heading.delta(from: before, to: path.bearing(at: exit, ahead: 25)), isClockwise: entry < -15
+        )
     }
 }
 

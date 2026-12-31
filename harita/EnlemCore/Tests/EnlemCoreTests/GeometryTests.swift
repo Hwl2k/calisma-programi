@@ -63,7 +63,29 @@ import Testing
         #expect(a.distinctPoint(from: []) == a.coordinate(at: a.length / 2))
     }
 
+    @Test func secenekYalnizcaAyrildigiYerdeCizilir() throws {
+        // Ortak 1 km, sonra biri düz sürerken diğeri yandaki yoldan dolaşıp geri birleşir.
+        let straight = RoutePath(Fixtures.line(from: Fixtures.start, bearing: 0, length: 4000))
+        let exit = straight.coordinate(at: 1000), join = straight.coordinate(at: 3000)
+        let detour = Fixtures.line(from: exit, bearing: 90, length: 500)
+        let parallel = Fixtures.line(from: detour.last!, bearing: 0, length: 2000)
+        let around = RoutePath(
+            Fixtures.line(from: Fixtures.start, bearing: 0, length: 1000) + detour + parallel + [join, straight.coordinate(at: 4000)]
+        )
+        let parts = around.parts(apartFrom: straight)
+        #expect(parts.count == 1)
+        let part = RoutePath(try #require(parts.first))
+        #expect(abs(part.length - 3000) < 120)
+        #expect(part.coordinates.first!.distance(to: exit) < 50)
+        #expect(part.coordinates.last!.distance(to: join) < 50)
+        // Kendisiyle aynı yolda çizilecek bir şey yoktur; bambaşka yolda tümü çizilir.
+        #expect(straight.parts(apartFrom: straight).isEmpty)
+        let far = RoutePath(Fixtures.line(from: Fixtures.start.offset(meters: 900, bearing: 270), bearing: 0, length: 4000))
+        #expect(abs(RoutePath(far.parts(apartFrom: straight).first ?? []).length - far.length) < 1)
+    }
+
     @Test func tekrarEdenVeEksikNoktalar() {
+        #expect(RoutePath([]).parts(apartFrom: Fixtures.cityRoute().path).isEmpty)
         let c = Fixtures.start
         #expect(RoutePath([c, c, c]).length == 0)
         #expect(RoutePath([]).project(c) == nil)

@@ -1,8 +1,8 @@
 import EnlemCore
 import MapKit
 
-final class PlaceAnnotation: NSObject, MKAnnotation {
-    enum Role { case result, selected, origin, destination }
+nonisolated final class PlaceAnnotation: NSObject, MKAnnotation {
+    nonisolated enum Role { case result, selected, origin, destination }
 
     let place: Place
     let role: Role
@@ -94,7 +94,7 @@ final class PlaceMarkerView: MKAnnotationView {
 }
 
 /// Rota üzerindeki süre balonu.
-final class RouteBubble: NSObject, MKAnnotation {
+nonisolated final class RouteBubble: NSObject, MKAnnotation {
     let routeID: Route.ID
     let text: String
     let isSelected: Bool

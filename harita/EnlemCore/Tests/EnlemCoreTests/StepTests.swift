@@ -69,6 +69,33 @@ import Testing
         #expect(steps[0].maneuver.angle > 0)
     }
 
+    /// Güneyden girilen dönel kavşak; `exit`, çıkış yolunun pusula yönüdür.
+    private func roundabout(exit: Double, radius: Double, clockwise: Bool = false) -> RoutePath {
+        let center = Fixtures.start
+        let turn: Double = clockwise ? 1 : -1
+        let sweep = Heading.normalized(turn * (exit - 180))
+        let ring = stride(from: 0, through: sweep == 0 ? 360 : sweep, by: 10).map { center.offset(meters: radius, bearing: 180 + turn * $0) }
+        let entry = Fixtures.line(from: center.offset(meters: radius + 200, bearing: 180), bearing: 0, length: 200)
+        let leave = Fixtures.line(from: center.offset(meters: radius, bearing: exit), bearing: exit, length: 300)
+        return RoutePath(entry + ring + leave)
+    }
+
+    @Test(arguments: [14.0, 24, 40])
+    func donelKavsaktaAciCikistanOkunur(radius: Double) {
+        for (exit, angle) in [(90.0, 90.0), (0, 0), (270, -90)] {
+            for clockwise in [false, true] {
+                let path = roundabout(exit: exit, radius: radius, clockwise: clockwise)
+                let steps = RouteStep.steps(from: [
+                    RawStep(instruction: "At the roundabout, take the exit onto Main St", length: 200, end: path.coordinate(at: 200)),
+                    RawStep(instruction: "Arrive", length: path.length - 200, end: path.coordinate(at: path.length))
+                ], along: path)
+                #expect(steps[0].maneuver.kind == .roundabout)
+                #expect(abs(steps[0].maneuver.angle - angle) < 12, "çıkış \(exit), yarıçap \(radius)")
+                #expect(steps[0].maneuver.isClockwise == clockwise)
+            }
+        }
+    }
+
     @Test func ortakYolOrani() {
         #expect(path.overlap(with: path) == 1)
         let shortcut = RoutePath(Fixtures.line(from: Fixtures.start, bearing: 45, length: 2000))

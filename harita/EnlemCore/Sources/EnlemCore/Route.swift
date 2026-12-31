@@ -13,19 +13,19 @@ public struct Maneuver: Hashable, Sendable {
     public var kind: Kind
     /// Gelinen yola göre dönüş açısı: sağa artı, sola eksi (derece).
     public var angle: Double
+    /// Dönel kavşakta dolaşma yönü. Sağdan akan trafikte (Türkiye) saat yönünün tersidir.
+    public var isClockwise: Bool
 
-    public init(kind: Kind, angle: Double = 0) {
+    public init(kind: Kind, angle: Double = 0, isClockwise: Bool = false) {
         self.kind = kind
         self.angle = angle
+        self.isClockwise = isClockwise
     }
 
     /// Kavşağın gerçek geometrisinden dönüş türü. Metne bakmadığı için her dilde çalışır.
-    public init(angle: Double, isRoundabout: Bool = false) {
+    public init(angle: Double) {
         self.angle = angle
-        if isRoundabout {
-            kind = .roundabout
-            return
-        }
+        isClockwise = false
         switch abs(angle) {
         case ..<18: kind = .straight
         case ..<52: kind = .slight

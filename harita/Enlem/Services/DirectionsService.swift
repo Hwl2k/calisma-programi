@@ -45,9 +45,9 @@ final class DirectionsService {
         try await waitForTurn()
         do {
             let response = try await MKDirections(request: request).calculate()
-            let routes = response.routes.map { Route($0, mode: mode) }.filter { $0.path.length > 0 }
+            let routes = await Self.build(response.routes.map(RawRoute.init), mode: mode)
             guard !routes.isEmpty else { throw DirectionsError.noRoute }
-            return routes.sorted { $0.travelTime < $1.travelTime }
+            return routes
         } catch is CancellationError {
             throw CancellationError()
         } catch {
@@ -67,6 +67,15 @@ final class DirectionsService {
         } catch {
             throw DirectionsError(error)
         }
+    }
+
+    /// Uzun rotada on binlerce nokta vardır. Uzunluklar ve kavşak açıları arka planda hesaplanır;
+    /// navigasyon sürerken gelen yeni rota haritayı takmaz.
+    @concurrent
+    private static func build(_ raw: [RawRoute], mode: TravelMode) async -> [Route] {
+        raw.map { Route($0, mode: mode) }
+            .filter { $0.path.length > 0 }
+            .sorted { $0.travelTime < $1.travelTime }
     }
 
     private func waitForTurn() async throws {
@@ -99,27 +108,48 @@ extension MKMapItem {
     }
 }
 
-extension MKPolyline {
-    var pathCoordinates: [Coordinate] {
-        var buffer = [CLLocationCoordinate2D](repeating: CLLocationCoordinate2D(), count: pointCount)
-        getCoordinates(&buffer, range: NSRange(location: 0, length: pointCount))
-        return buffer.map(Coordinate.init)
+/// MapKit'in döndürdüğü rota, iş parçacıkları arasında taşınabilir biçimde.
+private nonisolated struct RawRoute: Sendable {
+    let name: String
+    let travelTime: TimeInterval
+    let distance: Double
+    let hasTolls: Bool
+    let notices: [String]
+    let points: [Coordinate]
+    let steps: [RawStep]
+
+    @MainActor
+    init(_ route: MKRoute) {
+        name = route.name
+        travelTime = route.expectedTravelTime
+        distance = route.distance
+        hasTolls = route.hasTolls
+        notices = route.advisoryNotices
+        points = route.polyline.points(in: NSRange(location: 0, length: route.polyline.pointCount))
+        steps = route.steps.compactMap { step in
+            let line = step.polyline
+            guard let end = line.points(in: NSRange(location: max(0, line.pointCount - 1), length: min(1, line.pointCount))).first
+            else { return nil }
+            return RawStep(instruction: step.instructions, notice: step.notice, length: step.distance, end: end)
+        }
     }
 }
 
-extension Route {
-    init(_ route: MKRoute, mode: TravelMode) {
-        let path = RoutePath(route.polyline.pathCoordinates)
-        let raw = route.steps.map { step in
-            RawStep(
-                instruction: step.instructions, notice: step.notice, length: step.distance,
-                end: step.polyline.pathCoordinates.last ?? path.coordinate(at: 0)
-            )
-        }
+extension MKPolyline {
+    fileprivate func points(in range: NSRange) -> [Coordinate] {
+        var buffer = [CLLocationCoordinate2D](repeating: CLLocationCoordinate2D(), count: range.length)
+        getCoordinates(&buffer, range: range)
+        return buffer.map { Coordinate($0) }
+    }
+}
+
+nonisolated extension Route {
+    fileprivate init(_ raw: RawRoute, mode: TravelMode) {
+        let path = RoutePath(raw.points)
         self.init(
-            name: route.name, mode: mode, travelTime: route.expectedTravelTime, distance: route.distance,
-            hasTolls: route.hasTolls, notices: route.advisoryNotices, path: path,
-            steps: RouteStep.steps(from: raw, along: path)
+            name: raw.name, mode: mode, travelTime: raw.travelTime, distance: raw.distance,
+            hasTolls: raw.hasTolls, notices: raw.notices, path: path,
+            steps: RouteStep.steps(from: raw.steps, along: path)
         )
     }
 }

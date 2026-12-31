@@ -84,7 +84,6 @@ final class NavigationSession {
     // MARK: Başlangıç ve bitiş
 
     func start() {
-        voice.prepare()
         UIApplication.shared.isIdleTimerDisabled = true
         map.apply { $0.isNavigating = true }
         drawRoute()
@@ -117,7 +116,7 @@ final class NavigationSession {
 
     private func drawRoute() {
         trimmed = 0
-        map.show(routes: [route], selected: route.id)
+        map.show([RouteLine(route)])
         map.showEndpoints(origin: nil, destination: destination)
     }
 
@@ -287,20 +286,28 @@ final class NavigationSession {
         while !Task.isCancelled {
             try? await Task.sleep(for: .seconds(120))
             guard !Task.isCancelled, !hasArrived, !isRerouting, let origin = here else { continue }
-            guard let found = try? await directions.routes(from: origin, to: destination, mode: route.mode, preferences: routing) else { continue }
-            let traveled = engine.progress.traveled
-            let ranked = found.map { ($0, route.path.overlap(with: $0.path, from: traveled)) }
-            if let same = ranked.max(by: { $0.1 < $1.1 }), same.1 > 0.9 {
-                engine.refresh(remainingTime: same.0.travelTime)
+            let current = route
+            guard let found = try? await directions.routes(from: origin, to: destination, mode: current.mode, preferences: routing) else { continue }
+            let shared = await Self.overlaps(of: found, with: current, from: engine.progress.traveled)
+            // Beklerken rota değişmiş ya da varılmış olabilir.
+            guard !Task.isCancelled, !hasArrived, !isRerouting, route.id == current.id else { continue }
+            if let same = shared.indices.max(by: { shared[$0] < shared[$1] }), shared[same] > 0.9 {
+                engine.refresh(remainingTime: found[same].travelTime)
                 publish(speed: lastSample?.speed)
             }
-            if let best = found.first, (ranked.first?.1 ?? 1) < 0.85,
+            if let best = found.first, shared[0] < 0.85,
                let saving = RerouteAdvice.saving(remaining: engine.progress.remainingTime, alternative: best.travelTime) {
                 offer = Offer(route: best, saving: saving)
             } else {
                 offer = nil
             }
         }
+    }
+
+    /// Her seçeneğin kalan yolla ne kadar örtüştüğü. Uzun rotada binlerce nokta karşılaştırılır; arka planda yapılır.
+    @concurrent
+    private static func overlaps(of routes: [Route], with current: Route, from offset: Double) async -> [Double] {
+        routes.map { current.path.overlap(with: $0.path, from: offset) }
     }
 
     // MARK: Önizleme

@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: harita-ios-${{ github.ref }}
+  group: harita-ios-${{ github.sha }}
   cancel-in-progress: true
 
 permissions:
@@ -101,3 +101,43 @@ jobs:
           name: ekranlar ${{ matrix.cihaz }}
           path: harita/ekranlar
           if-no-files-found: ignore
+
+  # Testler hata ayıklama derlemesiyle koşar; mağazaya gidecek derleme ve çeviriler ayrıca denetlenir.
+  yayin:
+    name: Yayın derlemesi
+    runs-on: macos-26
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: harita
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Arşivle (imzasız)
+        run: |
+          set -o pipefail
+          xcodebuild archive -project Enlem.xcodeproj -scheme Enlem \
+            -destination 'generic/platform=iOS' -archivePath build/Enlem.xcarchive \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO \
+            | xcbeautify --renderer github-actions
+          UYGULAMA=build/Enlem.xcarchive/Products/Applications/Enlem.app
+          plutil -p "$UYGULAMA/Info.plist"
+          ls "$UYGULAMA"
+          du -sh "$UYGULAMA"
+
+      - name: Eksik çeviri var mı?
+        run: |
+          xcodebuild -exportLocalizations -project Enlem.xcodeproj -localizationPath build/ceviri -exportLanguage tr > build/ceviri.log 2>&1 || { tail -30 build/ceviri.log; exit 1; }
+          python3 - <<'PY'
+          import glob, sys, xml.etree.ElementTree as ET
+          ad = {'x': 'urn:oasis:names:tc:xliff:document:1.2'}
+          eksik = toplam = 0
+          for dosya in ET.parse(glob.glob('build/ceviri/**/*.xliff', recursive=True)[0]).findall('x:file', ad):
+              for metin in dosya.iterfind('.//x:trans-unit', ad):
+                  toplam += 1
+                  if metin.find('x:target', ad) is None:
+                      eksik += 1
+                      print('EKSİK', dosya.get('original'), '|', metin.get('id'))
+          print(toplam, 'metin,', eksik, 'eksik')
+          sys.exit(eksik > 0)
+          PY

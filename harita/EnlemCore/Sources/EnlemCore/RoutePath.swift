@@ -95,6 +95,43 @@ public struct RoutePath: Hashable, Sendable {
         return scored.max { $0.1 < $1.1 }?.0 ?? coordinate(at: length / 2)
     }
 
+    /// Diğer yoldan ayrılan parçalar. İki seçeneğin birlikte gittiği yol atılır; her parça
+    /// ayrıldığı ve yeniden birleştiği noktaya değer.
+    public func parts(apartFrom other: RoutePath) -> [[Coordinate]] {
+        guard let origin = coordinates.first, length > 0 else { return [] }
+        // Diğer yolun geçtiği kareler işaretlenir. Uzun rotada noktaları tek tek
+        // karşılaştırmaktan yüzlerce kat hızlıdır.
+        let size = 20.0, step = 10.0
+        let ky = Coordinate.earthRadius * .pi / 180 / size, kx = ky * cos(origin.latitude * .pi / 180)
+        func cell(_ point: Coordinate) -> SIMD2<Int> {
+            SIMD2(Int((point.longitude * kx).rounded(.down)), Int((point.latitude * ky).rounded(.down)))
+        }
+        var taken = Set<SIMD2<Int>>()
+        for distance in stride(from: 0, through: other.length, by: step) {
+            let center = cell(other.coordinate(at: distance))
+            for dx in -1...1 { for dy in -1...1 { taken.insert(center &+ SIMD2(dx, dy)) } }
+        }
+
+        var parts: [[Coordinate]] = []
+        var start: Double?
+        func close(at end: Double) {
+            // Kısacık ayrılıklar yol ayrımı değil, çizim farkıdır.
+            if let start, end - start > 80 { parts.append(slice(from: start - step, to: end)) }
+            start = nil
+        }
+        for distance in stride(from: 0, through: length, by: step) {
+            if taken.contains(cell(coordinate(at: distance))) { close(at: distance) } else if start == nil { start = distance }
+        }
+        close(at: length)
+        return parts
+    }
+
+    private func slice(from start: Double, to end: Double) -> [Coordinate] {
+        let start = max(0, start), end = min(length, end)
+        let first = segment(containing: start) + 1, last = segment(containing: end)
+        return [coordinate(at: start)] + (first <= last ? coordinates[first...last] : []) + [coordinate(at: end)]
+    }
+
     /// `distance` uzaklığını içeren parçanın başlangıç sırası (ikili arama).
     private func segment(containing distance: Double) -> Int {
         var low = 0, high = offsets.count - 1
