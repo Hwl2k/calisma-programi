@@ -73,8 +73,17 @@ final class FlowTests: AppTestCase {
         drag(app, from: 0.79, to: 0.08)
         pause(2)
         shoot("09-cikis-saati")
-        drag(app, from: 0.12, to: 0.62)
+
+        // Grafikte parmak gezdirince seçilen saatin varışı yazılır.
+        chart.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.7))
+            .press(forDuration: 0.1, thenDragTo: chart.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.7)))
+        XCTAssertTrue(chart.staticTexts.matching(NSPredicate(format: "label CONTAINS 'varış'")).firstMatch.waitForExistence(timeout: 3))
+
+        // Panel düğmenin üstünden tutulup indirilir; düğme basılmış sayılmamalı.
+        let origin = app.buttons["origin"], top = origin.frame.midY / app.frame.height
+        drag(app, from: top, to: top + 0.5)
         pause(2)
+        XCTAssertGreaterThan(origin.frame.midY / app.frame.height, top + 0.2, "Panel inmedi")
 
         app.buttons["preview"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["turn-banner"].firstMatch.waitForExistence(timeout: 10))

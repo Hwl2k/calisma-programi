@@ -100,6 +100,7 @@ struct PanelView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .modifier(DragReleasesButtons())
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { panel.height = $0 }
         .onChange(of: textSize, initial: true) {
@@ -120,6 +121,39 @@ struct PanelView: View {
             isPresented: Binding(get: { model.notice != nil }, set: { if !$0 { model.notice = nil } })
         ) {
             Button("OK", role: .cancel) {}
+        }
+    }
+}
+
+/// iOS 18'de panel bir düğmenin üstünden tutulup çekilince düğme de basılmış sayılıyor.
+/// Panelle birlikte çalışan bu hareket, parmak dikey kayınca dokunuşu düşürür.
+private struct DragReleasesButtons: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26, *) { content } else { content.gesture(VerticalPan()) }
+    }
+
+    private struct VerticalPan: UIGestureRecognizerRepresentable {
+        func makeCoordinator(converter: CoordinateSpaceConverter) -> Arbiter { Arbiter() }
+
+        func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
+            let pan = UIPanGestureRecognizer()
+            pan.cancelsTouchesInView = false
+            pan.delegate = context.coordinator
+            return pan
+        }
+    }
+
+    private final class Arbiter: NSObject, UIGestureRecognizerDelegate {
+        /// Yatay hareket grafiğindir.
+        func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
+            guard let pan = recognizer as? UIPanGestureRecognizer else { return true }
+            let velocity = pan.velocity(in: pan.view)
+            return abs(velocity.y) > abs(velocity.x)
+        }
+
+        /// Paneli ve listeyi kaydıran hareketler sürer, düğmeninki kesilir.
+        func gestureRecognizer(_ pan: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
+            other is UIPanGestureRecognizer
         }
     }
 }
