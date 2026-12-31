@@ -1,0 +1,102 @@
+# Geçici: en yeni Xcode ve iOS 27 ile bir kez denemek için.
+name: Harita (Xcode 27)
+
+on:
+  push:
+    paths:
+      - '.github/workflows/harita-xcode27.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  dene:
+    name: ${{ matrix.deneme }} (${{ matrix.cihaz }}, iOS ${{ matrix.ios }})
+    runs-on: ${{ matrix.makine || 'macos-26' }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { deneme: FlowTests, cihaz: iPhone 17 Pro, ios: 27, makine: xcode-27 }
+    defaults:
+      run:
+        working-directory: harita
+    env:
+      CIHAZ: ${{ matrix.cihaz }}
+      DENEME: ${{ matrix.deneme }}
+      IOS: ${{ matrix.ios }}
+      DEVELOPER_DIR: /Applications/${{ matrix.xcode || 'Xcode' }}.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Derle
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          xcodebuild build-for-testing -project Enlem.xcodeproj -scheme Enlem \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 \
+            | xcbeautify --renderer github-actions
+
+      # Ekrandaki varış saatleri durum çubuğundaki saatle tutsun diye makine, haritadaki şehrin saatine alınır.
+      - name: Simülatörü aç
+        run: |
+          sudo systemsetup -settimezone "${{ matrix.saat || 'Europe/Istanbul' }}" || true
+          date
+          SURUM=$(xcrun simctl list runtimes -j | python3 -c "
+          import json, os, sys
+          ios = [r for r in json.load(sys.stdin)['runtimes']
+                 if r['isAvailable'] and r['platform'] == 'iOS' and r['version'].startswith(os.environ['IOS'] + '.')]
+          print(max(ios, key=lambda r: [int(x) for x in r['version'].split('.')])['identifier'])")
+          KIMLIK=$(xcrun simctl create "$CIHAZ" "$CIHAZ" "$SURUM")
+          echo "KIMLIK=$KIMLIK" >> "$GITHUB_ENV"
+          xcrun simctl bootstatus "$KIMLIK" -b
+          # Klavyenin tanıtım kartı ekran görüntülerine girmesin.
+          xcrun simctl spawn "$KIMLIK" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
+          xcrun simctl status_bar "$KIMLIK" override --dataNetwork 5g --cellularBars 4 --batteryState charged --batteryLevel 100
+
+      - name: Dene
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building -project Enlem.xcodeproj -scheme Enlem \
+            -destination "platform=iOS Simulator,id=$KIMLIK" -derivedDataPath build \
+            -only-testing:"EnlemUITests/$DENEME" -resultBundlePath build/sonuc.xcresult \
+            -testLanguage tr -testRegion TR | xcbeautify --renderer github-actions
+
+      # Kare başına kendi işimizin süresi: 60 fps için bütçe 16,6 ms'dir.
+      - name: Akıcılık günlüğü
+        if: always()
+        run: xcrun simctl spawn "$KIMLIK" log show --last 40m --style compact --predicate 'subsystem == "Enlem"' || true
+
+      - name: Ekran görüntülerini çıkar
+        if: always()
+        run: |
+          xcrun xcresulttool export attachments --path build/sonuc.xcresult --output-path ekranlar || true
+          python3 - <<'PY'
+          import json, os, re
+          for test in json.load(open('ekranlar/manifest.json')):
+              for a in test['attachments']:
+                  ad = re.sub(r'_\d+_[0-9A-F-]{36}(?=\.)', '', a['suggestedHumanReadableName'])
+                  os.replace('ekranlar/' + a['exportedFileName'], 'ekranlar/' + ad)
+          PY
+          ls -la ekranlar
+          cat ekranlar/*.txt 2>/dev/null || true
+
+      # Çıktı deposuna erişemeyen ortamlardan da bakılabilsin diye küçültülmüş hâlleri günlüğe yazılır.
+      - name: Ekran görüntülerini günlüğe yaz
+        if: always()
+        run: |
+          for f in ekranlar/*.png; do
+            # Mağaza görselleri tam boy kalır.
+            case "$f" in *magaza-*) AYAR="-s formatOptions 88" ;; *) AYAR="-Z 1434 -s formatOptions 60" ;; esac
+            sips $AYAR -s format jpeg "$f" --out build/kucuk.jpg > /dev/null
+            echo "EKRAN>$(basename "$f" .png)"
+            base64 -i build/kucuk.jpg | fold -w 8000 | sed 's/^/EKRAN:/'
+          done
+
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: ekranlar ${{ strategy.job-index }} ${{ matrix.cihaz }}
+          path: harita/ekranlar
+          if-no-files-found: ignore
