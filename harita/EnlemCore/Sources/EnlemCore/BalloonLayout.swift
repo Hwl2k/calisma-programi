@@ -15,7 +15,7 @@ public enum BalloonLayout {
         }
     }
 
-    public struct Placement: Hashable, Sendable {
+    public struct Placement: Sendable {
         /// Yolun kaçıncı noktası
         public var index: Int
         public var corner: Corner

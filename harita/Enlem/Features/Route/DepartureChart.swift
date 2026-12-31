@@ -35,27 +35,27 @@ struct DepartureChart: View {
     }
 
     private var bars: some View {
-        HStack(alignment: .bottom, spacing: 0) {
+        let focusIndex = plan.slots.firstIndex { $0 == focus } ?? 0
+        return HStack(alignment: .bottom, spacing: 0) {
             ForEach(Array(plan.slots.enumerated()), id: \.element.id) { index, slot in
-                let isFocused = slot == focus
+                let isFocused = index == focusIndex
                 VStack(spacing: 6) {
                     // Her sütuna sayı yazılmaz; yalnızca bakılan sütun konuşur.
-                    Text(verbatim: "\(TripText.minutes(slot.travelTime))")
-                        .font(.system(.footnote, weight: .bold).width(.expanded))
-                        .monospacedDigit()
-                        .foregroundStyle(Color.ink)
-                        .fixedSize()
-                        .opacity(isFocused ? 1 : 0)
+                    label(
+                        "\(TripText.minutes(slot.travelTime))", height: 16,
+                        font: .system(.footnote, weight: .bold).width(.expanded), color: .ink
+                    )
+                    .opacity(isFocused ? 1 : 0)
                     UnevenRoundedRectangle(topLeadingRadius: 4, topTrailingRadius: 4, style: .continuous)
                         .fill(color(slot))
                         .frame(width: 20, height: max(6, 84 * slot.travelTime / max(plan.longest, 1)))
                         .opacity(isFocused ? 1 : 0.5)
-                    Text(index == 0 ? String(localized: "Now") : TripText.clock(slot.date))
-                        .font(.system(.caption2, weight: isFocused ? .bold : .medium))
-                        .monospacedDigit()
-                        .foregroundStyle(isFocused ? Color.ink : Color.inkTertiary)
-                        .fixedSize()
-                        .opacity(isFocused || index.isMultiple(of: 2) ? 1 : 0)
+                    label(
+                        index == 0 ? String(localized: "Now") : TripText.shortClock(slot.date), height: 14,
+                        font: .system(.caption2, weight: isFocused ? .bold : .medium), color: isFocused ? .ink : .inkTertiary
+                    )
+                    // Seçili saatin iki yanındaki yazılar ona değmesin diye gizlenir.
+                    .opacity(isFocused || index.isMultiple(of: 2) && abs(index - focusIndex) > 1 ? 1 : 0)
                 }
                 .frame(maxWidth: .infinity)
                 .contentShape(.rect)
@@ -84,6 +84,13 @@ struct DepartureChart: View {
         }
         .animation(.snappy(duration: 0.2), value: picked)
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
+    }
+
+    /// Yazı sütundan geniş olabilir; paneli genişletmesin diye yerleşime katılmaz.
+    private func label(_ text: String, height: CGFloat, font: Font, color: Color) -> some View {
+        Color.clear
+            .frame(height: height)
+            .overlay { Text(verbatim: text).font(font).monospacedDigit().foregroundStyle(color).fixedSize() }
     }
 
     private func pick(at x: CGFloat, of width: CGFloat) {

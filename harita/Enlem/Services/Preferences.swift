@@ -62,7 +62,20 @@ extension TripText {
         current.language == .turkish ? "tr-TR" : Locale.current.language.languageCode == .english ? Locale.current.identifier(.bcp47) : "en-US"
     }
 
-    static func clock(_ date: Date) -> String {
-        date.formatted(date: .omitted, time: .shortened)
+    /// Telefonun saat yazımı: "09:05" ya da "9:05 AM"
+    @MainActor static func clock(_ date: Date) -> String { clockFormatter.string(from: date) }
+
+    @MainActor private static let clockFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = .autoupdatingCurrent
+        formatter.dateStyle = .none
+        formatter.timeStyle = .short
+        return formatter
+    }()
+
+    /// Grafik ekseninde kısa saat: 12 saatlik yazımda AM/PM eklenmez.
+    @MainActor static func shortClock(_ date: Date) -> String {
+        let isTwelveHour = [.oneToTwelve, .zeroToEleven].contains(Locale.current.hourCycle)
+        return isTwelveHour ? date.formatted(.dateTime.hour(.defaultDigits(amPM: .omitted)).minute()) : clock(date)
     }
 }

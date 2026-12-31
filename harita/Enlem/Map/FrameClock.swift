@@ -50,12 +50,13 @@ final class FrameClock: NSObject {
 }
 
 #if DEBUG
-/// Kare başına kendi işimizin süresi ve ekranın atladığı kareler. 60 fps için bütçe 16,6 ms'dir;
+/// Kare başına kendi işimizin süresi, bütçeyi aşan ve atlanan kareler. 60 fps için bütçe 16,6 ms'dir;
 /// sonuç "kare" günlüğüne yazılır.
 private struct FrameMeter {
     private var count = 0
     private var total = 0.0
     private var worst = 0.0
+    private var late = 0
     private var skipped = 0
     private var previous: TimeInterval?
 
@@ -63,6 +64,7 @@ private struct FrameMeter {
         count += 1
         total += work
         worst = max(worst, work)
+        if work > 1 / 60 { late += 1 }
         if let previous { skipped += max(0, Int(((time - previous) * 60).rounded()) - 1) }
         previous = time
     }
@@ -70,8 +72,8 @@ private struct FrameMeter {
     mutating func report() {
         if count > 60 {
             let summary = String(
-                format: "KARE %d kare, ortalama %.2f ms, en uzun %.1f ms, atlanan %d",
-                count, total / Double(count) * 1000, worst * 1000, skipped
+                format: "KARE %d kare, ortalama %.2f ms, en uzun %.1f ms, bütçeyi aşan %d, atlanan %d",
+                count, total / Double(count) * 1000, worst * 1000, late, skipped
             )
             Logger(subsystem: "Enlem", category: "kare").notice("\(summary, privacy: .public)")
         }
