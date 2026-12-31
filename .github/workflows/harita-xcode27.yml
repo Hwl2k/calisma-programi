@@ -1,4 +1,4 @@
-# Geçici: yeni görünüşün ilk ekranları (2).
+# Geçici: tanıtım filmi ve ücretsiz kurulum dosyaları.
 name: Harita (Xcode 27)
 
 on:
@@ -18,10 +18,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { ad: "Yeni görünüş: yolculuk", deneme: FlowTests/testJourney, cihaz: iPhone 17 Pro, ios: 26, makine: macos-26, xcode: Xcode }
-          - { ad: "Yeni görünüş: yolculuk koyu", deneme: FlowTests/testJourney, cihaz: iPhone 17 Pro, ios: 26, makine: macos-26, xcode: Xcode, tema: dark }
-          - { ad: "Yeni görünüş: ayarlar", deneme: FlowTests/testSettings, cihaz: iPhone 17 Pro, ios: 26, makine: macos-26, xcode: Xcode }
-          - { ad: "Yeni görünüş: SE iOS 18", deneme: FlowTests, cihaz: iPhone SE (3rd generation), ios: 18, makine: macos-15, xcode: Xcode_26.3 }
+          - { ad: "Film", deneme: FilmTests, cihaz: iPhone 17 Pro, ios: 26, makine: macos-26, xcode: Xcode, film: 1 }
     defaults:
       run:
         working-directory: harita
@@ -31,6 +28,7 @@ jobs:
       IOS: ${{ matrix.ios }}
       DIL: tr_TR
       TEST_RUNNER_THEME: ${{ matrix.tema || 'light' }}
+      FILM: ${{ matrix.film }}
       DEVELOPER_DIR: /Applications/${{ matrix.xcode }}.app/Contents/Developer
     steps:
       - uses: actions/checkout@v5
@@ -70,10 +68,33 @@ jobs:
       - name: Dene
         run: |
           set -o pipefail
+          if [ -n "$FILM" ]; then
+            xcrun simctl io "$KIMLIK" recordVideo --codec h264 --force build/film.mov &
+            KAYIT=$!
+            sleep 3
+            echo "SAHNE kayit $(python3 -c 'import time; print(time.time() - 3)')"
+          fi
           xcodebuild test-without-building -project Enlem.xcodeproj -scheme Enlem \
             -destination "platform=iOS Simulator,id=$KIMLIK" -derivedDataPath build \
             -only-testing:"EnlemUITests/$DENEME" -resultBundlePath build/sonuc.xcresult \
-            -testLanguage tr -testRegion TR | xcbeautify --renderer github-actions
+            -testLanguage tr -testRegion TR | tee build/deneme.log | xcbeautify --renderer github-actions
+          if [ -n "$FILM" ]; then kill -INT $KAYIT; wait $KAYIT || true; fi
+
+      - name: Film
+        if: always() && matrix.film
+        run: |
+          grep -h "SAHNE" build/deneme.log || true
+          ls -la build/film.mov
+          python3 -m venv build/v && build/v/bin/pip -q install imageio-ffmpeg
+          FF=$(build/v/bin/python -c "import imageio_ffmpeg as f; print(f.get_ffmpeg_exe())")
+          $FF -hide_banner -i build/film.mov -map 0:v -c copy -f null - 2>&1 | grep -E "Duration|Stream|frame=" || true
+          mkdir -p kurulum
+          $FF -hide_banner -loglevel error -y -i build/film.mov -vf "scale=720:-2,fps=30,format=yuv420p" -c:v libx264 -preset medium -crf 26 -movflags +faststart kurulum/film.mp4
+          ls -la kurulum
+          for f in kurulum/*; do
+            echo "DOSYA>$(basename "$f") $(shasum -a 256 "$f" | cut -d' ' -f1)"
+            base64 -i "$f" | fold -w 8000 | sed 's/^/DOSYA:/'
+          done
 
       # Uygulama çöktüyse nedeni ve çöktüğü yer günlüğe yazılır.
       - name: Çökme kayıtları
@@ -135,3 +156,34 @@ jobs:
           name: ekranlar-deneme-${{ strategy.job-index }}
           path: harita/ekranlar
           if-no-files-found: ignore
+
+  kurulum:
+    name: Kurulum dosyaları
+    runs-on: macos-26
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: harita
+    steps:
+      - uses: actions/checkout@v5
+      - name: Derle
+        run: |
+          set -o pipefail
+          xcodebuild build -project Enlem.xcodeproj -scheme Enlem -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build ARCHS=arm64 | xcbeautify --renderer github-actions
+          xcodebuild archive -project Enlem.xcodeproj -scheme Enlem -destination 'generic/platform=iOS' \
+            -archivePath build/Enlem.xcarchive -derivedDataPath build CODE_SIGNING_ALLOWED=NO \
+            | xcbeautify --renderer github-actions
+      - name: Kurulum dosyaları
+        run: |
+          mkdir -p build/Payload kurulum
+          cp -R build/Enlem.xcarchive/Products/Applications/Enlem.app build/Payload/
+          (cd build && zip -qry ../kurulum/Enlem.ipa Payload)
+          (cd build/Build/Products/Debug-iphonesimulator && zip -qry "$GITHUB_WORKSPACE/harita/kurulum/Enlem-simulator.zip" Enlem.app)
+          lipo -archs build/Payload/Enlem.app/Enlem
+          lipo -archs build/Build/Products/Debug-iphonesimulator/Enlem.app/Enlem
+          ls -la kurulum
+          for f in kurulum/*; do
+            echo "DOSYA>$(basename "$f") $(shasum -a 256 "$f" | cut -d' ' -f1)"
+            base64 -i "$f" | fold -w 8000 | sed 's/^/DOSYA:/'
+          done
