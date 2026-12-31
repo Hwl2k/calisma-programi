@@ -33,6 +33,13 @@ final class MapController: NSObject {
     private let clock = FrameClock()
     private var userHeading: Double?
 
+    /// Apple'ın gece haritası laciverttir. Yolların üstüne, yazıların altına serilen bu örtü maviyi
+    /// çarpma karışımıyla çeker; harita kömür siyahına döner, trafiğin kırmızısı ve turuncusu canlı kalır.
+    private let shade = MKPolygon(points: [
+        MKMapPoint(x: 0, y: 0), MKMapPoint(x: MKMapRect.world.width, y: 0),
+        MKMapPoint(x: MKMapRect.world.width, y: MKMapRect.world.height), MKMapPoint(x: 0, y: MKMapRect.world.height)
+    ], count: 4)
+
     /// İstanbul: konum izni verilmeden önceki açılış görünümü.
     static let fallback = MKCoordinateRegion(
         center: CLLocationCoordinate2D(latitude: 41.0430, longitude: 29.0100),
@@ -86,12 +93,20 @@ final class MapController: NSObject {
             configuration.pointOfInterestFilter = points
             view.preferredConfiguration = configuration
         } else {
-            let configuration = MKStandardMapConfiguration(elevationStyle: elevation, emphasisStyle: .muted)
+            // "Soluk" vurgu (.muted) trafiği hiç çizmez; bu yüzden varsayılan vurgu kullanılır.
+            let configuration = MKStandardMapConfiguration(elevationStyle: elevation, emphasisStyle: .default)
             configuration.showsTraffic = look.showsTraffic
             configuration.pointOfInterestFilter = points
             view.preferredConfiguration = configuration
         }
         view.overrideUserInterfaceStyle = look.isDark ? .dark : .light
+
+        let needsShade = look.isDark && !look.isSatellite
+        if needsShade, view.overlays.isEmpty || !view.overlays.contains(where: { $0 === shade }) {
+            view.insertOverlay(shade, at: 0, level: .aboveRoads)
+        } else if !needsShade {
+            view.removeOverlay(shade)
+        }
     }
 
     /// Panelin kapladığı alan. Apple logosu ve yasal bağlantı her zaman görünür kalmalıdır.
@@ -385,6 +400,15 @@ extension MapController: MKMapViewDelegate {
     }
 
     func mapView(_ mapView: MKMapView, rendererFor overlay: any MKOverlay) -> MKOverlayRenderer {
+        if let shade = overlay as? MKPolygon {
+            let renderer = MKPolygonRenderer(polygon: shade)
+            renderer.fillColor = UIColor(red: 0.74, green: 0.62, blue: 0.53, alpha: 1)
+            renderer.blendMode = .multiply
+            #if DEBUG
+            if let lab = Lab.shade { renderer.fillColor = lab.color; renderer.blendMode = lab.mode }
+            #endif
+            return renderer
+        }
         guard let line = overlay as? MKPolyline else { return MKOverlayRenderer(overlay: overlay) }
         let style = styles[ObjectIdentifier(line)] ?? .alternate
         let renderer = MKPolylineRenderer(polyline: line)
@@ -392,6 +416,13 @@ extension MapController: MKMapViewDelegate {
         renderer.lineWidth = style.width
         renderer.lineCap = .round
         renderer.lineJoin = .round
+        #if DEBUG
+        if let lab = Lab.lines[style == .line ? "line" : style == .casing ? "casing" : ""] {
+            renderer.strokeColor = lab.color
+            renderer.lineWidth = lab.width
+            renderer.blendMode = lab.mode
+        }
+        #endif
         return renderer
     }
 
@@ -459,3 +490,24 @@ struct MapCanvas: UIViewRepresentable {
     func makeUIView(context: Context) -> MKMapView { controller.view }
     func updateUIView(_ view: MKMapView, context: Context) {}
 }
+
+#if DEBUG
+/// Geçici: harita tonu ve rota çizgisi denemeleri.
+@MainActor enum Lab {
+    struct Paint { var color: UIColor; var width: CGFloat; var mode: CGBlendMode }
+    private static func parse(_ text: String) -> Paint {
+        let p = text.split(separator: ",").map(String.init)
+        let n = p.prefix(5).map { CGFloat(Double($0)!) }
+        let modes: [String: CGBlendMode] = [
+            "normal": .normal, "multiply": .multiply, "overlay": .overlay, "plusLighter": .plusLighter, "screen": .screen,
+            "softLight": .softLight, "colorDodge": .colorDodge, "hardLight": .hardLight, "saturation": .saturation, "color": .color
+        ]
+        return Paint(color: UIColor(red: n[0], green: n[1], blue: n[2], alpha: n[3]), width: n[4], mode: modes[p[5]]!)
+    }
+    private static let environment = ProcessInfo.processInfo.environment
+    static let shade = environment["LAB_SHADE"].map(parse)
+    static let lines: [String: Paint] = [
+        "line": environment["LAB_LINE"].map(parse), "casing": environment["LAB_CASING"].map(parse)
+    ].compactMapValues { $0 }
+}
+#endif

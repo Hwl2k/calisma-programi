@@ -66,10 +66,11 @@ private struct FrameMeter {
 
     mutating func report() {
         if count > 60 {
-            Logger(subsystem: "Enlem", category: "kare").notice("""
-            KARE \(count) kare, ortalama \(total / Double(count) * 1000, format: .fixed(precision: 2)) ms, \
-            en uzun \(worst * 1000, format: .fixed(precision: 1)) ms, 4 ms'yi aşan \(heavy)
-            """)
+            let summary = String(
+                format: "KARE %d kare, ortalama %.2f ms, en uzun %.1f ms, 4 ms'yi aşan %d",
+                count, total / Double(count) * 1000, worst * 1000, heavy
+            )
+            Logger(subsystem: "Enlem", category: "kare").notice("\(summary, privacy: .public)")
         }
         self = FrameMeter()
     }
