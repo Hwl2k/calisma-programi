@@ -38,9 +38,9 @@ struct PanelDragLab: ViewModifier {
     func body(content: Content) -> some View {
         switch variant {
         case "1": content.gesture(PanelPan(cancels: false))
-        case "2": content.simultaneousGesture(PanelPan(cancels: false))
-        case "3": content.highPriorityGesture(PanelPan(cancels: false))
-        case "4": content.simultaneousGesture(PanelPan(cancels: true))
+        case "2": content.gesture(PanelPan(cancels: true))
+        case "3": content.background(PanInstaller(cancels: false))
+        case "4": content.background(PanInstaller(cancels: true))
         default: content
         }
     }
@@ -59,21 +59,59 @@ private struct PanelPan: UIGestureRecognizerRepresentable {
     }
 
     func handleUIGestureRecognizerAction(_ pan: UIPanGestureRecognizer, context: Context) {
-        guard pan.state != .changed else { return }
-        lab.notice("ÇEKME durum \\(pan.state.rawValue) görünüm \\(String(describing: type(of: pan.view!)), privacy: .public)")
-        guard pan.state == .began else { return }
-        var view = pan.view
-        for _ in 0..<8 {
-            guard let current = view else { break }
-            for other in current.gestureRecognizers ?? [] where other !== pan {
-                lab.notice("TANIYICI \\(String(describing: type(of: current)), privacy: .public) / \\(String(describing: type(of: other)), privacy: .public) durum \\(other.state.rawValue)")
-                if cancels, !(other is UIPanGestureRecognizer), other.state != .possible || current === pan.view {
-                    other.isEnabled = false
-                    other.isEnabled = true
-                }
-            }
-            view = current.superview
+        panned(pan, cancels: cancels)
+    }
+}
+
+private struct PanInstaller: UIViewRepresentable {
+    let cancels: Bool
+
+    func makeUIView(context: Context) -> Probe { Probe(cancels: cancels) }
+    func updateUIView(_ view: Probe, context: Context) {}
+
+    final class Probe: UIView {
+        private let arbiter = Arbiter()
+        private let cancels: Bool
+        private weak var pan: UIPanGestureRecognizer?
+
+        init(cancels: Bool) {
+            self.cancels = cancels
+            super.init(frame: .zero)
+            isUserInteractionEnabled = false
         }
+        required init?(coder: NSCoder) { nil }
+
+        override func didMoveToWindow() {
+            guard window != nil, pan == nil,
+                  let host = sequence(first: self as UIResponder, next: { $0.next }).first(where: { $0 is UIViewController }) as? UIViewController
+            else { return }
+            let pan = UIPanGestureRecognizer(target: self, action: #selector(moved(_:)))
+            pan.cancelsTouchesInView = false
+            pan.delegate = arbiter
+            host.view.addGestureRecognizer(pan)
+            self.pan = pan
+            lab.notice("KURULDU \\(String(describing: type(of: host)), privacy: .public) \\(String(describing: type(of: host.view!)), privacy: .public)")
+        }
+
+        @objc private func moved(_ pan: UIPanGestureRecognizer) { panned(pan, cancels: cancels) }
+    }
+}
+
+private func panned(_ pan: UIPanGestureRecognizer, cancels: Bool) {
+    guard pan.state != .changed else { return }
+    lab.notice("ÇEKME durum \\(pan.state.rawValue) görünüm \\(String(describing: type(of: pan.view!)), privacy: .public)")
+    guard pan.state == .began else { return }
+    var view = pan.view
+    for _ in 0..<8 {
+        guard let current = view else { break }
+        for other in current.gestureRecognizers ?? [] where other !== pan {
+            lab.notice("TANIYICI \\(String(describing: type(of: current)), privacy: .public) / \\(String(describing: type(of: other)), privacy: .public) durum \\(other.state.rawValue)")
+            if cancels, !(other is UIPanGestureRecognizer), other.state != .possible || current === pan.view {
+                other.isEnabled = false
+                other.isEnabled = true
+            }
+        }
+        view = current.superview
     }
 }
 
