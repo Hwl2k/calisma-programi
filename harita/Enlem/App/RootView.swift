@@ -1,0 +1,104 @@
+import SwiftUI
+
+/// Harita en altta ve hep aynı; üstünde kontroller, altta panel.
+struct RootView: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var isPanelPresented = true
+
+    var body: some View {
+        ZStack {
+            MapCanvas(controller: model.map)
+                .ignoresSafeArea()
+
+            // Durum çubuğu harita üstünde okunaklı kalsın.
+            LinearGradient(
+                colors: [Color.surface.opacity(0.85), Color.surface.opacity(0)],
+                startPoint: .top, endPoint: .bottom
+            )
+            .frame(height: 110)
+            .frame(maxHeight: .infinity, alignment: .top)
+            .ignoresSafeArea()
+            .allowsHitTesting(false)
+
+            if let session = model.navigation {
+                NavigationOverlay(session: session)
+            } else {
+                MapControls()
+            }
+        }
+        .background(WindowTheme(style: model.preferences.theme.interfaceStyle))
+        .onGeometryChange(for: CGFloat.self) { $0.size.height + $0.safeAreaInsets.top + $0.safeAreaInsets.bottom } action: {
+            model.panel.containerHeight = $0
+        }
+        .sheet(isPresented: $isPanelPresented) {
+            PanelView().environment(model).tint(Color.ink)
+        }
+        .onChange(of: colorScheme, initial: true) { model.setDark(colorScheme == .dark) }
+        .onChange(of: scenePhase) { model.location.setActive(scenePhase != .background) }
+        .onChange(of: model.location.access, initial: true) { model.centerOnUserOnce() }
+        .task(id: scenePhase) {
+            guard scenePhase == .active else { return }
+            while !Task.isCancelled {
+                if model.screen == .home { model.refreshCommute() }
+                try? await Task.sleep(for: .seconds(30))
+            }
+        }
+        .onChange(of: model.location.place) { if model.screen == .home { model.refreshCommute() } }
+    }
+}
+
+/// Temayı pencerenin tümüne uygular. SwiftUI'nin `preferredColorScheme`i, hep açık duran alt
+/// panelde "Otomatik"e dönüşü yansıtmadığı için doğrudan pencere kullanılır.
+private struct WindowTheme: UIViewRepresentable {
+    let style: UIUserInterfaceStyle
+
+    func makeUIView(context: Context) -> Probe { Probe() }
+    func updateUIView(_ probe: Probe, context: Context) { probe.style = style }
+
+    final class Probe: UIView {
+        var style = UIUserInterfaceStyle.unspecified { didSet { apply() } }
+        override func didMoveToWindow() { apply() }
+        private func apply() { window?.overrideUserInterfaceStyle = style }
+    }
+}
+
+/// Alt panel: o anki ekranın içeriği
+struct PanelView: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        @Bindable var panel = model.panel
+        ZStack(alignment: .top) {
+            switch model.screen {
+            case .home:
+                HomePanel()
+            case let .search(purpose):
+                SearchPanel(purpose: purpose)
+            case let .results(results):
+                ResultsPanel(results: results)
+            case let .place(place):
+                PlacePanel(place: place).id(place.id)
+            case .route:
+                if let planner = model.planner { RoutePanel(planner: planner) }
+            case .navigation:
+                if let session = model.navigation { NavigationPanel(session: session) }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { panel.height = $0 }
+        .presentationDetents(panel.allDetents(for: model.screen), selection: $panel.detent)
+        .presentationBackground(Color.surface)
+        .presentationBackgroundInteraction(.enabled)
+        .presentationDragIndicator(.visible)
+        .presentationContentInteraction(.resizes)
+        .interactiveDismissDisabled()
+        .alert(
+            model.notice ?? "",
+            isPresented: Binding(get: { model.notice != nil }, set: { if !$0 { model.notice = nil } })
+        ) {
+            Button("OK", role: .cancel) {}
+        }
+    }
+}

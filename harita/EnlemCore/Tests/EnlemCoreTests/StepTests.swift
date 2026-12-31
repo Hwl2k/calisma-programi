@@ -1,0 +1,81 @@
+import Foundation
+import Testing
+@testable import EnlemCore
+
+@Suite struct SignTextTests {
+    @Test func turkceTabela() {
+        let long = SignText("15 Temmuz Şehitler Köprüsü, Kadıköy yönündeki Barbaros Blv. istikametine doğru sağdan gidin")
+        #expect(long.primary == "Barbaros Blv.")
+        #expect(long.toward == "15 Temmuz Şehitler Köprüsü, Kadıköy")
+        #expect(long.side == .right)
+        #expect(!long.isFullTurn)
+
+        let turn = SignText("Rıhtım Cd. istikametine doğru sola dönün")
+        #expect(turn.primary == "Rıhtım Cd.")
+        #expect(turn.side == .left && turn.isFullTurn)
+
+        #expect(SignText("Kadıköy, Acıbadem yönüne doğru sağdan gidin").primary == "Kadıköy, Acıbadem")
+        #expect(SignText("Hedef sağınızda").primary == "Hedef sağınızda")
+    }
+
+    @Test func yolAdindakiSagSolYaniltmaz() {
+        #expect(SignText("Sağlık Cd. istikametine doğru sola dönün").side == .left)
+        #expect(SignText("Turn left onto Right St").side == .left)
+    }
+
+    @Test func ingilizceTabela() {
+        let s = SignText("Keep right onto Barbaros Blv. toward 15 Temmuz Şehitler Köprüsü")
+        #expect(s.primary == "Barbaros Blv.")
+        #expect(s.toward == "15 Temmuz Şehitler Köprüsü")
+        #expect(SignText("Take the exit toward Kadıköy").primary == "Kadıköy")
+        #expect(SignText("At the roundabout, take the second exit onto Main St").isRoundabout)
+    }
+
+    @Test func taninmayanCumleOlduguGibi() {
+        let s = SignText("Feribota binin")
+        #expect(s.primary == "Feribota binin" && s.toward == nil && s.side == nil)
+    }
+}
+
+@Suite struct RouteStepTests {
+    private let path = Fixtures.cityRoute().path
+
+    /// Apple'ın verdiği düzen: ilk adım boş, talimat adımın sonunda uygulanır.
+    private var raw: [RawStep] {
+        [
+            RawStep(instruction: "", length: 0, end: path.coordinate(at: 0)),
+            RawStep(instruction: "Moda Cd. istikametine doğru sağa dönün", length: 1000, end: path.coordinate(at: 1000)),
+            RawStep(instruction: "Rıhtım Cd. istikametine doğru sola dönün", length: 800, end: path.coordinate(at: 1800)),
+            RawStep(instruction: "Hedef sağınızda", length: 600, end: path.coordinate(at: 2400))
+        ]
+    }
+
+    @Test func talimatAdiminSonundaUygulanir() {
+        let steps = RouteStep.steps(from: raw, along: path)
+        #expect(steps.map { ($0.offset / 10).rounded() * 10 } == [1000, 1800, 2400])
+        #expect(steps.map(\.maneuver.kind) == [.turn, .turn, .arrive])
+        #expect(abs(steps[0].maneuver.angle - 90) < 3)
+        #expect(abs(steps[1].maneuver.angle + 90) < 3)
+    }
+
+    @Test func otoyolAyrimindaTarafCumledenGelir() {
+        // Dümdüz çizgide "sağdan gidin": geometri 0°, ok yine de sağı göstermeli.
+        let line = RoutePath(Fixtures.line(from: Fixtures.start, bearing: 0, length: 3000))
+        let steps = RouteStep.steps(from: [
+            RawStep(instruction: "Kadıköy, Acıbadem yönüne doğru sağdan gidin", length: 1500, end: line.coordinate(at: 1500)),
+            RawStep(instruction: "Hedefe ulaştınız", length: 1500, end: line.coordinate(at: 3000))
+        ], along: line)
+        #expect(steps[0].maneuver.kind == .slight)
+        #expect(steps[0].maneuver.angle > 0)
+    }
+
+    @Test func ortakYolOrani() {
+        #expect(path.overlap(with: path) == 1)
+        let shortcut = RoutePath(Fixtures.line(from: Fixtures.start, bearing: 45, length: 2000))
+        #expect(path.overlap(with: shortcut) < 0.3)
+        // Dönüşten sonrası aynı: yalnızca kalan yol karşılaştırılır.
+        let tail = RoutePath((0...140).map { path.coordinate(at: 1000 + Double($0) * 10) })
+        #expect(path.overlap(with: tail, from: 1010) == 1)
+        #expect(path.overlap(with: tail) < 0.7)
+    }
+}

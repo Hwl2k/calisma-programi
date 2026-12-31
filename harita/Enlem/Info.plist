@@ -30,8 +30,13 @@
 	<string>public.app-category.navigation</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSLocationTemporaryUsageDescriptionDictionary</key>
+	<dict>
+		<key>Navigation</key>
+		<string>Turn-by-turn guidance needs your precise location for this trip.</string>
+	</dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Your location is used to show you on the map, measure live traffic on your route and guide you turn by turn. It is never sent to us.</string>
+	<string>Your location is used to show you on the map, measure live traffic on your route and guide you turn by turn. We never see or store it.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

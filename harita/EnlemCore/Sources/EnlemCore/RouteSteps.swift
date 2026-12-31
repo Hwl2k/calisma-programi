@@ -1,0 +1,70 @@
+import Foundation
+
+/// Servisten gelen ham adım: `length` metre gidilir, sonunda `instruction` uygulanır.
+public struct RawStep: Sendable {
+    public var instruction: String
+    public var notice: String?
+    public var length: Double
+    public var end: Coordinate
+
+    public init(instruction: String, notice: String? = nil, length: Double, end: Coordinate) {
+        self.instruction = instruction
+        self.notice = notice
+        self.length = length
+        self.end = end
+    }
+}
+
+extension RouteStep {
+    /// Ham adımları rota çizgisine yerleştirir ve dönüş açısını kavşağın geometrisinden ölçer.
+    public static func steps(from raw: [RawStep], along path: RoutePath) -> [RouteStep] {
+        var steps: [RouteStep] = []
+        var position = 0.0
+        let useful = raw.filter { !$0.instruction.isEmpty }
+        for (index, step) in useful.enumerated() {
+            if index == useful.count - 1 {
+                steps.append(RouteStep(
+                    instruction: step.instruction, notice: step.notice, offset: path.length,
+                    maneuver: Maneuver(kind: .arrive)
+                ))
+                break
+            }
+            // Adımın bittiği nokta, beklenen uzaklık çevresinde aranır; aynı kavşaktan
+            // iki kez geçen rotada yanlış geçişe takılmaz.
+            let expected = position + step.length
+            let range = position...max(position, min(path.length, expected + max(60, step.length * 0.2)))
+            position = path.project(step.end, in: range)?.offset ?? min(path.length, expected)
+            steps.append(RouteStep(
+                instruction: step.instruction, notice: step.notice, offset: position,
+                maneuver: maneuver(at: position, sign: SignText(step.instruction), path: path)
+            ))
+        }
+        return steps
+    }
+
+    private static func maneuver(at offset: Double, sign: SignText, path: RoutePath) -> Maneuver {
+        let before = path.bearing(at: max(0, offset - 34), ahead: 28)
+        let after = path.bearing(at: offset + 8, ahead: 28)
+        var angle = Heading.delta(from: before, to: after)
+        // Otoyol ayrımlarında açı birkaç derecedir; tarafı cümle belirler.
+        if let side = sign.side {
+            let least: Double = sign.isFullTurn ? 60 : 32
+            if side == .right { angle = max(angle, least) } else { angle = min(angle, -least) }
+        }
+        return Maneuver(angle: angle, isRoundabout: sign.isRoundabout)
+    }
+}
+
+extension RoutePath {
+    /// Bu rotanın `offset`ten sonrasının ne kadarı diğer rotayla aynı yoldan gidiyor (0...1)?
+    public func overlap(with other: RoutePath, from offset: Double = 0) -> Double {
+        let rest = length - offset
+        guard rest > 1 else { return 1 }
+        let samples = min(60, max(8, Int(rest / 150)))
+        let near = (0..<samples).count { index in
+            let point = coordinate(at: offset + rest * (Double(index) + 0.5) / Double(samples))
+            return (other.project(point)?.lateral ?? .infinity) < 30
+        }
+        return Double(near) / Double(samples)
+    }
+}

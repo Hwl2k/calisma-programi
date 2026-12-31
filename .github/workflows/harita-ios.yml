@@ -1,6 +1,6 @@
 # harita/ klasöründeki iOS uygulamasını (Enlem) Apple'ın Xcode'u ile derler, çekirdek
-# testlerini ve simülatörde arayüz testlerini çalıştırır. Ekran görüntüleri çalışmanın
-# sonunda "ekranlar" çıktısından indirilir.
+# testlerini ve simülatörde uçtan uca arayüz testlerini çalıştırır. Ekran görüntüleri
+# çalışmanın sonunda "ekranlar" çıktısından indirilir.
 # El ile çalıştırmak için: GitHub > Actions > "Harita (iOS)" > Run workflow.
 name: Harita (iOS)
 
@@ -19,60 +19,63 @@ permissions:
   contents: read
 
 jobs:
-  derle-ve-dene:
+  dene:
+    name: ${{ matrix.cihaz }}
     runs-on: macos-26
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        cihaz: ['iPhone 17 Pro Max']
     defaults:
       run:
         working-directory: harita
     env:
-      CIHAZ: iPhone 17 Pro Max
+      CIHAZ: ${{ matrix.cihaz }}
     steps:
       - uses: actions/checkout@v5
 
-      # Simülatörün ilk açılışı dakikalar sürer; derleme beklerken arka planda açılır.
+      - name: Derle
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          xcodebuild build-for-testing -project Enlem.xcodeproj -scheme Enlem \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
+            | xcbeautify --renderer github-actions
+
+      # Simülatörün ilk açılışı dakikalar sürer; çekirdek testleri beklerken arka planda açılır.
       - name: Simülatörü aç
         run: |
-          xcodebuild -version
-          KIMLIK=$(xcrun simctl list devices available -j | python3 -c "
-          import json, os, sys
-          cihazlar = json.load(sys.stdin)['devices']
-          surum = max((s for s in cihazlar if 'iOS' in s and cihazlar[s]), key=lambda s: [int(x) for x in s.split('iOS-')[1].split('-')])
-          print(next(c['udid'] for c in cihazlar[surum] if c['name'] == os.environ['CIHAZ']))")
-          echo "SIMULATOR=platform=iOS Simulator,id=$KIMLIK" >> "$GITHUB_ENV"
+          SURUM=$(xcrun simctl list runtimes -j | python3 -c "
+          import json, sys
+          ios = [r for r in json.load(sys.stdin)['runtimes'] if r['isAvailable'] and r['platform'] == 'iOS']
+          print(max(ios, key=lambda r: [int(x) for x in r['version'].split('.')])['identifier'])")
+          KIMLIK=$(xcrun simctl create "$CIHAZ" "$CIHAZ" "$SURUM")
           echo "KIMLIK=$KIMLIK" >> "$GITHUB_ENV"
           xcrun simctl boot "$KIMLIK"
 
       - name: Çekirdek testleri
         run: swift test --package-path EnlemCore
 
-      - name: Derle
-        run: |
-          set -o pipefail
-          xcodebuild build-for-testing -project Enlem.xcodeproj -scheme Enlem \
-            -destination "$SIMULATOR" -derivedDataPath build \
-            | xcbeautify --renderer github-actions
-
       - name: Simülatörde dene
         run: |
           set -o pipefail
           xcrun simctl bootstatus "$KIMLIK"
+          xcrun simctl status_bar "$KIMLIK" override --time '09:41' --dataNetwork 5g --cellularBars 4 --batteryState charged --batteryLevel 100
           xcodebuild test-without-building -project Enlem.xcodeproj -scheme Enlem \
-            -destination "$SIMULATOR" -derivedDataPath build \
+            -destination "platform=iOS Simulator,id=$KIMLIK" -derivedDataPath build \
             -resultBundlePath build/sonuc.xcresult \
-            -testLanguage tr -testRegion TR | tee build/test.log | xcbeautify --renderer github-actions
+            -testLanguage tr -testRegion TR | xcbeautify --renderer github-actions
+
+      # Kare başına kendi işimizin süresi: 60 fps için bütçe 16,6 ms'dir.
+      - name: Akıcılık günlüğü
+        if: always()
+        run: xcrun simctl spawn "$KIMLIK" log show --last 40m --style compact --predicate 'subsystem == "Enlem"' || true
 
       - name: Ekran görüntülerini çıkar
         if: always()
         run: |
           xcrun xcresulttool export attachments --path build/sonuc.xcresult --output-path ekranlar || true
-          grep -E '^PROBE' build/test.log || true
-          ls -la ekranlar || true
-
-      # Çıktı deposuna erişemeyen ortamlardan da bakılabilsin diye küçültülmüş hâlleri günlüğe yazılır.
-      - name: Ekran görüntülerini günlüğe yaz
-        if: always()
-        run: |
           python3 - <<'PY'
           import json, os, re
           for test in json.load(open('ekranlar/manifest.json')):
@@ -80,6 +83,12 @@ jobs:
                   ad = re.sub(r'_\d+_[0-9A-F-]{36}(?=\.)', '', a['suggestedHumanReadableName'])
                   os.replace('ekranlar/' + a['exportedFileName'], 'ekranlar/' + ad)
           PY
+          ls -la ekranlar
+
+      # Çıktı deposuna erişemeyen ortamlardan da bakılabilsin diye küçültülmüş hâlleri günlüğe yazılır.
+      - name: Ekran görüntülerini günlüğe yaz
+        if: always()
+        run: |
           for f in ekranlar/*.png; do
             sips -Z 1434 -s format jpeg -s formatOptions 60 "$f" --out build/kucuk.jpg > /dev/null
             echo "EKRAN>$(basename "$f" .png)"
@@ -89,6 +98,6 @@ jobs:
       - uses: actions/upload-artifact@v5
         if: always()
         with:
-          name: ekranlar
+          name: ekranlar ${{ matrix.cihaz }}
           path: harita/ekranlar
           if-no-files-found: ignore

@@ -1,0 +1,40 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Navigation" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn-by-turn guidance needs your precise location for this trip."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adım adım tarif için bu yolculukta tam konumunuz gerekir."
+          }
+        }
+      }
+    },
+    "NSLocationWhenInUseUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your location is used to show you on the map, measure live traffic on your route and guide you turn by turn. We never see or store it."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konumunuz sizi haritada göstermek, yolunuzdaki canlı trafiği ölçmek ve adım adım tarif vermek için kullanılır. Biz konumunuzu görmeyiz ve saklamayız."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

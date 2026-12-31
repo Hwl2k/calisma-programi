@@ -1,0 +1,118 @@
+import SwiftUI
+
+/// Haritanın üstündeki düğmeler: trafik, görünüm, eğim, konum.
+struct MapControls: View {
+    @Environment(AppModel.self) private var model
+    @State private var showsLayers = false
+
+    var body: some View {
+        VStack {
+            TrafficPill()
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, 6)
+            Spacer()
+        }
+        .padding(.horizontal, Metrics.edge)
+        .overlay(alignment: .bottomTrailing) {
+            FollowingPanel {
+                VStack(spacing: 0) {
+                    MapButton(symbol: "square.2.layers.3d", label: "Satellite view", isOn: model.isSatellite) {
+                        model.setSatellite(!model.isSatellite)
+                    }
+                    MapButton(symbol: model.isTilted ? "view.2d" : "view.3d", label: "3D view", isOn: model.isTilted) {
+                        model.setTilted(!model.isTilted)
+                    }
+                    MapButton(symbol: locationSymbol, label: "My location") { model.cycleTracking() }
+                }
+                .padding(4)
+                .floatingSurface()
+            }
+            .padding(.trailing, Metrics.edge)
+        }
+    }
+
+    private var locationSymbol: String {
+        switch model.tracking {
+        case .none: "location"
+        case .follow: "location.fill"
+        default: "location.north.line.fill"
+        }
+    }
+}
+
+/// İçeriğini panelin üst kenarına bağlar; panel ekranı kaplayınca kaybolur.
+/// Panel boyu her karede değiştiği için yalnızca bu küçük görünüm yenilenir.
+struct FollowingPanel<Content: View>: View {
+    @Environment(AppModel.self) private var model
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        let limit = model.panel.containerHeight * 0.6
+        content
+            .padding(.bottom, min(model.panel.height, limit) + 14)
+            .opacity(model.panel.height > limit ? 0 : 1)
+            .animation(.easeOut(duration: 0.2), value: model.panel.height > limit)
+    }
+}
+
+/// Canlı trafik anahtarı
+struct TrafficPill: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let isOn = model.preferences.showsTraffic
+        Button {
+            model.setTraffic(!isOn)
+        } label: {
+            HStack(spacing: 8) {
+                LiveDot(isOn: isOn)
+                Text(isOn ? "Live traffic" : "Traffic off")
+                    .font(.system(.subheadline, weight: .semibold))
+                    .foregroundStyle(isOn ? Color.ink : Color.inkSecondary)
+                    .contentTransition(.opacity)
+            }
+            .padding(.horizontal, 14)
+            .frame(height: 38)
+            .floatingSurface(.capsule)
+        }
+        .buttonStyle(RowButtonStyle())
+        .animation(.value, value: isOn)
+        .sensoryFeedback(.selection, trigger: isOn)
+        .accessibilityLabel("Live traffic")
+        .accessibilityAddTraits(isOn ? [.isToggle, .isSelected] : .isToggle)
+        .accessibilityIdentifier("traffic")
+    }
+}
+
+/// Canlı verinin nabzı. Animasyon ekran sunucusunda ve düşük kare hızında döner;
+/// uygulamanın iş parçacığına ve pile yükü yoktur.
+private struct LiveDot: UIViewRepresentable {
+    let isOn: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func makeUIView(context: Context) -> UIView {
+        let dot = UIView()
+        dot.layer.cornerRadius = 4
+        return dot
+    }
+
+    func updateUIView(_ dot: UIView, context: Context) {
+        dot.backgroundColor = isOn ? .trafficSlow : .inkTertiary
+        dot.layer.removeAllAnimations()
+        guard isOn, !reduceMotion else { return }
+        let pulse = CABasicAnimation(keyPath: "opacity")
+        pulse.fromValue = 1
+        pulse.toValue = 0.3
+        pulse.duration = 1.1
+        pulse.autoreverses = true
+        pulse.repeatCount = .infinity
+        pulse.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+        pulse.preferredFrameRateRange = CAFrameRateRange(minimum: 10, maximum: 20, preferred: 15)
+        pulse.isRemovedOnCompletion = false
+        dot.layer.add(pulse, forKey: "pulse")
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: UIView, context: Context) -> CGSize? {
+        CGSize(width: 8, height: 8)
+    }
+}
