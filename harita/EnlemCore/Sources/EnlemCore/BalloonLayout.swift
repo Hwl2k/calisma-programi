@@ -37,8 +37,10 @@ public enum BalloonLayout {
         let middle = Double(line.count - 1) / 2
         var best: (score: Double, placement: Placement)?
         for (index, tip) in line.enumerated() where area.contains(tip) {
-            let nearest = others.map { hypot($0.x - tip.x, $0.y - tip.y) }.min() ?? .infinity
-            let base = max(0, 28 - nearest) * 2 + abs(Double(index) - middle) / max(middle, 1) * 6
+            let nearest = others.map { Double(hypot($0.x - tip.x, $0.y - tip.y)) }.min() ?? .infinity
+            let crowding = max(0, 28 - nearest) * 2
+            let offCenter = abs(Double(index) - middle) / max(middle, 1)
+            let base = crowding + offCenter * 6
             if let best, base >= best.score { continue }
             for corner in Corner.allCases {
                 let frame = corner.frame(tip: tip, size: size)

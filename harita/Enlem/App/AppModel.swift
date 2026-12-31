@@ -79,6 +79,12 @@ final class AppModel {
         map.track(.follow)
     }
 
+    /// Ana ekrandaki süreler tazelenir; konum bulunmadan açılmış rota da konum gelince hesaplanır.
+    func locationDidChange() {
+        if screen == .home { refreshCommute() }
+        if screen == .route, let planner, planner.phase == .needsOrigin { planner.load() }
+    }
+
     /// Konum düğmesi: önce ortalar, ikinci dokunuşta yönü izler.
     func cycleTracking() {
         switch location.access {

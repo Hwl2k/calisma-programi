@@ -214,8 +214,12 @@ struct LocationCard: View {
         let isDenied = model.location.access == .denied
         HStack(spacing: 14) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(isDenied ? "Location is off" : "See the traffic around you").font(.row).foregroundStyle(Color.ink)
-                Text("Used only for the map and directions.").font(.note).foregroundStyle(Color.inkSecondary)
+                Text(isDenied ? "Location is off" : "See the traffic around you")
+                    .font(.row)
+                    .foregroundStyle(Color.ink)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                Text("Used only for the map and directions.").font(.note).foregroundStyle(Color.inkSecondary).lineLimit(2)
             }
             Spacer(minLength: 4)
             Button(isDenied ? "Settings" : "Continue") {

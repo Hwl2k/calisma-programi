@@ -132,17 +132,16 @@ struct SearchPanel: View {
             .scrollIndicators(.hidden)
             .scrollClipDisabled()
         }
-        ForEach(known) { place in
-            Button { model.choose(place, for: purpose) } label: {
-                PlaceRow(symbol: "clock.arrow.circlepath", title: place.name, subtitle: place.address)
-            }
-            .buttonStyle(RowButtonStyle())
-        }
+        let library = model.library.library
+        ForEach(library.favorites) { known($0, symbol: "star.fill") }
+        ForEach(library.recents.filter { !library.isFavorite($0) }) { known($0, symbol: "clock.arrow.circlepath") }
     }
 
-    private var known: [Place] {
-        let library = model.library.library
-        return library.favorites + library.recents.filter { recent in !library.favorites.contains { $0.isSamePlace(as: recent) } }
+    private func known(_ place: Place, symbol: String) -> some View {
+        Button { model.choose(place, for: purpose) } label: {
+            PlaceRow(symbol: symbol, title: place.name, subtitle: place.address)
+        }
+        .buttonStyle(RowButtonStyle())
     }
 }
 

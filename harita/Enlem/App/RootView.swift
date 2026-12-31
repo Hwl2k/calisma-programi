@@ -45,7 +45,7 @@ struct RootView: View {
                 try? await Task.sleep(for: .seconds(30))
             }
         }
-        .onChange(of: model.location.place) { if model.screen == .home { model.refreshCommute() } }
+        .onChange(of: model.location.place) { model.locationDidChange() }
     }
 }
 
