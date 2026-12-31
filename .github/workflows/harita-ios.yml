@@ -85,6 +85,7 @@ jobs:
                   os.replace('ekranlar/' + a['exportedFileName'], 'ekranlar/' + ad)
           PY
           ls -la ekranlar
+          cat ekranlar/*.txt 2>/dev/null || true
 
       # Çıktı deposuna erişemeyen ortamlardan da bakılabilsin diye küçültülmüş hâlleri günlüğe yazılır.
       - name: Ekran görüntülerini günlüğe yaz

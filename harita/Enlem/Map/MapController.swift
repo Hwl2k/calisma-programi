@@ -553,7 +553,7 @@ private enum Lab {
     }
 
     private static let environment = ProcessInfo.processInfo.environment
-    static let shade = environment["LAB_SHADE"].map(parse)
-    static let route = environment["LAB_ROUTE"].map(parse)
+    static let shade = environment["LAB_SHADE"].map { parse($0) }
+    static let route = environment["LAB_ROUTE"].map { parse($0) }
 }
 #endif
