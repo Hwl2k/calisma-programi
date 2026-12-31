@@ -1,3 +1,6 @@
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 import Foundation
 
 /// Süre balonunun ekrandaki yeri. Balonun sivri köşesi yola değer; gövdesi yolu, işaretleri,

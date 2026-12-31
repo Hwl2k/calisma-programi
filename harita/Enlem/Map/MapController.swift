@@ -37,6 +37,7 @@ final class MapController: NSObject {
     private let clock = FrameClock()
     private var userHeading: Double?
 
+    private var margins = UIEdgeInsets.zero
     private var tints: [Tint] = []
     private var shades: [MKPolygon] = []
 
@@ -125,8 +126,10 @@ final class MapController: NSObject {
     var looksAhead = false { didSet { updateMargins() } }
 
     private func updateMargins() {
-        let margins = UIEdgeInsets(top: looksAhead ? view.bounds.height * 0.34 : 0, left: 8, bottom: panelHeight, right: 8)
-        if view.layoutMargins != margins { view.layoutMargins = margins }
+        let next = UIEdgeInsets(top: looksAhead ? view.bounds.height * 0.34 : 0, left: 8, bottom: panelHeight, right: 8)
+        guard margins != next else { return }
+        margins = next
+        view.layoutMargins = next
     }
 
     // MARK: Kamera
@@ -284,8 +287,7 @@ final class MapController: NSObject {
         guard let layer = selected else { return }
         let start = layer.fraction(at: traveled)
         for overlay in layer.overlays {
-            guard let renderer = view.renderer(for: overlay) as? MKPolylineRenderer,
-                  abs(renderer.strokeStart - start) > 0.0001 else { continue }
+            guard let renderer = view.renderer(for: overlay) as? MKPolylineRenderer, renderer.strokeStart != start else { continue }
             renderer.strokeStart = start
             renderer.setNeedsDisplay()
         }
@@ -302,7 +304,7 @@ final class MapController: NSObject {
         let lines = labeled.map { $0.0.samples(in: view.visibleMapRect) }
         let paths = lines.map { line in line.map { screen($0) } }
 
-        let bottom = view.bounds.height - panelHeight
+        let bottom = view.bounds.height - view.layoutMargins.bottom   // panelin üst kenarı
         let top = view.safeAreaInsets.top + 52
         let area = CGRect(x: 10, y: top, width: view.bounds.width - 20, height: max(0, bottom - 28 - top))
         // Sağ alttaki düğmeler, varış ve başlangıç işaretleri
