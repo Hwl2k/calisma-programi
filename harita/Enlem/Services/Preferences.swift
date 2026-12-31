@@ -73,9 +73,16 @@ extension TripText {
         return formatter
     }()
 
-    /// Grafik ekseninde kısa saat: 12 saatlik yazımda AM/PM eklenmez.
+    /// Grafik ekseninde kısa saat: 12 saatlik yazımda "5:00", AM/PM eklenmez.
     @MainActor static func shortClock(_ date: Date) -> String {
         let isTwelveHour = [.oneToTwelve, .zeroToEleven].contains(Locale.current.hourCycle)
-        return isTwelveHour ? date.formatted(.dateTime.hour(.defaultDigits(amPM: .omitted)).minute()) : clock(date)
+        return isTwelveHour ? shortFormatter.string(from: date) : clock(date)
     }
+
+    @MainActor private static let shortFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = .autoupdatingCurrent
+        formatter.dateFormat = "h:mm"
+        return formatter
+    }()
 }

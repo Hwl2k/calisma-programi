@@ -132,6 +132,14 @@ class AppTestCase: XCTestCase {
             .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: end)))
     }
 
+    /// Geri düğmesi üst çubuktadır; katlanır iPhone'da ekranın kenarına taşınır.
+    @MainActor
+    func goBack(in app: XCUIApplication) {
+        let bar = app.navigationBars.buttons.firstMatch
+        let edge = app.buttons.matching(NSPredicate(format: "identifier == 'BackButton' OR label == 'Geri'")).firstMatch
+        (bar.exists ? bar : edge).tap()
+    }
+
     func pause(_ seconds: TimeInterval) {
         Thread.sleep(forTimeInterval: seconds)
     }

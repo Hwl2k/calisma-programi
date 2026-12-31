@@ -16,7 +16,7 @@ final class StoreTests: AppTestCase {
     @MainActor
     private func tour(_ city: City, prefix: String, arguments: [String]) throws {
         var app = try launch(in: city, arguments: arguments)
-        pause(9)
+        showCity(app)
         shoot(prefix + "-1-trafik")
 
         app.buttons["work"].tap()
@@ -50,7 +50,18 @@ final class StoreTests: AppTestCase {
         app.terminate()
 
         app = try launch(in: city, theme: "light", arguments: arguments)
-        pause(9)
+        showCity(app)
         shoot(prefix + "-6-beyaz")
+    }
+
+    /// Haritayı şehrin trafiği görünecek kadar uzaklaştırır.
+    @MainActor
+    private func showCity(_ app: XCUIApplication) {
+        pause(4)
+        for _ in 0..<2 {
+            app.maps.firstMatch.pinch(withScale: 0.4, velocity: -2)
+            pause(1)
+        }
+        pause(7)
     }
 }

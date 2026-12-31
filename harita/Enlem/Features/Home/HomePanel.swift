@@ -125,7 +125,7 @@ struct HomePanel: View {
                                 .font(.note)
                                 .foregroundStyle(Color.inkSecondary)
                                 .lineLimit(1)
-                                .minimumScaleFactor(0.8)
+                                .minimumScaleFactor(0.6)
                         }
                     }
                     .buttonStyle(RowButtonStyle())
@@ -192,6 +192,7 @@ struct ShortcutCard: View {
                             if level == .flowing { Text(verbatim: String(localized: "traffic.clear", defaultValue: "Clear")) } else { Text("+\(TripText.minutes(delay)) min") }
                         }
                         .font(.note).monospacedDigit().foregroundStyle(Color.inkSecondary)
+                        .lineLimit(1).minimumScaleFactor(0.6)
                     }
                 }
                 .animation(.value, value: estimate)

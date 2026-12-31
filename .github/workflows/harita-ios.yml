@@ -106,6 +106,7 @@ jobs:
           for test in json.load(open('ekranlar/manifest.json')):
               for a in test['attachments']:
                   ad = re.sub(r'_\d+_[0-9A-F-]{36}(?=\.)', '', a['suggestedHumanReadableName'])
+                  ad = re.sub(r'[^\w. -]', '', ad)
                   os.replace('ekranlar/' + a['exportedFileName'], 'ekranlar/' + ad)
           PY
           ls -la ekranlar
@@ -123,8 +124,10 @@ jobs:
             base64 -i build/kucuk.jpg | fold -w 8000 | sed 's/^/EKRAN:/'
           done
 
+      # Görüntüler günlükte de durur; GitHub'ın dosya deposu yanıt vermezse testler başarısız sayılmaz.
       - uses: actions/upload-artifact@v5
         if: always()
+        continue-on-error: true
         with:
           name: ekranlar ${{ strategy.job-index }} ${{ matrix.cihaz }}
           path: harita/ekranlar
