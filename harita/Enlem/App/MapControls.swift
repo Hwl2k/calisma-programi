@@ -1,3 +1,4 @@
+import MapKit
 import SwiftUI
 
 /// Haritanın üstündeki düğmeler: trafik, görünüm, eğim, konum.
@@ -6,9 +7,12 @@ struct MapControls: View {
 
     var body: some View {
         VStack {
-            TrafficPill()
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.top, 6)
+            HStack(alignment: .top) {
+                TrafficPill()
+                Spacer()
+                Compass(map: model.map.view)
+            }
+            .padding(.top, 6)
             Spacer()
         }
         .padding(.horizontal, Metrics.edge)
@@ -36,6 +40,23 @@ struct MapControls: View {
         case .follow: "location.fill"
         default: "location.north.line.fill"
         }
+    }
+}
+
+/// Harita döndürülünce beliren pusula; dokununca kuzeyi yukarı alır.
+private struct Compass: UIViewRepresentable {
+    let map: MKMapView
+
+    func makeUIView(context: Context) -> MKCompassButton {
+        let compass = MKCompassButton(mapView: map)
+        compass.compassVisibility = .adaptive
+        return compass
+    }
+
+    func updateUIView(_ compass: MKCompassButton, context: Context) {}
+
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: MKCompassButton, context: Context) -> CGSize? {
+        uiView.intrinsicContentSize
     }
 }
 

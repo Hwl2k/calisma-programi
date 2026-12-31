@@ -27,51 +27,57 @@ jobs:
       - run: swift test --package-path harita/EnlemCore
 
   dene:
-    name: ${{ matrix.deneme }} (${{ matrix.cihaz }})
-    runs-on: macos-26
+    name: ${{ matrix.deneme }} (${{ matrix.cihaz }}, iOS ${{ matrix.ios }})
+    runs-on: ${{ matrix.makine || 'macos-26' }}
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { deneme: FlowTests, cihaz: iPhone 17 Pro }
-          - { deneme: FlowTests, cihaz: iPhone SE (3rd generation) }
-          - { deneme: AccessibilityTests, cihaz: iPhone 17 Pro }
-          - { deneme: StoreTests, cihaz: iPhone 17 Pro Max }
-          - { deneme: LabTests, cihaz: iPhone 17 Pro Max }
+          - { deneme: FlowTests, cihaz: iPhone 17 Pro, ios: 26 }
+          # En küçük ekran ve desteklenen en eski sistem
+          - { deneme: FlowTests, cihaz: iPhone SE (3rd generation), ios: 18, makine: macos-15, xcode: Xcode_26.3 }
+          - { deneme: AccessibilityTests, cihaz: iPhone 17 Pro, ios: 26 }
+          - { deneme: StoreTests/testTurkish, cihaz: iPhone 17 Pro Max, ios: 26 }
+          - { deneme: StoreTests/testEnglish, cihaz: iPhone 17 Pro Max, ios: 26, saat: America/New_York }
+          - { deneme: LabTests, cihaz: iPhone 17 Pro Max, ios: 26 }
     defaults:
       run:
         working-directory: harita
     env:
       CIHAZ: ${{ matrix.cihaz }}
       DENEME: ${{ matrix.deneme }}
+      IOS: ${{ matrix.ios }}
+      DEVELOPER_DIR: /Applications/${{ matrix.xcode || 'Xcode' }}.app/Contents/Developer
     steps:
       - uses: actions/checkout@v5
-
-      # Simülatörün ilk açılışı dakikalar sürer; derleme sürerken arka planda açılır.
-      - name: Simülatörü aç
-        run: |
-          SURUM=$(xcrun simctl list runtimes -j | python3 -c "
-          import json, sys
-          ios = [r for r in json.load(sys.stdin)['runtimes'] if r['isAvailable'] and r['platform'] == 'iOS']
-          print(max(ios, key=lambda r: [int(x) for x in r['version'].split('.')])['identifier'])")
-          KIMLIK=$(xcrun simctl create "$CIHAZ" "$CIHAZ" "$SURUM")
-          echo "KIMLIK=$KIMLIK" >> "$GITHUB_ENV"
-          xcrun simctl boot "$KIMLIK"
 
       - name: Derle
         run: |
           set -o pipefail
           xcodebuild -version
           xcodebuild build-for-testing -project Enlem.xcodeproj -scheme Enlem \
-            -destination "platform=iOS Simulator,id=$KIMLIK" -derivedDataPath build \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 \
             | xcbeautify --renderer github-actions
+
+      # Ekrandaki varış saatleri durum çubuğundaki saatle tutsun diye makine, haritadaki şehrin saatine alınır.
+      - name: Simülatörü aç
+        run: |
+          sudo systemsetup -settimezone "${{ matrix.saat || 'Europe/Istanbul' }}" || true
+          date
+          SURUM=$(xcrun simctl list runtimes -j | python3 -c "
+          import json, os, sys
+          ios = [r for r in json.load(sys.stdin)['runtimes']
+                 if r['isAvailable'] and r['platform'] == 'iOS' and r['version'].startswith(os.environ['IOS'] + '.')]
+          print(max(ios, key=lambda r: [int(x) for x in r['version'].split('.')])['identifier'])")
+          KIMLIK=$(xcrun simctl create "$CIHAZ" "$CIHAZ" "$SURUM")
+          echo "KIMLIK=$KIMLIK" >> "$GITHUB_ENV"
+          xcrun simctl bootstatus "$KIMLIK" -b
+          xcrun simctl status_bar "$KIMLIK" override --dataNetwork 5g --cellularBars 4 --batteryState charged --batteryLevel 100
 
       - name: Dene
         run: |
           set -o pipefail
-          xcrun simctl bootstatus "$KIMLIK"
-          xcrun simctl status_bar "$KIMLIK" override --time '09:41' --dataNetwork 5g --cellularBars 4 --batteryState charged --batteryLevel 100
           xcodebuild test-without-building -project Enlem.xcodeproj -scheme Enlem \
             -destination "platform=iOS Simulator,id=$KIMLIK" -derivedDataPath build \
             -only-testing:"EnlemUITests/$DENEME" -resultBundlePath build/sonuc.xcresult \
@@ -111,7 +117,7 @@ jobs:
       - uses: actions/upload-artifact@v5
         if: always()
         with:
-          name: ekranlar ${{ matrix.deneme }} ${{ matrix.cihaz }}
+          name: ekranlar ${{ strategy.job-index }} ${{ matrix.cihaz }}
           path: harita/ekranlar
           if-no-files-found: ignore
 
@@ -155,6 +161,8 @@ jobs:
           eksik = toplam = 0
           for dosya in ET.parse(glob.glob('build/ceviri/**/*.xliff', recursive=True)[0]).findall('x:file', ad):
               for metin in dosya.iterfind('.//x:trans-unit', ad):
+                  if metin.get('id') in ('CFBundleDisplayName', 'CFBundleName'):
+                      continue  # Uygulamanın adı her dilde aynıdır.
                   toplam += 1
                   if metin.find('x:target', ad) is None:
                       eksik += 1

@@ -86,9 +86,7 @@ final class MapController: NSObject {
     private func rebuildConfiguration() {
         // Yükselti verisi ekran kartını en çok yoran katmandır; yalnızca eğik bakışta açılır.
         let elevation: MKMapConfiguration.ElevationStyle = look.isTilted && !look.isNavigating ? .realistic : .flat
-        let points: MKPointOfInterestFilter = look.isNavigating
-            ? MKPointOfInterestFilter(including: [.gasStation, .evCharger, .parking])
-            : .includingAll
+        let points = look.isNavigating ? Self.roadside : Self.landmarks
         if look.isSatellite {
             let configuration = MKHybridMapConfiguration(elevationStyle: elevation)
             configuration.showsTraffic = look.showsTraffic
@@ -103,13 +101,21 @@ final class MapController: NSObject {
         }
         view.overrideUserInterfaceStyle = look.isDark ? .dark : .light
 
-        let needsShade = look.isDark && !look.isSatellite
-        if needsShade, view.overlays.isEmpty || !view.overlays.contains(where: { $0 === shade }) {
-            view.insertOverlay(shade, at: 0, level: .aboveRoads)
-        } else if !needsShade {
+        let isShaded = view.overlays.contains { $0 === shade }
+        if look.isDark, !look.isSatellite {
+            if !isShaded { view.insertOverlay(shade, at: 0, level: .aboveRoads) }
+        } else if isShaded {
             view.removeOverlay(shade)
         }
     }
+
+    /// Dükkân ve lokantaların sarı-turuncu simgeleri trafikle karışır; bunlar haritada değil, aramada çıkar.
+    private static let landmarks = MKPointOfInterestFilter(including: [
+        .airport, .publicTransport, .marina, .gasStation, .evCharger, .parking, .hospital, .university,
+        .museum, .landmark, .nationalMonument, .castle, .fortress, .stadium, .conventionCenter,
+        .park, .nationalPark, .beach, .zoo, .amusementPark
+    ])
+    private static let roadside = MKPointOfInterestFilter(including: [.gasStation, .evCharger, .parking])
 
     /// Panelin kapladığı alan. Apple logosu ve yasal bağlantı her zaman görünür kalmalıdır.
     func setInsets(top: CGFloat = 0, bottom: CGFloat) {

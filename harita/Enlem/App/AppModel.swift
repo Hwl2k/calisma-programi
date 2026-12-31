@@ -310,6 +310,8 @@ final class AppModel {
                     return
                 }
             }
+            // Düğmeye üst üste basmak ikinci bir navigasyon başlatmasın.
+            guard navigation == nil else { return }
             library.edit { $0.addRecent(planner.destination) }
             planner.cancel()
             let session = NavigationSession(
@@ -331,7 +333,7 @@ final class AppModel {
         map.clearRoutes()
         if wasPreview, !hadArrived, planner != nil {
             // Önizlemeden rota seçimine dönülür.
-            history.removeLast()
+            _ = history.popLast()
             go(to: .route, remembering: false)
             map.setInsets(bottom: panel.height(of: .route))
             planner?.redraw()

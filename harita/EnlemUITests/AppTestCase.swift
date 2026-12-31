@@ -55,13 +55,14 @@ class AppTestCase: XCTestCase {
         let app = XCUIApplication()
         stand(at: city.start)
         try open(app, places: city.places, theme: theme, arguments: arguments, environment: environment)
+        XCTAssertTrue(app.buttons["search"].waitForExistence(timeout: 30))
         let proceed = app.buttons["location-continue"]
-        if proceed.waitForExistence(timeout: 6) {
+        if proceed.exists {
             proceed.tap()
             let alert = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
             if alert.waitForExistence(timeout: 8) { alert.buttons.element(boundBy: 1).tap() }
         }
-        XCTAssertTrue(app.buttons["search"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["work"].waitForExistence(timeout: 20))
         return app
     }
 
