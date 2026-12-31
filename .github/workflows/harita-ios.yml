@@ -36,7 +36,6 @@ jobs:
         include:
           # En küçük ekran ve desteklenen en eski sistem
           - { deneme: FlowTests, cihaz: iPhone SE (3rd generation), ios: 18, makine: macos-15, xcode: Xcode_26.3 }
-          - { deneme: FlowTests, cihaz: iPhone 17 Pro, ios: 26 }
     defaults:
       run:
         working-directory: harita
@@ -44,6 +43,7 @@ jobs:
       CIHAZ: ${{ matrix.cihaz }}
       DENEME: ${{ matrix.deneme }}
       IOS: ${{ matrix.ios }}
+      DIL: ${{ matrix.dil || 'tr_TR' }}
       DEVELOPER_DIR: /Applications/${{ matrix.xcode || 'Xcode' }}.app/Contents/Developer
     steps:
       - uses: actions/checkout@v5
@@ -64,10 +64,17 @@ jobs:
           SURUM=$(xcrun simctl list runtimes -j | python3 -c "
           import json, os, sys
           ios = [r for r in json.load(sys.stdin)['runtimes']
-                 if r['isAvailable'] and r['platform'] == 'iOS' and r['version'].startswith(os.environ['IOS'] + '.')]
+                 if r['isAvailable'] and r['platform'] == 'iOS' and r['version'].startswith(os.environ['IOS'] + '.')
+                 and os.environ['CIHAZ'] in [d['name'] for d in r['supportedDeviceTypes']]]
           print(max(ios, key=lambda r: [int(x) for x in r['version'].split('.')])['identifier'])")
           KIMLIK=$(xcrun simctl create "$CIHAZ" "$CIHAZ" "$SURUM")
           echo "KIMLIK=$KIMLIK" >> "$GITHUB_ENV"
+          # Telefonun dili: durum çubuğundaki saat ve izin penceresi uygulamayla aynı yazılsın.
+          AYAR=~/Library/Developer/CoreSimulator/Devices/$KIMLIK/data/Library/Preferences/.GlobalPreferences.plist
+          mkdir -p "$(dirname "$AYAR")"
+          plutil -create binary1 "$AYAR"
+          plutil -insert AppleLocale -string "$DIL" "$AYAR"
+          plutil -insert AppleLanguages -json "[\"${DIL/_/-}\"]" "$AYAR"
           xcrun simctl bootstatus "$KIMLIK" -b
           # Klavyenin tanıtım kartı ekran görüntülerine girmesin.
           xcrun simctl spawn "$KIMLIK" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true

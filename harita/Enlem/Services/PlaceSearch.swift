@@ -68,9 +68,14 @@ final class PlaceSearch: NSObject {
         try await MKLocalSearch(request: request).start().mapItems.map { Place($0) }
     }
 
-    /// Haritada dokunulan yer
-    func place(for feature: MKMapFeatureAnnotation) async throws -> Place {
-        Place(try await MKMapItemRequest(mapFeatureAnnotation: feature).mapItem)
+    /// Haritada dokunulan yer; bilgisi alınamazsa nil
+    func place(for feature: MKMapFeatureAnnotation) async -> Place? {
+        let request = MKMapItemRequest(mapFeatureAnnotation: feature)
+        defer { withExtendedLifetime(request) {} }
+        return await withCheckedContinuation { answer in
+            // Yanıtın hangi iş parçacığında geleceği belli değildir; orada yalnızca kendi türümüze çevrilir.
+            request.getMapItem { @Sendable item, _ in answer.resume(returning: item.map { Place($0) }) }
+        }
     }
 
     /// Basılı tutulan noktanın adresi; bulunamazsa koordinatla döner.
@@ -107,7 +112,7 @@ extension PlaceSearch: MKLocalSearchCompleterDelegate {
 
 // MARK: - MapKit'ten kendi türlerimize
 
-extension Place {
+nonisolated extension Place {
     init(_ item: MKMapItem) {
         let mark = item.placemark
         self.init(
@@ -124,7 +129,7 @@ extension Place {
     var symbol: String { category?.symbol ?? "mappin" }
 }
 
-extension CLPlacemark {
+nonisolated extension CLPlacemark {
     /// "Büyükdere Cd. 12"
     var streetLine: String? {
         guard let thoroughfare else { return nil }
@@ -151,7 +156,7 @@ extension Coordinate {
     }
 }
 
-extension PlaceCategory {
+nonisolated extension PlaceCategory {
     init?(_ category: MKPointOfInterestCategory) {
         guard let match = Self.allCases.first(where: { $0.mapCategories.contains(category) }) else { return nil }
         self = match

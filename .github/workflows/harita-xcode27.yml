@@ -27,6 +27,7 @@ jobs:
       CIHAZ: ${{ matrix.cihaz }}
       DENEME: ${{ matrix.deneme }}
       IOS: ${{ matrix.ios }}
+      DIL: ${{ matrix.dil || 'tr_TR' }}
       DEVELOPER_DIR: /Applications/${{ matrix.xcode || 'Xcode' }}.app/Contents/Developer
     steps:
       - uses: actions/checkout@v5
@@ -55,6 +56,12 @@ jobs:
           print(max(ios, key=lambda r: [int(x) for x in r['version'].split('.')])['identifier'])")
           KIMLIK=$(xcrun simctl create "$CIHAZ" "$CIHAZ" "$SURUM")
           echo "KIMLIK=$KIMLIK" >> "$GITHUB_ENV"
+          # Telefonun dili: durum çubuğundaki saat ve izin penceresi uygulamayla aynı yazılsın.
+          AYAR=~/Library/Developer/CoreSimulator/Devices/$KIMLIK/data/Library/Preferences/.GlobalPreferences.plist
+          mkdir -p "$(dirname "$AYAR")"
+          plutil -create binary1 "$AYAR"
+          plutil -insert AppleLocale -string "$DIL" "$AYAR"
+          plutil -insert AppleLanguages -json "[\"${DIL/_/-}\"]" "$AYAR"
           xcrun simctl bootstatus "$KIMLIK" -b
           # Klavyenin tanıtım kartı ekran görüntülerine girmesin.
           xcrun simctl spawn "$KIMLIK" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true

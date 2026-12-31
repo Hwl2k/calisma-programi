@@ -121,6 +121,47 @@ final class FlowTests: AppTestCase {
         XCTAssertTrue(app.buttons["search"].waitForExistence(timeout: 10))
     }
 
+    /// Haritanın kendisi: uydu, üç boyut, basılı tutunca işaret, simgeye dokununca yer kartı
+    @MainActor
+    func testMap() throws {
+        let app = try launch()
+        let satellite = app.buttons["Uydu görünümü"], tilt = app.buttons["3B görünüm"]
+        satellite.tap()
+        pause(6)
+        shoot("25-uydu")
+        satellite.tap()
+        tilt.tap()
+        pause(6)
+        shoot("26-uc-boyut")
+        tilt.tap()
+        pause(3)
+
+        let directions = app.buttons["directions"]
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.4)).press(forDuration: 1)
+        XCTAssertTrue(directions.waitForExistence(timeout: 15), "Basılı tutunca yer kartı açılmadı")
+        pause(4)
+        shoot("27-isaret")
+        app.buttons["close"].tap()
+        pause(2)
+
+        // Haritanın kendi simgeleri ekran okuyucuya bildirdiği öğelerden bulunur.
+        func parts(of element: any XCUIElementSnapshot) -> [any XCUIElementSnapshot] {
+            element.children + element.children.flatMap { parts(of: $0) }
+        }
+        let area = CGRect(x: 20, y: 130, width: app.frame.width - 120, height: app.frame.height * 0.42)
+        let icons = parts(of: try app.maps.firstMatch.snapshot()).filter {
+            !$0.label.isEmpty && $0.frame.height < 90 && area.contains(CGPoint(x: $0.frame.midX, y: $0.frame.midY))
+        }
+        note("harita-ogeleri", icons.map { "\($0.elementType.rawValue) \($0.label) \($0.frame)" })
+        for icon in icons.prefix(10) where !directions.exists {
+            app.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: icon.frame.midX, dy: icon.frame.midY)).tap()
+            _ = directions.waitForExistence(timeout: 4)
+        }
+        shoot("28-simge")
+        XCTAssertTrue(directions.exists, "Haritadaki simgeye dokununca yer kartı açılmadı")
+    }
+
     /// Ayarlar, açık tema ve yasal metinler
     @MainActor
     func testSettings() throws {

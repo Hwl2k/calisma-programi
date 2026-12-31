@@ -257,7 +257,7 @@ final class AppModel {
         guard screen != .navigation, screen != .route else { return }
         loading?.cancel()
         loading = Task {
-            guard let place = try? await search.place(for: feature), !Task.isCancelled else { return }
+            guard let place = await search.place(for: feature), !Task.isCancelled else { return }
             replacePlace(with: place)
         }
     }
