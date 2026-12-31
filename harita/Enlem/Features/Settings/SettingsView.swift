@@ -22,11 +22,11 @@ struct SettingsView: View {
 
                     group("Driving") {
                         VStack(spacing: 0) {
-                            toggle("Voice guidance", "speaker.wave.2.fill", $preferences.speaks)
+                            toggle("Voice guidance", "speaker.wave.2.fill", .green, $preferences.speaks)
                             separator
-                            toggle("Avoid tolls", "creditcard.fill", $preferences.avoidsTolls)
+                            toggle("Avoid tolls", "creditcard.fill", .blue, $preferences.avoidsTolls)
                             separator
-                            toggle("Avoid highways", "road.lanes", $preferences.avoidsHighways)
+                            toggle("Avoid highways", "road.lanes", .blue, $preferences.avoidsHighways)
                         }
                         .card()
                     }
@@ -36,15 +36,15 @@ struct SettingsView: View {
                             Button {
                                 if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                             } label: {
-                                row("Location access", "location.fill") {
+                                row("Location access", "location.fill", .blue) {
                                     Text(accessText).font(.detail).foregroundStyle(Color.inkSecondary)
                                 }
                             }
                             separator
-                            NavigationLink { LegalView(document: .privacy) } label: { row("Privacy", "hand.raised.fill") { chevron } }
+                            NavigationLink { LegalView(document: .privacy) } label: { row("Privacy", "hand.raised.fill", .green) { chevron } }
                                 .accessibilityIdentifier("privacy")
                             separator
-                            NavigationLink { LegalView(document: .terms) } label: { row("Terms and safety", "checkmark.shield.fill") { chevron } }
+                            NavigationLink { LegalView(document: .terms) } label: { row("Terms and safety", "checkmark.shield.fill", .green) { chevron } }
                                 .accessibilityIdentifier("terms")
                         }
                         .buttonStyle(RowButtonStyle())
@@ -67,7 +67,7 @@ struct SettingsView: View {
                 }
             }
         }
-        .tint(Color.ink)
+        .tint(Color.action)
     }
 
     private static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
@@ -88,30 +88,28 @@ struct SettingsView: View {
         }
     }
 
-    private func toggle(_ title: LocalizedStringKey, _ symbol: String, _ value: Binding<Bool>) -> some View {
-        Toggle(isOn: value) { label(title, symbol) }
-            .toggleStyle(InkToggleStyle())
+    private func toggle(_ title: LocalizedStringKey, _ symbol: String, _ tone: Tone, _ value: Binding<Bool>) -> some View {
+        Toggle(isOn: value) { label(title, symbol, tone) }
             .padding(.horizontal, 16)
-            .frame(minHeight: 58)
+            .frame(minHeight: 60)
     }
 
-    private func row(_ title: LocalizedStringKey, _ symbol: String, @ViewBuilder trailing: () -> some View) -> some View {
+    private func row(_ title: LocalizedStringKey, _ symbol: String, _ tone: Tone, @ViewBuilder trailing: () -> some View) -> some View {
         HStack {
-            label(title, symbol)
+            label(title, symbol, tone)
             Spacer()
             trailing()
         }
         .padding(.horizontal, 16)
-        .frame(minHeight: 58)
+        .frame(minHeight: 60)
         .contentShape(.rect)
     }
 
-    private func label(_ title: LocalizedStringKey, _ symbol: String) -> some View {
+    private func label(_ title: LocalizedStringKey, _ symbol: String, _ tone: Tone) -> some View {
         HStack(spacing: 14) {
-            Image(systemName: symbol).font(.system(size: 16, weight: .semibold)).frame(width: 24)
-            Text(title).font(.row)
+            SymbolTile(symbol: symbol, tone: tone, size: 34)
+            Text(title).font(.body).foregroundStyle(Color.ink)
         }
-        .foregroundStyle(Color.ink)
     }
 
     private var chevron: some View {
@@ -119,7 +117,7 @@ struct SettingsView: View {
     }
 
     private var separator: some View {
-        Rectangle().fill(Color.hairline).frame(height: 1).padding(.leading, 54)
+        Rectangle().fill(Color.hairline).frame(height: 1).padding(.leading, 64)
     }
 }
 
@@ -140,11 +138,11 @@ private struct ThemeOption: View {
                 .clipShape(.rect(cornerRadius: Metrics.controlRadius, style: .continuous))
                 .overlay {
                     RoundedRectangle(cornerRadius: Metrics.controlRadius, style: .continuous)
-                        .strokeBorder(isSelected ? Color.ink : Color.hairline, lineWidth: isSelected ? 2.5 : 1)
+                        .strokeBorder(isSelected ? Color.action : Color.hairline, lineWidth: isSelected ? 2.5 : 1)
                 }
                 Text(theme.title)
-                    .font(.system(.footnote, weight: isSelected ? .bold : .medium))
-                    .foregroundStyle(isSelected ? Color.ink : Color.inkSecondary)
+                    .font(.system(.footnote, design: .rounded, weight: isSelected ? .bold : .medium))
+                    .foregroundStyle(isSelected ? Color.actionInk : Color.inkSecondary)
             }
             .frame(maxWidth: .infinity)
         }
@@ -155,14 +153,17 @@ private struct ThemeOption: View {
         .accessibilityIdentifier("theme-\(theme.rawValue)")
     }
 
+    /// Park, deniz ve aradan geçen rota
     private var swatch: some View {
         ZStack {
             Color.surfaceRaised
+            Circle().fill(Color.actionSoft).frame(width: 92, height: 92).offset(x: -38, y: -24)
+            Circle().fill(Color.routeSoft).frame(width: 110, height: 110).offset(x: 44, y: 38)
             Path { path in
                 path.move(to: CGPoint(x: -4, y: 58))
                 path.addCurve(to: CGPoint(x: 130, y: 14), control1: CGPoint(x: 40, y: 62), control2: CGPoint(x: 50, y: 6))
             }
-            .stroke(Color.ink, style: StrokeStyle(lineWidth: 6, lineCap: .round))
+            .stroke(Color.routeLine, style: StrokeStyle(lineWidth: 6, lineCap: .round))
         }
     }
 }
@@ -172,12 +173,5 @@ private nonisolated struct TrailingPart: Shape {
 
     func path(in rect: CGRect) -> Path {
         Path(CGRect(x: rect.maxX - rect.width * share, y: rect.minY, width: rect.width * share, height: rect.height))
-    }
-}
-
-extension View {
-    /// Ayarlarda satırları toplayan yükseltilmiş kart
-    fileprivate func card() -> some View {
-        background(Color.surfaceRaised, in: .rect(cornerRadius: Metrics.cardRadius, style: .continuous))
     }
 }

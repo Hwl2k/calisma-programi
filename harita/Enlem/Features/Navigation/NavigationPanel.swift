@@ -14,36 +14,40 @@ struct NavigationPanel: View {
     }
 
     private var summary: some View {
-        HStack(spacing: 0) {
-            figure(Text(TripText.clock(session.arrival)), Text("arrival"))
-            VStack(spacing: 1) {
-                MeasureText(parts: session.remainingTime, font: .heading, unitFont: .system(.footnote, weight: .bold))
-                    .foregroundStyle(Color.ink)
-                Text("left").font(.note).foregroundStyle(Color.inkSecondary)
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 1) {
+                MeasureText(
+                    parts: session.remainingTime, font: .system(.title, design: .rounded, weight: .bold).monospacedDigit(),
+                    unitFont: .button
+                )
+                .foregroundStyle(Color.actionInk)
+                HStack(spacing: 6) {
+                    Text(session.remaining.text)
+                    Text(verbatim: "·")
+                    Text(verbatim: TripText.clock(session.arrival))
+                    Text("arrival")
+                }
+                .font(.detail)
+                .monospacedDigit()
+                .foregroundStyle(Color.inkSecondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
             }
-            .frame(maxWidth: .infinity)
-            figure(Text(session.remaining.value), Text(verbatim: session.remaining.unit))
+            .accessibilityElement(children: .combine)
+            Spacer(minLength: 0)
             Button(session.isPreview ? "Close" : "End") { model.endNavigation() }
-                .buttonStyle(CompactButtonStyle())
+                .buttonStyle(CompactButtonStyle(isStop: true))
                 .accessibilityIdentifier("end")
         }
-        .padding(.horizontal, Metrics.edge)
-        .padding(.top, 26)
+        .padding(.horizontal, 20)
+        .padding(.top, 24)
         .padding(.bottom, 14)
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 
-    private func figure(_ value: Text, _ caption: Text) -> some View {
-        VStack(spacing: 1) {
-            value.font(.heading).monospacedDigit().foregroundStyle(Color.ink).lineLimit(1).minimumScaleFactor(0.7)
-            caption.font(.note).foregroundStyle(Color.inkSecondary)
-        }
-        .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .combine)
-    }
-
     private var arrival: some View {
         HStack(spacing: 14) {
+            SymbolTile(symbol: "checkmark", size: 48)
             VStack(alignment: .leading, spacing: 2) {
                 Text("You have arrived").font(.heading).foregroundStyle(Color.ink)
                 Text(session.destination.name).font(.detail).foregroundStyle(Color.inkSecondary).lineLimit(1)
@@ -63,7 +67,7 @@ struct NavigationPanel: View {
             LazyVStack(spacing: 0) {
                 ForEach(Array(session.route.steps.enumerated().dropFirst(session.stepIndex)), id: \.offset) { index, step in
                     HStack(spacing: 16) {
-                        ManeuverGlyph(maneuver: step.maneuver, size: 28).foregroundStyle(Color.ink)
+                        ManeuverGlyph(maneuver: step.maneuver, size: 28).foregroundStyle(Color.actionInk)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(step.instruction).font(.body).foregroundStyle(Color.ink)
                             if let notice = step.notice {

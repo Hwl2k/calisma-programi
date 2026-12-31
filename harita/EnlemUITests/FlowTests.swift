@@ -174,7 +174,7 @@ final class FlowTests: AppTestCase {
         XCTAssertTrue(directions.exists, "Haritadaki simgeye dokununca yer kartı açılmadı")
     }
 
-    /// Ayarlar, açık tema ve yasal metinler
+    /// Ayarlar, koyu tema ve yasal metinler
     @MainActor
     func testSettings() throws {
         let app = try launch()
@@ -182,9 +182,9 @@ final class FlowTests: AppTestCase {
         XCTAssertTrue(app.buttons["theme-light"].waitForExistence(timeout: 10))
         pause(1)
         shoot("16-ayarlar")
-        app.buttons["theme-light"].tap()
+        app.buttons["theme-dark"].tap()
         pause(1)
-        shoot("17-ayarlar-beyaz")
+        shoot("17-ayarlar-koyu")
         app.buttons["terms"].tap()
         pause(1)
         shoot("18-kosullar")
@@ -195,10 +195,10 @@ final class FlowTests: AppTestCase {
         goBack(in: app)
         app.buttons["settings-done"].tap()
         pause(6)
-        shoot("20-ana-beyaz")
+        shoot("20-ana-koyu")
         app.buttons["work"].tap()
         XCTAssertTrue(app.buttons["route-fastest"].waitForExistence(timeout: 30))
         pause(4)
-        shoot("21-rota-beyaz")
+        shoot("21-rota-koyu")
     }
 }

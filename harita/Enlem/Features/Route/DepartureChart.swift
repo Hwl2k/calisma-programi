@@ -11,14 +11,17 @@ struct DepartureChart: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("When to leave").font(.system(.headline, weight: .bold)).foregroundStyle(Color.ink)
-                headline.font(.detail).foregroundStyle(Color.inkSecondary)
+            HStack(spacing: 12) {
+                SymbolTile(symbol: "clock.fill", tone: .blue, size: 40)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("When to leave").font(.button).foregroundStyle(Color.ink)
+                    headline.font(.detail).foregroundStyle(Color.inkSecondary)
+                }
             }
             bars
         }
         .padding(16)
-        .background(Color.surfaceRaised, in: .rect(cornerRadius: Metrics.cardRadius, style: .continuous))
+        .card()
         .sensoryFeedback(.selection, trigger: picked)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("departures")
@@ -43,13 +46,13 @@ struct DepartureChart: View {
                     // Her sütuna sayı yazılmaz; yalnızca bakılan sütun konuşur.
                     label(
                         "\(TripText.minutes(slot.travelTime))", height: 16,
-                        font: .system(.footnote, weight: .bold).width(.expanded), color: .ink
+                        font: .system(.footnote, design: .rounded, weight: .bold), color: .ink
                     )
                     .opacity(isFocused ? 1 : 0)
-                    UnevenRoundedRectangle(topLeadingRadius: 4, topTrailingRadius: 4, style: .continuous)
+                    UnevenRoundedRectangle(topLeadingRadius: 7, topTrailingRadius: 7, style: .continuous)
                         .fill(color(slot))
                         .frame(width: 20, height: max(6, 84 * slot.travelTime / max(plan.longest, 1)))
-                        .opacity(isFocused ? 1 : 0.5)
+                        .opacity(isFocused ? 1 : 0.42)
                     label(
                         index == 0 ? String(localized: "Now") : TripText.shortClock(slot.date), height: 14,
                         font: .system(.caption2, weight: isFocused ? .bold : .medium), color: isFocused ? .ink : .inkTertiary
@@ -99,12 +102,5 @@ struct DepartureChart: View {
         picked = plan.slots[index]
     }
 
-    /// Yol açıkken sütun nötrdür; renk yalnızca trafik varken görünür.
-    private func color(_ slot: DeparturePlan.Slot) -> Color {
-        switch plan.level(of: slot) {
-        case .flowing: .ink
-        case .slow: .trafficSlow
-        case .heavy: .trafficHeavy
-        }
-    }
+    private func color(_ slot: DeparturePlan.Slot) -> Color { plan.level(of: slot).color }
 }

@@ -19,9 +19,9 @@ struct HomePanel: View {
                 }
                 RevealedByPanel {
                     VStack(spacing: 28) {
+                        nearby
                         if !favorites.isEmpty { section("Favorites", favorites, symbol: "star.fill") }
                         if !model.library.library.recents.isEmpty { recents }
-                        nearby
                     }
                 }
             }
@@ -38,13 +38,12 @@ struct HomePanel: View {
     private var searchField: some View {
         HStack(spacing: 0) {
             Button { model.openSearch() } label: {
-                HStack(spacing: 14) {
-                    Image(systemName: "magnifyingglass").font(.system(size: 20, weight: .bold))
-                    Text("Where to?").font(.heading)
+                HStack(spacing: 12) {
+                    Image(systemName: "magnifyingglass").font(.system(size: 19, weight: .bold)).foregroundStyle(Color.action)
+                    Text("Where to?").font(.figure).foregroundStyle(Color.ink)
                     Spacer()
                 }
-                .foregroundStyle(Color.ink)
-                .padding(.leading, 18)
+                .padding(.leading, 20)
                 .frame(minHeight: 60)
                 .contentShape(.rect)
             }
@@ -53,10 +52,11 @@ struct HomePanel: View {
 
             Button { showsSettings = true } label: {
                 Image(systemName: "gearshape.fill")
-                    .font(.system(size: 18, weight: .semibold))
+                    .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(Color.inkSecondary)
-                    .frame(width: 60)
-                    .frame(minHeight: 60, maxHeight: .infinity)
+                    .frame(width: 42, height: 42)
+                    .background(Color.surface, in: .circle)
+                    .padding(9)
                     .contentShape(.rect)
             }
             .buttonStyle(RowButtonStyle())
@@ -64,7 +64,7 @@ struct HomePanel: View {
             .accessibilityIdentifier("settings")
         }
         .fixedSize(horizontal: false, vertical: true)
-        .background(Color.surfaceRaised, in: .rect(cornerRadius: Metrics.cardRadius, style: .continuous))
+        .background(Color.surfaceRaised, in: .rect(cornerRadius: 30, style: .continuous))
     }
 
     private var shortcuts: some View {
@@ -90,7 +90,7 @@ struct HomePanel: View {
             }
             ForEach(model.library.library.recents.prefix(8)) { place in
                 Button { model.show(place) } label: {
-                    PlaceRow(symbol: "clock.arrow.circlepath", title: place.name, subtitle: place.address, trailing: distance(to: place))
+                    PlaceRow(symbol: "clock.arrow.circlepath", tone: .neutral, title: place.name, subtitle: place.address, trailing: distance(to: place))
                 }
                 .buttonStyle(RowButtonStyle())
             }
@@ -120,7 +120,7 @@ struct HomePanel: View {
                 ForEach(PlaceCategory.allCases, id: \.self) { category in
                     Button { model.pick(category) } label: {
                         VStack(spacing: 8) {
-                            SymbolTile(symbol: category.symbol, size: 54)
+                            SymbolTile(symbol: category.symbol, tone: category.tone, size: 54)
                             Text(category.title)
                                 .font(.note)
                                 .foregroundStyle(Color.inkSecondary)
@@ -147,18 +147,22 @@ struct ShortcutCard: View {
             if let place { model.planRoute(to: place) } else { model.openSearch(.shortcut(shortcut)) }
         } label: {
             VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 6) {
-                    Image(systemName: shortcut == .home ? "house.fill" : "briefcase.fill")
+                HStack(spacing: 9) {
+                    if shortcut == .home {
+                        SymbolTile(symbol: "house.fill", tone: .green, size: 30)
+                    } else {
+                        SymbolTile(symbol: "briefcase.fill", tone: .blue, size: 30)
+                    }
                     Text(shortcut == .home ? "Home" : "Work")
+                        .font(.system(.subheadline, design: .rounded, weight: .semibold))
+                        .foregroundStyle(Color.inkSecondary)
                 }
-                .font(.note)
-                .foregroundStyle(Color.inkSecondary)
                 Spacer(minLength: 0)
                 content(for: place)
             }
             .padding(14)
             .frame(maxWidth: .infinity, minHeight: 94, maxHeight: .infinity, alignment: .leading)
-            .background(Color.surfaceRaised, in: .rect(cornerRadius: Metrics.cardRadius, style: .continuous))
+            .card()
         }
         .buttonStyle(RowButtonStyle())
         .contextMenu {
@@ -175,14 +179,14 @@ struct ShortcutCard: View {
     @ViewBuilder
     private func content(for place: Place?) -> some View {
         if place == nil {
-            Text("Add").font(.figure).foregroundStyle(Color.ink)
+            Text("Add").font(.figure).foregroundStyle(Color.actionInk)
         } else {
             switch model.commute.status[shortcut] {
             case let .estimate(estimate):
                 HStack(alignment: .lastTextBaseline) {
                     MeasureText(
-                        parts: TripText.current.duration(estimate.travelTime), font: .heading,
-                        unitFont: .system(.footnote, weight: .bold)
+                        parts: TripText.current.duration(estimate.travelTime), font: .heading.monospacedDigit(),
+                        unitFont: .system(.footnote, design: .rounded, weight: .bold)
                     )
                     .foregroundStyle(Color.ink)
                     Spacer(minLength: 4)
@@ -236,6 +240,6 @@ struct LocationCard: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
         .frame(minHeight: 94)
-        .background(Color.surfaceRaised, in: .rect(cornerRadius: Metrics.cardRadius, style: .continuous))
+        .card()
     }
 }

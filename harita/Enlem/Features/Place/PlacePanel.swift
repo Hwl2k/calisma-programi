@@ -11,14 +11,14 @@ struct PlacePanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            PanelHeader(title: place.name, subtitle: place.address)
+            PanelHeader(title: place.name, subtitle: place.address, symbol: place.symbol, tone: place.tone)
 
             HStack(alignment: .center, spacing: 14) {
                 if let estimate {
                     MeasureText(parts: TripText.current.duration(estimate.travelTime)).foregroundStyle(Color.ink)
                     TrafficTag(estimate: estimate)
                 } else if isEstimating, model.location.isAuthorized {
-                    RoundedRectangle(cornerRadius: 9).fill(Color.surfaceRaised).frame(width: 118, height: 34)
+                    Capsule().fill(Color.surfaceRaised).frame(width: 118, height: 34)
                         .accessibilityLabel("Loading")
                 }
                 Spacer(minLength: 0)
@@ -31,9 +31,11 @@ struct PlacePanel: View {
             .animation(.value, value: estimate)
 
             VStack(spacing: 10) {
-                Button("Directions") { model.planRoute(to: place) }
-                    .buttonStyle(PrimaryButtonStyle())
-                    .accessibilityIdentifier("directions")
+                Button { model.planRoute(to: place) } label: {
+                    Label("Directions", systemImage: "arrow.triangle.turn.up.right.diamond.fill")
+                }
+                .buttonStyle(PrimaryButtonStyle())
+                .accessibilityIdentifier("directions")
                 HStack(spacing: 10) {
                     let isFavorite = model.library.library.isFavorite(place)
                     secondary(isFavorite ? "Saved" : "Save", isFavorite ? "star.fill" : "star") {
@@ -78,7 +80,7 @@ struct PlacePanel: View {
     private func action(_ title: LocalizedStringKey, _ symbol: String) -> some View {
         VStack(spacing: 5) {
             Image(systemName: symbol).font(.system(size: 16, weight: .semibold))
-            Text(title).font(.system(.caption, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
+            Text(title).font(.system(.caption, design: .rounded, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
         }
     }
 

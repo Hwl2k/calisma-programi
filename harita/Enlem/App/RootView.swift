@@ -33,7 +33,7 @@ struct RootView: View {
             model.panel.containerHeight = $0
         }
         .sheet(isPresented: $isPanelPresented) {
-            PanelView().environment(model).tint(Color.ink)
+            PanelView().environment(model).tint(Color.action)
         }
         .onChange(of: colorScheme, initial: true) { model.setDark(colorScheme == .dark) }
         .onChange(of: scenePhase) { model.location.setActive(scenePhase != .background) }

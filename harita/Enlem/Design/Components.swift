@@ -1,69 +1,45 @@
 import EnlemCore
 import SwiftUI
 
-/// Ana eylem: koyu temada beyaz, açık temada siyah; ekranda en fazla bir tane bulunur.
+/// Ana eylem: yeşil, dolu; ekranda en fazla bir tane bulunur.
 struct PrimaryButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(.headline, weight: .bold))
+            .font(.button)
             .foregroundStyle(Color.onAction)
             .frame(maxWidth: .infinity, minHeight: 56)
-            .background(Color.action, in: .rect(cornerRadius: Metrics.controlRadius, style: .continuous))
+            .background(Color.action, in: .capsule)
             .opacity(isEnabled ? 1 : 0.35)
             .pressEffect(configuration.isPressed)
     }
 }
 
-/// Kart içindeki küçük dolu düğme.
+/// Kart içindeki küçük düğme. Yolculuğu bitiren düğme kırmızı tondadır.
 struct CompactButtonStyle: ButtonStyle {
+    var isStop = false
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(.subheadline, weight: .bold))
-            .foregroundStyle(Color.onAction)
-            .padding(.horizontal, 18)
+            .font(.system(.subheadline, design: .rounded, weight: .bold))
+            .foregroundStyle(isStop ? Color.stopInk : Color.onAction)
+            .padding(.horizontal, 20)
             .frame(minHeight: 46)
-            .background(Color.action, in: .rect(cornerRadius: 13, style: .continuous))
+            .background(isStop ? Color.stopSoft : Color.action, in: .capsule)
             .pressEffect(configuration.isPressed)
     }
 }
 
-/// İkincil eylem: yükseltilmiş yüzey üzerinde.
+/// İkincil eylem: açık yeşil zemin.
 struct SecondaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(.subheadline, weight: .semibold))
-            .foregroundStyle(Color.ink)
-            .frame(maxWidth: .infinity, minHeight: 52)
-            .background(
-                configuration.isPressed ? Color.surfacePressed : Color.surfaceRaised,
-                in: .rect(cornerRadius: Metrics.controlRadius, style: .continuous)
-            )
+            .font(.system(.subheadline, design: .rounded, weight: .semibold))
+            .foregroundStyle(Color.actionInk)
+            .frame(maxWidth: .infinity, minHeight: 54)
+            .background(Color.actionSoft, in: .rect(cornerRadius: Metrics.controlRadius, style: .continuous))
             .pressEffect(configuration.isPressed)
-    }
-}
-
-/// Siyah-beyaz anahtar: açıkken dolu, kapalıyken sönük.
-struct InkToggleStyle: ToggleStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        Button { configuration.isOn.toggle() } label: {
-            HStack(spacing: 12) {
-                configuration.label
-                Spacer(minLength: 0)
-                Capsule()
-                    .fill(configuration.isOn ? Color.action : Color.surfacePressed)
-                    .frame(width: 52, height: 32)
-                    .overlay(alignment: configuration.isOn ? .trailing : .leading) {
-                        Circle().fill(configuration.isOn ? Color.onAction : Color.inkSecondary).padding(4)
-                    }
-                    .animation(.snappy(duration: 0.22), value: configuration.isOn)
-            }
-            .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .sensoryFeedback(.selection, trigger: configuration.isOn)
-        .accessibilityRepresentation { Toggle(isOn: configuration.$isOn) { configuration.label }.toggleStyle(.switch) }
     }
 }
 
@@ -94,22 +70,24 @@ extension View {
     }
 }
 
-/// Harita üstündeki yuvarlak kare düğme.
+/// Harita üstündeki yuvarlak düğme.
 struct MapButton: View {
     let symbol: String
     let label: LocalizedStringKey
+    var tint = Color.ink
     var isOn = false
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: 18, weight: .semibold))
+                .font(.system(size: 19, weight: .semibold))
                 .contentTransition(.symbolEffect(.replace))
-                .foregroundStyle(isOn ? Color.onAction : Color.ink)
+                .foregroundStyle(isOn ? Color.actionInk : tint)
                 .frame(width: Metrics.controlSize, height: Metrics.controlSize)
-                .background(isOn ? Color.action : .clear, in: .rect(cornerRadius: Metrics.controlRadius, style: .continuous))
-                .contentShape(.rect)
+                .background(isOn ? Color.actionSoft : .clear, in: .circle)
+                .floatingSurface(.circle)
+                .contentShape(.circle)
         }
         .buttonStyle(RowButtonStyle())
         .accessibilityLabel(label)
@@ -117,17 +95,18 @@ struct MapButton: View {
     }
 }
 
-/// Sembolün durduğu küçük kare; listelerde satırları hizalar.
+/// Sembolün durduğu yumuşak daire; listelerde satırları hizalar.
 struct SymbolTile: View {
     let symbol: String
+    var tone = Tone.green
     var size: CGFloat = 44
 
     var body: some View {
         Image(systemName: symbol)
             .font(.system(size: size * 0.4, weight: .semibold))
-            .foregroundStyle(Color.ink)
+            .foregroundStyle(tone.content)
             .frame(width: size, height: size)
-            .background(Color.surfaceRaised, in: .rect(cornerRadius: size * 0.3, style: .continuous))
+            .background(tone.fill, in: .circle)
             .accessibilityHidden(true)
     }
 }
@@ -135,13 +114,14 @@ struct SymbolTile: View {
 /// Bir yerin liste satırı.
 struct PlaceRow: View {
     let symbol: String
+    var tone = Tone.green
     let title: String
     let subtitle: String
     var trailing: String?
 
     var body: some View {
         HStack(spacing: 14) {
-            SymbolTile(symbol: symbol)
+            SymbolTile(symbol: symbol, tone: tone)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.row).foregroundStyle(Color.ink).lineLimit(1)
                 if !subtitle.isEmpty {
@@ -162,7 +142,7 @@ struct PlaceRow: View {
 struct MeasureText: View {
     let parts: [Measure]
     var font: Font = .display
-    var unitFont: Font = .system(.headline, weight: .semibold)
+    var unitFont: Font = .button
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 5) {
@@ -187,31 +167,46 @@ struct SectionTitle: View {
 
     var body: some View {
         Text(text)
-            .font(.system(.headline, weight: .bold))
+            .font(.button)
             .foregroundStyle(Color.ink)
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityAddTraits(.isHeader)
     }
 }
 
-/// Trafiğin yolculuğa etkisi. Rengi yalnızca küçük gösterge taşır; metin her zaman okunaklı kalır.
+/// Trafiğin yolculuğa etkisi. Rengi gösterge ve zemin taşır; metin her zaman okunaklı kalır.
 struct TrafficTag: View {
     let estimate: TravelEstimate
 
     var body: some View {
         if let level = estimate.level, let delay = estimate.delay {
-            HStack(spacing: 7) {
+            HStack(spacing: 6) {
                 TrafficBars(level: level)
                 switch level {
                 case .flowing: Text("Clear roads")
                 case .slow, .heavy: Text("+\(TripText.minutes(delay)) min traffic")
                 }
             }
-            .font(.note)
-            .monospacedDigit()
-            .foregroundStyle(level == .flowing ? Color.inkSecondary : Color.ink)
+            .modifier(Pill(color: level.color))
             .accessibilityElement(children: .combine)
         }
+    }
+}
+
+/// Kısa bilgi: açık tonlu zemin üstünde küçük yazı
+struct Pill: ViewModifier {
+    let color: Color
+
+    func body(content: Content) -> some View {
+        content
+            .font(.note)
+            .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .foregroundStyle(Color.ink)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+            .background(color.opacity(0.13), in: .capsule)
     }
 }
 
@@ -222,9 +217,9 @@ struct TrafficBars: View {
     var body: some View {
         HStack(alignment: .bottom, spacing: 2) {
             ForEach(0..<3) { index in
-                RoundedRectangle(cornerRadius: 1)
+                Capsule()
                     .fill(index <= level.rawValue ? level.color : Color.inkTertiary.opacity(0.4))
-                    .frame(width: 3, height: 5 + CGFloat(index) * 3)
+                    .frame(width: 3.5, height: 5 + CGFloat(index) * 3)
             }
         }
         .accessibilityHidden(true)
@@ -234,7 +229,7 @@ struct TrafficBars: View {
 extension TrafficLevel {
     var color: Color {
         switch self {
-        case .flowing: .inkSecondary
+        case .flowing: .action
         case .slow: .trafficSlow
         case .heavy: .trafficHeavy
         }

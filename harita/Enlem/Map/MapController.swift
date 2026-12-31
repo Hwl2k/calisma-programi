@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Haritanın görünüm seçenekleri.
 struct MapLook: Equatable {
-    var isDark = true
+    var isDark = false
     var showsTraffic = true
     var isSatellite = false
     var isTilted = false
@@ -40,8 +40,6 @@ final class MapController: NSObject {
     private var userHeading: Double?
 
     private var margins = UIEdgeInsets.zero
-    private var tints: [Tint] = []
-    private var shades: [MKPolygon] = []
 
     /// İstanbul: konum izni verilmeden önceki açılış görünümü.
     static let fallback = MKCoordinateRegion(
@@ -101,13 +99,6 @@ final class MapController: NSObject {
             view.preferredConfiguration = configuration
         }
         view.overrideUserInterfaceStyle = look.isDark ? .dark : .light
-
-        let tints = Tint.tints(for: look)
-        guard tints != self.tints else { return }
-        self.tints = tints
-        view.removeOverlays(shades)
-        shades = tints.map { _ in Tint.world() }
-        for (index, shade) in shades.enumerated() { view.insertOverlay(shade, at: index, level: .aboveRoads) }
     }
 
     /// Dükkân ve lokantaların sarı-turuncu simgeleri trafikle karışır; bunlar haritada değil, aramada çıkar.
@@ -333,11 +324,11 @@ final class MapController: NSObject {
         let top = view.safeAreaInsets.top + 52
         let area = CGRect(x: 10, y: top, width: view.bounds.width - 20, height: max(0, bottom - 28 - top))
         // Sağ alttaki düğmeler, varış ve başlangıç işaretleri
-        var taken = [CGRect(x: view.bounds.width - 80, y: bottom - 176, width: 80, height: 176)]
+        var taken = [CGRect(x: view.bounds.width - 80, y: bottom - 196, width: 80, height: 196)]
         taken += markers.map { marker in
             let point = screen(marker.place.coordinate)
             return marker.role == .destination
-                ? CGRect(x: point.x - 18, y: point.y - 44, width: 36, height: 50)
+                ? CGRect(x: point.x - 20, y: point.y - 48, width: 40, height: 52)
                 : CGRect(x: point.x - 16, y: point.y - 16, width: 32, height: 32)
         }
         if let start = routes.first?.route.path.coordinates.first {
@@ -451,11 +442,11 @@ private struct RouteStroke {
     /// rotanın sıkışık yerleri, düz çizginin üzerinde kendiliğinden kırmızı ve turuncu görünür.
     static func strokes(_ role: Role) -> [RouteStroke] {
         switch role {
-        case .selected: [RouteStroke(color: .routeCasing, width: 13), RouteStroke(color: .routeLine, width: 8)]
-        case .alternate: [RouteStroke(color: .routeCasing, width: 8), RouteStroke(color: .routeAlternate, width: 5)]
+        case .selected: [RouteStroke(color: .routeCasing, width: 12), RouteStroke(color: .routeLine, width: 8.5)]
+        case .alternate: [RouteStroke(color: .routeAlternateCasing, width: 9), RouteStroke(color: .routeAlternate, width: 6)]
         case .guidance:
             // MapKit çizgiyi harita karolarının sınırında keser ve arada koyu bir kıl kalır; ikinci kat onu kapatır.
-            [RouteStroke(color: .routeCasing, width: 17)] + Array(repeating: RouteStroke(color: .routeLine, width: 12), count: 2)
+            [RouteStroke(color: .routeCasing, width: 16)] + Array(repeating: RouteStroke(color: .routeLine, width: 12), count: 2)
         }
     }
 }
@@ -464,37 +455,6 @@ private struct RouteStroke {
 private struct GuidancePiece {
     let range: ClosedRange<Double>
     let lines: [MKPolyline]
-}
-
-/// Haritanın rengini değiştiren örtü. Yolların üstüne, trafiğin ve yazıların altına serilir;
-/// bu yüzden harita solar, trafik canlı kalır.
-private struct Tint: Equatable {
-    var color: UIColor
-    var mode: CGBlendMode
-
-    /// Önce renkler soldurulur, sonra zemin arayüzün tonuna çekilir: koyu temada kömür siyahı,
-    /// açık temada kırık beyaz.
-    static func tints(for look: MapLook) -> [Tint] {
-        if look.isSatellite { return [] }
-        if look.isDark {
-            return [
-                Tint(color: UIColor(white: 0.5, alpha: 0.72), mode: .saturation),
-                Tint(color: UIColor(red: 0.70, green: 0.71, blue: 0.74, alpha: 1), mode: .multiply)
-            ]
-        }
-        return [
-            Tint(color: UIColor(white: 0.5, alpha: 0.55), mode: .saturation),
-            Tint(color: UIColor(red: 0.96, green: 0.96, blue: 0.97, alpha: 0.25), mode: .normal)
-        ]
-    }
-
-    static func world() -> MKPolygon {
-        let size = MKMapRect.world.size
-        return MKPolygon(points: [
-            MKMapPoint(x: 0, y: 0), MKMapPoint(x: size.width, y: 0),
-            MKMapPoint(x: size.width, y: size.height), MKMapPoint(x: 0, y: size.height)
-        ], count: 4)
-    }
 }
 
 /// Rota seçiminde haritaya çizilen yol.
@@ -547,12 +507,6 @@ extension MapController: MKMapViewDelegate {
     }
 
     func mapView(_ mapView: MKMapView, rendererFor overlay: any MKOverlay) -> MKOverlayRenderer {
-        if let shade = overlay as? MKPolygon, let index = shades.firstIndex(of: shade) {
-            let renderer = MKPolygonRenderer(polygon: shade)
-            renderer.fillColor = tints[index].color
-            renderer.blendMode = tints[index].mode
-            return renderer
-        }
         guard let stroke = strokes[ObjectIdentifier(overlay)] else { return MKOverlayRenderer(overlay: overlay) }
         let renderer: MKOverlayPathRenderer
         switch overlay {

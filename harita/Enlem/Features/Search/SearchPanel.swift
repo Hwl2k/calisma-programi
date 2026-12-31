@@ -12,9 +12,9 @@ struct SearchPanel: View {
         VStack(spacing: 0) {
             HStack(spacing: 12) {
                 HStack(spacing: 12) {
-                    Image(systemName: "magnifyingglass").font(.system(size: 17, weight: .bold))
+                    Image(systemName: "magnifyingglass").font(.system(size: 17, weight: .bold)).foregroundStyle(Color.action)
                     TextField(prompt, text: $search.query)
-                        .font(.system(.title3, weight: .semibold))
+                        .font(.system(.title3, design: .rounded, weight: .medium))
                         .focused($isFocused)
                         .submitLabel(.search)
                         .autocorrectionDisabled()
@@ -29,12 +29,12 @@ struct SearchPanel: View {
                     }
                 }
                 .foregroundStyle(Color.ink)
-                .padding(.horizontal, 16)
+                .padding(.horizontal, 18)
                 .frame(minHeight: 54)
-                .background(Color.surfaceRaised, in: .rect(cornerRadius: Metrics.controlRadius, style: .continuous))
+                .background(Color.surfaceRaised, in: .capsule)
 
                 Button { model.back() } label: {
-                    Text("Cancel").font(.row).foregroundStyle(Color.ink).frame(minHeight: 54).contentShape(.rect)
+                    Text("Cancel").font(.button).foregroundStyle(Color.actionInk).frame(minHeight: 54).contentShape(.rect)
                 }
                 .buttonStyle(RowButtonStyle())
             }
@@ -68,7 +68,7 @@ struct SearchPanel: View {
         ForEach(model.search.suggestions) { suggestion in
             Button { model.pick(suggestion, for: purpose) } label: {
                 HStack(spacing: 14) {
-                    SymbolTile(symbol: suggestion.subtitle.isEmpty ? "magnifyingglass" : "mappin")
+                    SymbolTile(symbol: suggestion.subtitle.isEmpty ? "magnifyingglass" : "mappin", tone: .neutral)
                     VStack(alignment: .leading, spacing: 2) {
                         highlighted(suggestion).font(.body).foregroundStyle(Color.ink).lineLimit(1)
                         if !suggestion.subtitle.isEmpty {
@@ -107,7 +107,7 @@ struct SearchPanel: View {
     private var saved: some View {
         if purpose == .origin {
             Button { model.useCurrentLocationAsOrigin() } label: {
-                PlaceRow(symbol: "location.fill", title: String(localized: "My location"), subtitle: "")
+                PlaceRow(symbol: "location.fill", tone: .blue, title: String(localized: "My location"), subtitle: "")
             }
             .buttonStyle(RowButtonStyle())
         }
@@ -117,11 +117,11 @@ struct SearchPanel: View {
                     ForEach(PlaceCategory.allCases, id: \.self) { category in
                         Button { model.pick(category) } label: {
                             Label(category.title, systemImage: category.symbol)
-                                .font(.system(.subheadline, weight: .semibold))
-                                .foregroundStyle(Color.ink)
+                                .font(.system(.subheadline, design: .rounded, weight: .semibold))
+                                .foregroundStyle(category.tone.content)
                                 .padding(.horizontal, 14)
                                 .frame(minHeight: 42)
-                                .background(Color.surfaceRaised, in: .capsule)
+                                .background(category.tone.fill, in: .capsule)
                         }
                         .buttonStyle(RowButtonStyle())
                         .accessibilityIdentifier("category-\(category.rawValue)")
@@ -133,13 +133,13 @@ struct SearchPanel: View {
             .scrollClipDisabled()
         }
         let library = model.library.library
-        ForEach(library.favorites) { known($0, symbol: "star.fill") }
-        ForEach(library.recents.filter { !library.isFavorite($0) }) { known($0, symbol: "clock.arrow.circlepath") }
+        ForEach(library.favorites) { known($0, symbol: "star.fill", tone: .green) }
+        ForEach(library.recents.filter { !library.isFavorite($0) }) { known($0, symbol: "clock.arrow.circlepath", tone: .neutral) }
     }
 
-    private func known(_ place: Place, symbol: String) -> some View {
+    private func known(_ place: Place, symbol: String, tone: Tone) -> some View {
         Button { model.choose(place, for: purpose) } label: {
-            PlaceRow(symbol: symbol, title: place.name, subtitle: place.address)
+            PlaceRow(symbol: symbol, tone: tone, title: place.name, subtitle: place.address)
         }
         .buttonStyle(RowButtonStyle())
     }
@@ -158,7 +158,7 @@ struct ResultsPanel: View {
                     ForEach(Array(results.places.enumerated()), id: \.element.id) { index, place in
                         Button { model.show(place) } label: {
                             PlaceRow(
-                                symbol: place.symbol, title: place.name, subtitle: place.address,
+                                symbol: place.symbol, tone: place.tone, title: place.name, subtitle: place.address,
                                 trailing: model.location.place.map { TripText.current.distance($0.distance(to: place.coordinate)).text }
                             )
                         }
@@ -177,10 +177,13 @@ struct ResultsPanel: View {
 struct PanelHeader: View {
     let title: String
     var subtitle: String?
+    var symbol: String?
+    var tone = Tone.green
     @Environment(AppModel.self) private var model
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
+            if let symbol { SymbolTile(symbol: symbol, tone: tone, size: 48) }
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)
                     .font(.heading)

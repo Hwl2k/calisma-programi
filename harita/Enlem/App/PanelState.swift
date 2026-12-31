@@ -47,7 +47,7 @@ final class PanelState {
         case .search: []
         case .results: [scaled(Self.homeCompact), min(400, limit)]
         case .place: [min(placeHeight, containerHeight * 0.62)]
-        case .route: [190, min(456, limit)]
+        case .route: [190, min(470, limit)]
         case .navigation: [104, min(420, limit)]
         }
     }

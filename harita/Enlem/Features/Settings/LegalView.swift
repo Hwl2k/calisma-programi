@@ -11,7 +11,7 @@ struct LegalView: View {
             VStack(alignment: .leading, spacing: 24) {
                 ForEach(Array(paragraphs.enumerated()), id: \.offset) { _, paragraph in
                     VStack(alignment: .leading, spacing: 8) {
-                        Text(paragraph.title).font(.system(.headline, weight: .bold)).foregroundStyle(Color.ink)
+                        Text(paragraph.title).font(.button).foregroundStyle(Color.ink)
                             .accessibilityAddTraits(.isHeader)
                         Text(paragraph.text).font(.body).foregroundStyle(Color.inkSecondary)
                     }

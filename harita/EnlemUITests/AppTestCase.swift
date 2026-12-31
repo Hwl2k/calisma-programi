@@ -44,13 +44,16 @@ struct City {
 
 /// Arayüz testlerinin ortak adımları.
 class AppTestCase: XCTestCase {
+    /// Görünüm komut satırından değiştirilebilir: TEST_RUNNER_THEME=dark
+    static let theme = ProcessInfo.processInfo.environment["THEME"] ?? "light"
+
     override func setUp() {
         continueAfterFailure = false
     }
 
     @MainActor
     func launch(
-        in city: City = .istanbul, theme: String = "dark", arguments: [String] = [], environment: [String: String] = [:]
+        in city: City = .istanbul, theme: String = AppTestCase.theme, arguments: [String] = [], environment: [String: String] = [:]
     ) throws -> XCUIApplication {
         let app = XCUIApplication()
         stand(at: city.start)
@@ -68,7 +71,7 @@ class AppTestCase: XCTestCase {
 
     @MainActor
     func open(
-        _ app: XCUIApplication, places: String, theme: String = "dark", arguments: [String] = [], environment: [String: String] = [:]
+        _ app: XCUIApplication, places: String, theme: String = AppTestCase.theme, arguments: [String] = [], environment: [String: String] = [:]
     ) throws {
         let file = FileManager.default.temporaryDirectory.appending(path: "places-\(UUID().uuidString).json")
         try Data(places.utf8).write(to: file)

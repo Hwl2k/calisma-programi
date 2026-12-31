@@ -51,7 +51,7 @@ final class PuckView: MKAnnotationView {
         beam.isHidden = true
 
         disc.shadowColor = UIColor.black.cgColor
-        disc.shadowOpacity = 0.45
+        disc.shadowOpacity = 0.3
         disc.shadowRadius = 5
         disc.shadowOffset = CGSize(width: 0, height: 2)
 
@@ -78,24 +78,22 @@ final class PuckView: MKAnnotationView {
         CGPath(ellipseIn: CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2), transform: nil)
     }
 
-    /// Koyu haritada beyaz, açık haritada siyah.
+    /// Beyaz çerçeve içinde mavi; iki temada da haritadan ayrılır.
     private func applyColors() {
-        let fill = UIColor.action.resolvedColor(with: traitCollection)
-        let content = UIColor.onAction.resolvedColor(with: traitCollection).cgColor
-        halo.fillColor = fill.withAlphaComponent(0.16).cgColor
-        beam.fillColor = fill.withAlphaComponent(0.55).cgColor
-        disc.fillColor = fill.cgColor
-        core.fillColor = content
-        arrow.fillColor = content
+        let blue = UIColor.routeLine.resolvedColor(with: traitCollection)
+        halo.fillColor = blue.withAlphaComponent(0.18).cgColor
+        beam.fillColor = blue.withAlphaComponent(0.5).cgColor
+        disc.fillColor = UIColor.white.cgColor
+        core.fillColor = blue.cgColor
+        arrow.fillColor = UIColor.white.cgColor
     }
 
     private func applyStyle() {
         let center = CGPoint(x: bounds.midX, y: bounds.midY)
-        let radius: CGFloat = style == .arrow ? 21 : 12
+        let radius: CGFloat = style == .arrow ? 23 : 12
         disc.path = circle(center, radius)
         disc.shadowPath = disc.path
-        core.path = circle(center, 7.5)
-        core.isHidden = style == .arrow
+        core.path = circle(center, style == .arrow ? 19.5 : 8.5)
         arrow.isHidden = style == .dot
         halo.isHidden = style == .arrow
         if style == .arrow { beam.isHidden = true }

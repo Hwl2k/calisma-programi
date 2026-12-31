@@ -9,7 +9,7 @@ struct EnlemApp: App {
             if let model {
                 RootView()
                     .environment(model)
-                    .tint(Color.ink)
+                    .tint(Color.action)
             } else {
                 // Harita uygulama açıldıktan sonra kurulur. Daha erken oluşturulan dokunma
                 // tanıyıcılarını UIKit kaydetmez ve haritaya ilk dokunuşta uygulama kapanır.

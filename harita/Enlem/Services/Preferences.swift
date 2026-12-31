@@ -8,13 +8,13 @@ import UIKit
 @Observable
 final class Preferences {
     enum Theme: String, CaseIterable, Identifiable {
-        case dark, light, system
+        case light, dark, system
         var id: Self { self }
 
         var title: LocalizedStringKey {
             switch self {
-            case .dark: "Black"
-            case .light: "White"
+            case .light: "Light"
+            case .dark: "Dark"
             case .system: "Automatic"
             }
         }
@@ -39,7 +39,7 @@ final class Preferences {
     init(store: UserDefaults = .standard) {
         self.store = store
         store.register(defaults: ["traffic": true, "voice": true])
-        theme = store.string(forKey: "theme").flatMap(Theme.init) ?? .dark
+        theme = store.string(forKey: "theme").flatMap(Theme.init) ?? .system
         showsTraffic = store.bool(forKey: "traffic")
         speaks = store.bool(forKey: "voice")
         avoidsTolls = store.bool(forKey: "avoidTolls")

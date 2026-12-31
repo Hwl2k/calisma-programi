@@ -1,34 +1,43 @@
 import MapKit
 import SwiftUI
 
-/// Haritanın üstündeki düğmeler: trafik, görünüm, eğim, konum.
+/// Haritanın üstündeki düğmeler: trafik, hızlı aramalar, görünüm, eğim, konum.
 struct MapControls: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        VStack {
-            HStack(alignment: .top) {
+        VStack(alignment: .trailing, spacing: 6) {
+            if model.screen == .home {
+                ScrollView(.horizontal) {
+                    HStack(spacing: 8) {
+                        TrafficPill()
+                        ForEach(PlaceCategory.allCases, id: \.self) { CategoryPill(category: $0) }
+                    }
+                    .padding(.horizontal, Metrics.edge)
+                    .padding(.vertical, 6)
+                }
+                .scrollIndicators(.hidden)
+                .scrollClipDisabled()
+            } else {
                 TrafficPill()
-                Spacer()
-                Compass(map: model.map.view)
+                    .padding(.horizontal, Metrics.edge)
+                    .padding(.vertical, 6)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(.top, 6)
+            Compass(map: model.map.view).padding(.trailing, Metrics.edge)
             Spacer()
         }
-        .padding(.horizontal, Metrics.edge)
         .overlay(alignment: .bottomTrailing) {
             FollowingPanel {
-                VStack(spacing: 0) {
+                VStack(spacing: 10) {
                     MapButton(symbol: "square.2.layers.3d", label: "Satellite view", isOn: model.isSatellite) {
                         model.setSatellite(!model.isSatellite)
                     }
                     MapButton(symbol: model.isTilted ? "view.2d" : "view.3d", label: "3D view", isOn: model.isTilted) {
                         model.setTilted(!model.isTilted)
                     }
-                    MapButton(symbol: locationSymbol, label: "My location") { model.cycleTracking() }
+                    MapButton(symbol: locationSymbol, label: "My location", tint: .routeLine) { model.cycleTracking() }
                 }
-                .padding(4)
-                .floatingSurface()
             }
             .padding(.trailing, Metrics.edge)
         }
@@ -87,13 +96,10 @@ struct TrafficPill: View {
             HStack(spacing: 8) {
                 LiveDot(isOn: isOn)
                 Text(isOn ? "Live traffic" : "Traffic off")
-                    .font(.system(.subheadline, weight: .semibold))
                     .foregroundStyle(isOn ? Color.ink : Color.inkSecondary)
                     .contentTransition(.opacity)
             }
-            .padding(.horizontal, 14)
-            .frame(minHeight: 38)
-            .floatingSurface(.capsule)
+            .modifier(MapPill())
         }
         .buttonStyle(RowButtonStyle())
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
@@ -102,6 +108,37 @@ struct TrafficPill: View {
         .accessibilityLabel("Live traffic")
         .accessibilityAddTraits(isOn ? [.isToggle, .isSelected] : .isToggle)
         .accessibilityIdentifier("traffic")
+    }
+}
+
+/// Tek dokunuşla yakındaki yerler
+private struct CategoryPill: View {
+    let category: PlaceCategory
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        Button { model.pick(category) } label: {
+            HStack(spacing: 7) {
+                Image(systemName: category.symbol).font(.system(.footnote, weight: .semibold)).foregroundStyle(category.tone.content)
+                Text(category.title).foregroundStyle(Color.ink)
+            }
+            .modifier(MapPill())
+        }
+        .buttonStyle(RowButtonStyle())
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("pill-\(category.rawValue)")
+    }
+}
+
+/// Harita üstündeki hap biçimli düğmelerin ortak kalıbı
+private struct MapPill: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .font(.system(.subheadline, design: .rounded, weight: .semibold))
+            .padding(.horizontal, 14)
+            .frame(minHeight: 40)
+            .floatingSurface(.capsule)
     }
 }
 
@@ -118,7 +155,7 @@ private struct LiveDot: UIViewRepresentable {
     }
 
     func updateUIView(_ dot: UIView, context: Context) {
-        dot.backgroundColor = isOn ? .trafficSlow : .inkTertiary
+        dot.backgroundColor = isOn ? .action : .inkTertiary
         dot.layer.removeAllAnimations()
         guard isOn, !reduceMotion else { return }
         let pulse = CABasicAnimation(keyPath: "opacity")
