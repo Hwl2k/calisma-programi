@@ -71,10 +71,11 @@ struct TrafficPill: View {
                     .contentTransition(.opacity)
             }
             .padding(.horizontal, 14)
-            .frame(height: 38)
+            .frame(minHeight: 38)
             .floatingSurface(.capsule)
         }
         .buttonStyle(RowButtonStyle())
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .animation(.value, value: isOn)
         .sensoryFeedback(.selection, trigger: isOn)
         .accessibilityLabel("Live traffic")

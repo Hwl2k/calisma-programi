@@ -33,6 +33,7 @@ final class PlaceMarkerView: MKAnnotationView {
         tile.layer.shadowRadius = 5
         tile.layer.shadowOffset = CGSize(width: 0, height: 2)
         configure()
+        registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (marker: PlaceMarkerView, _) in marker.configure() }
     }
 
     @available(*, unavailable)

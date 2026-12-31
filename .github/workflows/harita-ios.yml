@@ -1,6 +1,5 @@
-# harita/ klasöründeki iOS uygulamasını (Enlem) Apple'ın Xcode'u ile derler, çekirdek
-# testlerini ve simülatörde uçtan uca arayüz testlerini çalıştırır. Ekran görüntüleri
-# çalışmanın sonunda "ekranlar" çıktısından indirilir.
+# harita/ klasöründeki iOS uygulamasını (Enlem) Apple'ın Xcode'u ile derler ve simülatörde
+# uçtan uca dolaşır. Ekran görüntüleri çalışmanın sonunda "ekranlar" çıktılarından indirilir.
 # El ile çalıştırmak için: GitHub > Actions > "Harita (iOS)" > Run workflow.
 name: Harita (iOS)
 
@@ -19,32 +18,37 @@ permissions:
   contents: read
 
 jobs:
+  cekirdek:
+    name: Çekirdek testleri
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - run: swift test --package-path harita/EnlemCore
+
   dene:
-    name: ${{ matrix.cihaz }} (${{ matrix.makine }})
-    runs-on: ${{ matrix.makine }}
-    timeout-minutes: 60
+    name: ${{ matrix.deneme }} (${{ matrix.cihaz }})
+    runs-on: macos-26
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        cihaz: ['iPhone 17 Pro Max']
-        makine: [macos-26, xcode-27]
+        include:
+          - { deneme: FlowTests, cihaz: iPhone 17 Pro }
+          - { deneme: FlowTests, cihaz: iPhone SE (3rd generation) }
+          - { deneme: AccessibilityTests, cihaz: iPhone 17 Pro }
+          - { deneme: StoreTests, cihaz: iPhone 17 Pro Max }
+          - { deneme: LabTests, cihaz: iPhone 17 Pro Max }
     defaults:
       run:
         working-directory: harita
     env:
       CIHAZ: ${{ matrix.cihaz }}
+      DENEME: ${{ matrix.deneme }}
     steps:
       - uses: actions/checkout@v5
 
-      - name: Derle
-        run: |
-          set -o pipefail
-          xcodebuild -version
-          xcodebuild build-for-testing -project Enlem.xcodeproj -scheme Enlem \
-            -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
-            | xcbeautify --renderer github-actions
-
-      # Simülatörün ilk açılışı dakikalar sürer; çekirdek testleri beklerken arka planda açılır.
+      # Simülatörün ilk açılışı dakikalar sürer; derleme sürerken arka planda açılır.
       - name: Simülatörü aç
         run: |
           SURUM=$(xcrun simctl list runtimes -j | python3 -c "
@@ -55,17 +59,22 @@ jobs:
           echo "KIMLIK=$KIMLIK" >> "$GITHUB_ENV"
           xcrun simctl boot "$KIMLIK"
 
-      - name: Çekirdek testleri
-        run: swift test --package-path EnlemCore
+      - name: Derle
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          xcodebuild build-for-testing -project Enlem.xcodeproj -scheme Enlem \
+            -destination "platform=iOS Simulator,id=$KIMLIK" -derivedDataPath build \
+            | xcbeautify --renderer github-actions
 
-      - name: Simülatörde dene
+      - name: Dene
         run: |
           set -o pipefail
           xcrun simctl bootstatus "$KIMLIK"
           xcrun simctl status_bar "$KIMLIK" override --time '09:41' --dataNetwork 5g --cellularBars 4 --batteryState charged --batteryLevel 100
           xcodebuild test-without-building -project Enlem.xcodeproj -scheme Enlem \
             -destination "platform=iOS Simulator,id=$KIMLIK" -derivedDataPath build \
-            -resultBundlePath build/sonuc.xcresult \
+            -only-testing:"EnlemUITests/$DENEME" -resultBundlePath build/sonuc.xcresult \
             -testLanguage tr -testRegion TR | xcbeautify --renderer github-actions
 
       # Kare başına kendi işimizin süresi: 60 fps için bütçe 16,6 ms'dir.
@@ -102,7 +111,7 @@ jobs:
       - uses: actions/upload-artifact@v5
         if: always()
         with:
-          name: ekranlar ${{ matrix.cihaz }} ${{ matrix.makine }}
+          name: ekranlar ${{ matrix.deneme }} ${{ matrix.cihaz }}
           path: harita/ekranlar
           if-no-files-found: ignore
 

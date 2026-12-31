@@ -23,7 +23,7 @@ struct CompactButtonStyle: ButtonStyle {
             .font(.system(.subheadline, weight: .bold))
             .foregroundStyle(Color.onAction)
             .padding(.horizontal, 18)
-            .frame(height: 46)
+            .frame(minHeight: 46)
             .background(Color.action, in: .rect(cornerRadius: 13, style: .continuous))
             .pressEffect(configuration.isPressed)
     }

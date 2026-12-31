@@ -42,22 +42,18 @@ final class PuckView: MKAnnotationView {
         let center = CGPoint(x: bounds.midX, y: bounds.midY)
 
         halo.path = circle(center, 30)
-        halo.fillColor = UIColor.white.withAlphaComponent(0.16).cgColor
 
         let cone = UIBezierPath()
         cone.move(to: center)
         cone.addArc(withCenter: center, radius: 30, startAngle: -.pi / 2 - 0.55, endAngle: -.pi / 2 + 0.55, clockwise: true)
         cone.close()
         beam.path = cone.cgPath
-        beam.fillColor = UIColor.white.withAlphaComponent(0.55).cgColor
         beam.isHidden = true
 
-        disc.fillColor = UIColor.white.cgColor
         disc.shadowColor = UIColor.black.cgColor
         disc.shadowOpacity = 0.45
         disc.shadowRadius = 5
         disc.shadowOffset = CGSize(width: 0, height: 2)
-        core.fillColor = UIColor.black.cgColor
 
         let nose = UIBezierPath()
         nose.move(to: CGPoint(x: center.x, y: center.y - 12))
@@ -66,10 +62,11 @@ final class PuckView: MKAnnotationView {
         nose.addLine(to: CGPoint(x: center.x - 9.5, y: center.y + 10))
         nose.close()
         arrow.path = nose.cgPath
-        arrow.fillColor = UIColor.black.cgColor
         arrow.lineJoin = .round
 
         applyStyle()
+        applyColors()
+        registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (puck: PuckView, _) in puck.applyColors() }
         isAccessibilityElement = true
         accessibilityLabel = String(localized: "Your location")
     }
@@ -79,6 +76,17 @@ final class PuckView: MKAnnotationView {
 
     private func circle(_ center: CGPoint, _ radius: CGFloat) -> CGPath {
         CGPath(ellipseIn: CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2), transform: nil)
+    }
+
+    /// Koyu haritada beyaz, açık haritada siyah.
+    private func applyColors() {
+        let fill = UIColor.action.resolvedColor(with: traitCollection)
+        let content = UIColor.onAction.resolvedColor(with: traitCollection).cgColor
+        halo.fillColor = fill.withAlphaComponent(0.16).cgColor
+        beam.fillColor = fill.withAlphaComponent(0.55).cgColor
+        disc.fillColor = fill.cgColor
+        core.fillColor = content
+        arrow.fillColor = content
     }
 
     private func applyStyle() {

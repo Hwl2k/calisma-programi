@@ -27,6 +27,8 @@ final class MapController: NSObject {
     private(set) var look = MapLook()
     private var routes: [RouteLayer] = []
     private var strokes: [ObjectIdentifier: RouteStroke] = [:]
+    /// Rota çizgisi baştan sona akarak beliriyor.
+    private var isDrawing = false
     private var markers: [PlaceAnnotation] = []
     private var bubbles: [RouteBubble] = []
     private var puck: PuckAnnotation?
@@ -129,11 +131,19 @@ final class MapController: NSObject {
 
     /// Bütün noktaları panel ve üst kart arasındaki boş alana sığdırır.
     func fit(_ coordinates: [Coordinate], padding: UIEdgeInsets, animated: Bool = true) {
-        guard !coordinates.isEmpty else { return }
+        guard let first = coordinates.first else { return }
         view.setUserTrackingMode(.none, animated: false)
-        let rect = coordinates.reduce(MKMapRect.null) { rect, c in
-            rect.union(MKMapRect(origin: MKMapPoint(CLLocationCoordinate2D(c)), size: MKMapSize(width: 1, height: 1)))
+        // Uzun rotada on binlerce nokta olur; harita noktasına yalnızca iki köşe çevrilir.
+        var south = first.latitude, north = south, west = first.longitude, east = west
+        for c in coordinates {
+            south = min(south, c.latitude)
+            north = max(north, c.latitude)
+            west = min(west, c.longitude)
+            east = max(east, c.longitude)
         }
+        let top = MKMapPoint(CLLocationCoordinate2D(latitude: north, longitude: west))
+        let bottom = MKMapPoint(CLLocationCoordinate2D(latitude: south, longitude: east))
+        let rect = MKMapRect(x: top.x, y: top.y, width: max(1, bottom.x - top.x), height: max(1, bottom.y - top.y))
         view.setVisibleMapRect(rect, edgePadding: padding, animated: animated)
     }
 
@@ -202,10 +212,11 @@ final class MapController: NSObject {
     /// Rotaları çizer. Seçili olan üstte ve belirgin, diğerleri soluktur.
     func show(_ lines: [RouteLine], animated: Bool = false) {
         clearRoutes()
+        isDrawing = animated && !UIAccessibility.isReduceMotionEnabled
         for line in lines where !line.isSelected { add(line) }
         for line in lines where line.isSelected { add(line) }
         view.addAnnotations(bubbles)
-        if animated, !UIAccessibility.isReduceMotionEnabled, let selected { draw(selected) }
+        if isDrawing, let selected { draw(selected) }
     }
 
     private var selected: RouteLayer? { routes.last { $0.isSelected } }
@@ -233,6 +244,7 @@ final class MapController: NSObject {
 
     func clearRoutes() {
         clock.stop()
+        isDrawing = false
         view.removeOverlays(routes.flatMap(\.overlays))
         view.removeAnnotations(bubbles)
         routes = []
@@ -254,7 +266,10 @@ final class MapController: NSObject {
                 renderer.strokeEnd = eased
                 renderer.setNeedsDisplay()
             }
-            if t >= 1 { self.clock.stop() }
+            if t >= 1 {
+                self.isDrawing = false
+                self.clock.stop()
+            }
         }
         clock.start()
     }
@@ -460,7 +475,10 @@ extension MapController: MKMapViewDelegate {
         guard let stroke = strokes[ObjectIdentifier(overlay)] else { return MKOverlayRenderer(overlay: overlay) }
         let renderer: MKOverlayPathRenderer
         switch overlay {
-        case let line as MKPolyline: renderer = MKPolylineRenderer(polyline: line)
+        case let line as MKPolyline:
+            let line = MKPolylineRenderer(polyline: line)
+            if isDrawing { line.strokeEnd = 0 }
+            renderer = line
         case let lines as MKMultiPolyline: renderer = MKMultiPolylineRenderer(multiPolyline: lines)
         default: return MKOverlayRenderer(overlay: overlay)
         }

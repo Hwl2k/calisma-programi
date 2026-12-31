@@ -51,6 +51,7 @@ Bu izin verilene kadar site açılmayabilir.
 | `apps-script/` | Sitenin kodu: `Kod.gs` (sunucu), `Index.html` (sayfa iskeleti), `Stil.html` (tasarım), `Js*.html` (sayfa kodu, bölüm bölüm), `appsscript.json` (ayarlar) |
 | `docs/` | GitHub Pages sayfası; kısa adresi siteye yönlendirir |
 | `.github/workflows/yayinla.yml` | `apps-script/` değişince siteyi otomatik olarak Google'a yükler |
+| `harita/` | Bu siteden bağımsız ayrı bir proje: Enlem, canlı trafikli iPhone haritası ([kılavuzu](harita/README.md)). Gizlilik ve destek sayfası `docs/enlem/` içindedir |
 
 ## Otomatik yayınlama
 

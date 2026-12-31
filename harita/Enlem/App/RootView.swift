@@ -67,6 +67,7 @@ private struct WindowTheme: UIViewRepresentable {
 /// Alt panel: o anki ekranın içeriği
 struct PanelView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
         @Bindable var panel = model.panel
@@ -87,7 +88,15 @@ struct PanelView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { panel.height = $0 }
+        .onChange(of: textSize, initial: true) {
+            let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(textSize))
+            let scale = min(1.65, UIFontMetrics.default.scaledValue(for: 17, compatibleWith: traits) / 17)
+            guard scale != panel.textScale else { return }
+            panel.textScale = scale
+            panel.move(to: model.screen)
+        }
         .presentationDetents(panel.allDetents(for: model.screen), selection: $panel.detent)
         .presentationBackground(Color.surface)
         .presentationBackgroundInteraction(.enabled)

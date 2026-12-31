@@ -18,20 +18,26 @@ final class PanelState {
 
     var detent = PresentationDetent.height(PanelState.homeCompact)
 
+    /// Büyük yazı seçiliyken panel de uzar; kartlar kesilmez.
+    var textScale: CGFloat = 1
     @ObservationIgnored var containerHeight: CGFloat = 852
     @ObservationIgnored var onSettle: (CGFloat) -> Void = { _ in }
     @ObservationIgnored private var settle: Task<Void, Never>?
 
-    static let homeCompact: CGFloat = 188
+    private static let homeCompact: CGFloat = 188
+
+    private func scaled(_ height: CGFloat) -> CGFloat {
+        (height * (0.8 + 0.2 * textScale)).rounded()
+    }
 
     /// Ekranın panel boyları, küçükten büyüğe. Küçük telefonlarda harita hep görünür kalır.
     func detents(for screen: AppModel.Screen) -> [CGFloat] {
         let limit = containerHeight * 0.56
         return switch screen {
-        case .home: [Self.homeCompact]
+        case .home: [scaled(Self.homeCompact)]
         case .search: []
-        case .results: [Self.homeCompact, min(400, limit)]
-        case .place: [min(312, limit)]
+        case .results: [scaled(Self.homeCompact), min(400, limit)]
+        case .place: [min(scaled(312), containerHeight * 0.62)]
         case .route: [min(230, limit), min(456, limit)]
         case .navigation: [104, min(420, limit)]
         }

@@ -26,7 +26,7 @@ struct PlacePanel: View {
                     Text(distance).font(.note).monospacedDigit().foregroundStyle(Color.inkSecondary)
                 }
             }
-            .frame(height: 44)
+            .frame(minHeight: 44)
             .padding(.horizontal, Metrics.edge)
             .animation(.value, value: estimate)
 

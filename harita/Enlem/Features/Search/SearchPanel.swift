@@ -30,11 +30,11 @@ struct SearchPanel: View {
                 }
                 .foregroundStyle(Color.ink)
                 .padding(.horizontal, 16)
-                .frame(height: 54)
+                .frame(minHeight: 54)
                 .background(Color.surfaceRaised, in: .rect(cornerRadius: Metrics.controlRadius, style: .continuous))
 
                 Button { model.back() } label: {
-                    Text("Cancel").font(.row).foregroundStyle(Color.ink).frame(height: 54).contentShape(.rect)
+                    Text("Cancel").font(.row).foregroundStyle(Color.ink).frame(minHeight: 54).contentShape(.rect)
                 }
                 .buttonStyle(RowButtonStyle())
             }
@@ -120,7 +120,7 @@ struct SearchPanel: View {
                                 .font(.system(.subheadline, weight: .semibold))
                                 .foregroundStyle(Color.ink)
                                 .padding(.horizontal, 14)
-                                .frame(height: 42)
+                                .frame(minHeight: 42)
                                 .background(Color.surfaceRaised, in: .capsule)
                         }
                         .buttonStyle(RowButtonStyle())

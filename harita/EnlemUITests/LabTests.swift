@@ -47,9 +47,6 @@ final class LabTests: AppTestCase {
             guard let route = try? await MKDirections(request: request).calculate().routes.first else { lines.append("\(name): yok"); continue }
             for step in route.steps where !step.instructions.isEmpty { lines.append("\(name): \(step.instructions)") }
         }
-        let note = XCTAttachment(string: lines.joined(separator: "\n"))
-        note.name = "kavsak-cumleleri"
-        note.lifetime = .keepAlways
-        add(note)
+        note("kavsak-cumleleri", lines)
     }
 }

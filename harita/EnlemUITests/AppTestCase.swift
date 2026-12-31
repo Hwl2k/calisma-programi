@@ -135,6 +135,14 @@ class AppTestCase: XCTestCase {
         Thread.sleep(forTimeInterval: seconds)
     }
 
+    /// Metin eki; sunucuda günlüğe yazılır.
+    func note(_ name: String, _ lines: [String]) {
+        let note = XCTAttachment(string: lines.joined(separator: "\n"))
+        note.name = name
+        note.lifetime = .keepAlways
+        add(note)
+    }
+
     @MainActor
     func shoot(_ name: String) {
         let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())

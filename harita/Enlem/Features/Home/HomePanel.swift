@@ -41,7 +41,7 @@ struct HomePanel: View {
                 }
                 .foregroundStyle(Color.ink)
                 .padding(.leading, 18)
-                .frame(height: 60)
+                .frame(minHeight: 60)
                 .contentShape(.rect)
             }
             .buttonStyle(RowButtonStyle())
@@ -51,13 +51,15 @@ struct HomePanel: View {
                 Image(systemName: "gearshape.fill")
                     .font(.system(size: 18, weight: .semibold))
                     .foregroundStyle(Color.inkSecondary)
-                    .frame(width: 60, height: 60)
+                    .frame(width: 60)
+                    .frame(minHeight: 60, maxHeight: .infinity)
                     .contentShape(.rect)
             }
             .buttonStyle(RowButtonStyle())
             .accessibilityLabel("Settings")
             .accessibilityIdentifier("settings")
         }
+        .fixedSize(horizontal: false, vertical: true)
         .background(Color.surfaceRaised, in: .rect(cornerRadius: Metrics.cardRadius, style: .continuous))
     }
 
@@ -65,6 +67,7 @@ struct HomePanel: View {
         HStack(spacing: 12) {
             ForEach(PlaceLibrary.Shortcut.allCases, id: \.self) { ShortcutCard(shortcut: $0) }
         }
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private var recents: some View {
@@ -150,8 +153,7 @@ struct ShortcutCard: View {
                 content(for: place)
             }
             .padding(14)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .frame(height: 94)
+            .frame(maxWidth: .infinity, minHeight: 94, maxHeight: .infinity, alignment: .leading)
             .background(Color.surfaceRaised, in: .rect(cornerRadius: Metrics.cardRadius, style: .continuous))
         }
         .buttonStyle(RowButtonStyle())
@@ -223,7 +225,8 @@ struct LocationCard: View {
             .accessibilityIdentifier("location-continue")
         }
         .padding(.horizontal, 16)
-        .frame(height: 94)
+        .padding(.vertical, 10)
+        .frame(minHeight: 94)
         .background(Color.surfaceRaised, in: .rect(cornerRadius: Metrics.cardRadius, style: .continuous))
     }
 }
