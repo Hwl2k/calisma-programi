@@ -19,6 +19,7 @@ jobs:
       matrix:
         include:
           - { deneme: FlowTests, cihaz: iPhone 17 Pro, ios: 27, makine: xcode-27 }
+          - { deneme: FlowTests, cihaz: iPhone Duo, ios: 27, makine: xcode-27 }
     defaults:
       run:
         working-directory: harita
@@ -41,12 +42,16 @@ jobs:
       # Ekrandaki varış saatleri durum çubuğundaki saatle tutsun diye makine, haritadaki şehrin saatine alınır.
       - name: Simülatörü aç
         run: |
+          xcrun simctl list runtimes
+          xcrun simctl list devicetypes | grep iPhone | tail -14
+          xcrun simctl list devices available | head -40
           sudo systemsetup -settimezone "${{ matrix.saat || 'Europe/Istanbul' }}" || true
           date
           SURUM=$(xcrun simctl list runtimes -j | python3 -c "
           import json, os, sys
           ios = [r for r in json.load(sys.stdin)['runtimes']
-                 if r['isAvailable'] and r['platform'] == 'iOS' and r['version'].startswith(os.environ['IOS'] + '.')]
+                 if r['isAvailable'] and r['platform'] == 'iOS' and r['version'].startswith(os.environ['IOS'] + '.')
+                 and os.environ['CIHAZ'] in [d['name'] for d in r['supportedDeviceTypes']]]
           print(max(ios, key=lambda r: [int(x) for x in r['version'].split('.')])['identifier'])")
           KIMLIK=$(xcrun simctl create "$CIHAZ" "$CIHAZ" "$SURUM")
           echo "KIMLIK=$KIMLIK" >> "$GITHUB_ENV"
