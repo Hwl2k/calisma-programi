@@ -118,7 +118,7 @@ final class NavigationSession {
 
     private func drawRoute() {
         trimmed = 0
-        map.show([RouteLine(route)])
+        map.showGuidance(along: route.path)
         map.showEndpoints(origin: nil, destination: destination)
     }
 
@@ -211,7 +211,7 @@ final class NavigationSession {
 
         if !isLost, traveled - trimmed > 6 {
             trimmed = traveled
-            map.trimSelectedRoute(traveled: traveled)
+            map.trimGuidance(at: traveled)
         }
     }
 

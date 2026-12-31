@@ -74,6 +74,21 @@ import Testing
         #expect(abs(RoutePath(far.parts(apartFrom: straight).first ?? []).length - far.length) < 1)
     }
 
+    @Test func parcalarUcUcaEklenir() throws {
+        let path = Fixtures.cityRoute().path   // 2400 m
+        let pieces = path.pieces(of: 700)
+        #expect(pieces.count == 4)
+        let first = try #require(pieces.first), last = try #require(pieces.last)
+        #expect(first.range.lowerBound == 0 && last.range.upperBound == path.length)
+        for (a, b) in zip(pieces, pieces.dropFirst()) {
+            #expect(a.range.upperBound == b.range.lowerBound)
+            #expect(a.points.last == b.points.first)
+        }
+        let total = pieces.reduce(0) { $0 + RoutePath($1.points).length }
+        #expect(abs(total - path.length) < 1)
+        #expect(RoutePath([]).pieces(of: 700).isEmpty)
+    }
+
     @Test func tekrarEdenVeEksikNoktalar() {
         #expect(RoutePath([]).parts(apartFrom: Fixtures.cityRoute().path).isEmpty)
         let c = Fixtures.start

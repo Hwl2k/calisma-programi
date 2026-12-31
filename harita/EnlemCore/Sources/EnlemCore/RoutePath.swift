@@ -116,6 +116,16 @@ public struct RoutePath: Hashable, Sendable {
         return parts
     }
 
+    /// Çizgiyi art arda gelen, en çok `size` metrelik eşit parçalara böler.
+    public func pieces(of size: Double) -> [(range: ClosedRange<Double>, points: [Coordinate])] {
+        guard length > 0 else { return [] }
+        let count = Int((length / size).rounded(.up))
+        return (0..<count).map { index in
+            let start = length * Double(index) / Double(count), end = length * Double(index + 1) / Double(count)
+            return (start...end, slice(from: start, to: end))
+        }
+    }
+
     private func slice(from start: Double, to end: Double) -> [Coordinate] {
         let start = max(0, start), end = min(length, end)
         let first = segment(containing: start) + 1, last = segment(containing: end)

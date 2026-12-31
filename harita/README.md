@@ -54,6 +54,8 @@ Bilinmesi gerekenler:
 
 - Arayüz siyah ve beyazdır; **renk yalnızca trafiği anlatır.** Yoğunluk ayrıca çubuk sayısıyla da gösterilir.
 - Başlangıç daire, varış karedir.
-- Seçili rota içi boş, beyaz bir şerittir; içinden yolun canlı trafiği görünür.
+- Seçili rota düz beyaz çizgidir (açık temada siyah). MapKit trafiği rotanın üstüne çizer; sıkışık yerler çizginin üzerinde kendiliğinden turuncu ve kırmızı görünür.
+- Süre balonunun sivri köşesi anlattığı yola değer; balon işaretleri, düğmeleri ve diğer balonları örtmez, harita kaydırılınca görünen yola taşınır.
+- Dükkân ve lokanta simgeleri haritada gösterilmez, çünkü renkleri trafikle karışır; bunlar aramada çıkar.
 - Haritanın üstünde canlı bulanıklık kullanılmaz; her karede yeniden hesaplandığı için akıcılığı bozar.
 - Navigasyonda kare başına yalnızca imleç ve kamera taşınır; yazılar ancak değişince yenilenir.

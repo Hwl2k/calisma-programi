@@ -26,6 +26,8 @@ final class MapController: NSObject {
 
     private(set) var look = MapLook()
     private var routes: [RouteLayer] = []
+    /// Navigasyon çizgisinin henüz geçilmemiş parçaları
+    private var guidance: [GuidancePiece] = []
     private var strokes: [ObjectIdentifier: RouteStroke] = [:]
     /// Rota çizgisi baştan sona akarak beliriyor.
     private var isDrawing = false
@@ -236,11 +238,8 @@ final class MapController: NSObject {
 
     private func add(_ line: RouteLine) {
         guard !line.parts.isEmpty else { return }
-        let overlays: [any MKOverlay] = RouteStroke.strokes(isSelected: line.isSelected, isNavigating: look.isNavigating).map { stroke in
-            let parts = line.parts.map { part in
-                let points = part.map { CLLocationCoordinate2D($0) }
-                return MKPolyline(coordinates: points, count: points.count)
-            }
+        let overlays: [any MKOverlay] = RouteStroke.strokes(line.isSelected ? .selected : .alternate).map { stroke in
+            let parts = line.parts.map(polyline)
             let overlay: any MKShape & MKOverlay = line.isSelected ? parts[0] : MKMultiPolyline(parts)
             strokes[ObjectIdentifier(overlay)] = stroke
             return overlay
@@ -249,12 +248,19 @@ final class MapController: NSObject {
         routes.append(RouteLayer(line, overlays: overlays))
     }
 
+    private func polyline(_ part: [Coordinate]) -> MKPolyline {
+        let points = part.map { CLLocationCoordinate2D($0) }
+        return MKPolyline(coordinates: points, count: points.count)
+    }
+
     func clearRoutes() {
         clock.stop()
         isDrawing = false
         view.removeOverlays(routes.flatMap(\.overlays))
+        view.removeOverlays(guidance.flatMap(\.lines))
         view.removeAnnotations(balloons)
         routes = []
+        guidance = []
         balloons = []
         strokes = [:]
     }
@@ -282,13 +288,32 @@ final class MapController: NSObject {
         clock.start()
     }
 
+    /// Navigasyon çizgisini kısa parçalar hâlinde çizer. İlerledikçe yalnızca imlecin altındaki parça
+    /// yenilenir; beş yüz kilometrelik yolda da iş artmaz.
+    func showGuidance(along path: RoutePath) {
+        clearRoutes()
+        let passes = RouteStroke.strokes(.guidance)
+        guidance = path.pieces(of: max(1500, path.length / 60)).map { piece in
+            GuidancePiece(range: piece.range, lines: passes.map { _ in polyline(piece.points) })
+        }
+        // Bütün kenarlar bütün çizgilerin altına girer; parçaların ek yeri görünmez.
+        for (index, stroke) in passes.enumerated() {
+            let lines = guidance.map { $0.lines[index] }
+            for line in lines { strokes[ObjectIdentifier(line)] = stroke }
+            view.addOverlays(lines, level: .aboveRoads)
+        }
+    }
+
     /// Gidilen kısmı çizgiden siler.
-    func trimSelectedRoute(traveled: Double) {
-        guard let layer = selected else { return }
-        let start = layer.fraction(at: traveled)
-        for overlay in layer.overlays {
-            guard let renderer = view.renderer(for: overlay) as? MKPolylineRenderer, renderer.strokeStart != start else { continue }
-            renderer.strokeStart = start
+    func trimGuidance(at traveled: Double) {
+        while guidance.count > 1, guidance[0].range.upperBound <= traveled {
+            view.removeOverlays(guidance.removeFirst().lines)
+        }
+        guard let piece = guidance.first else { return }
+        let share = (traveled - piece.range.lowerBound) / (piece.range.upperBound - piece.range.lowerBound)
+        for line in piece.lines {
+            guard let renderer = view.renderer(for: line) as? MKPolylineRenderer else { continue }
+            renderer.strokeStart = min(1, max(0, share))
             renderer.setNeedsDisplay()
         }
     }
@@ -296,12 +321,12 @@ final class MapController: NSObject {
     /// Süre balonlarını yerleştirir. Harita durunca yinelenir: yakınlaştırınca ya da kaydırınca her balon,
     /// yolunun ekranda göründüğü yere taşınır. Yeri hâlâ uygun olan balon kıpırdamaz.
     private func placeBalloons() {
-        guard !routes.isEmpty, !isDrawing, !isMoving, !look.isNavigating else { return }
+        guard !routes.isEmpty, !isDrawing, !isMoving else { return }
         func screen(_ coordinate: Coordinate) -> CGPoint {
             view.convert(CLLocationCoordinate2D(coordinate), toPointTo: view)
         }
-        let labeled = routes.reversed().compactMap { layer in layer.label.map { (layer, $0) } }   // seçili olan önce
-        let lines = labeled.map { $0.0.samples(in: view.visibleMapRect) }
+        let layers = Array(routes.reversed())   // seçili olan önce
+        let lines = layers.map { $0.samples(in: view.visibleMapRect) }
         let paths = lines.map { line in line.map { screen($0) } }
 
         let bottom = view.bounds.height - view.layoutMargins.bottom   // panelin üst kenarı
@@ -321,8 +346,8 @@ final class MapController: NSObject {
         }
 
         var next: [RouteBalloon] = []
-        for (index, (layer, label)) in labeled.enumerated() {
-            let size = RouteBalloonView.size(label, isSelected: layer.isSelected)
+        for (index, layer) in layers.enumerated() {
+            let size = RouteBalloonView.size(layer.label, isSelected: layer.isSelected)
             func isFree(_ frame: CGRect) -> Bool { area.contains(frame) && !taken.contains { $0.intersects(frame) } }
             let current = balloons.first { $0.routeID == layer.route.id }
             if let current, case let frame = current.corner.frame(tip: screen(current.point), size: size), isFree(frame) {
@@ -333,7 +358,8 @@ final class MapController: NSObject {
             let others = paths.enumerated().flatMap { $0.offset == index ? [] : $0.element }
             guard let spot = BalloonLayout.place(size: size, along: paths[index], others: others, in: area, avoiding: taken) else { continue }
             next.append(RouteBalloon(
-                routeID: layer.route.id, text: label, isSelected: layer.isSelected, point: lines[index][spot.index], corner: spot.corner
+                routeID: layer.route.id, text: layer.label, isSelected: layer.isSelected,
+                point: lines[index][spot.index], corner: spot.corner
             ))
             taken.append(spot.frame.insetBy(dx: -6, dy: -6))
         }
@@ -399,7 +425,7 @@ final class MapController: NSObject {
 
     /// Soluk rotaya dokununca o rota seçilir.
     @objc private func tapped(_ tap: UITapGestureRecognizer) {
-        guard routes.count > 1, !look.isNavigating else { return }
+        guard routes.count > 1 else { return }
         let point = tap.location(in: view)
         let coordinate = Coordinate(view.convert(point, toCoordinateFrom: view))
         let edge = Coordinate(view.convert(CGPoint(x: point.x + 24, y: point.y), toCoordinateFrom: view))
@@ -416,18 +442,27 @@ final class MapController: NSObject {
 
 /// Bir çizginin tek boyama geçişi.
 private struct RouteStroke {
+    enum Role { case selected, alternate, guidance }
+
     var color: UIColor
     var width: CGFloat
 
     /// Önce kenar, üstüne çizgi. MapKit canlı trafiği rotaların üstüne çizer; bu yüzden seçili
     /// rotanın sıkışık yerleri, düz çizginin üzerinde kendiliğinden kırmızı ve turuncu görünür.
-    static func strokes(isSelected: Bool, isNavigating: Bool) -> [RouteStroke] {
-        guard isSelected else {
-            return [RouteStroke(color: .routeCasing, width: 8), RouteStroke(color: .routeAlternate, width: 5)]
+    static func strokes(_ role: Role) -> [RouteStroke] {
+        let (edge, width, color): (CGFloat, CGFloat, UIColor) = switch role {
+        case .selected: (13, 8, .routeLine)
+        case .alternate: (8, 5, .routeAlternate)
+        case .guidance: (17, 12, .routeLine)
         }
-        let width: CGFloat = isNavigating ? 12 : 8
-        return [RouteStroke(color: .routeCasing, width: width + 5), RouteStroke(color: .routeLine, width: width)]
+        return [RouteStroke(color: .routeCasing, width: edge), RouteStroke(color: color, width: width)]
     }
+}
+
+/// Navigasyon çizgisinin bir parçası: rota üzerindeki aralığı ve boyama geçişleri
+private struct GuidancePiece {
+    let range: ClosedRange<Double>
+    let lines: [MKPolyline]
 }
 
 /// Haritanın rengini değiştiren örtü. Yolların üstüne, trafiğin ve yazıların altına serilir.
@@ -453,19 +488,14 @@ private struct Tint: Equatable {
     }
 }
 
-/// Haritaya çizilecek rota.
+/// Rota seçiminde haritaya çizilen yol.
 struct RouteLine {
     let route: Route
-    var isSelected = true
+    let isSelected: Bool
     /// Çizilecek parçalar; seçenekler yalnızca seçili rotadan ayrıldıkları yerde çizilir.
     let parts: [[Coordinate]]
     /// Süre balonunun yazısı
-    var label: String?
-
-    init(_ route: Route) {
-        self.route = route
-        parts = [route.path.coordinates]
-    }
+    let label: String
 
     init(_ route: Route, isSelected: Bool, parts: [[Coordinate]], label: String) {
         self.route = route
@@ -478,13 +508,10 @@ struct RouteLine {
 private struct RouteLayer {
     let route: Route
     let isSelected: Bool
-    let label: String?
+    let label: String
     /// Aynı çizginin boyama geçişleri, alttan üste
     let overlays: [any MKOverlay]
     private let points: [MKMapPoint]
-    /// Her noktanın çizgi üzerindeki payı (0...1). Mercator ölçeği enlemle değiştiği için
-    /// metre oranı kullanılsaydı uzun kuzey-güney rotalarında çizgi imleçten kopardı.
-    let fractions: [Double]
 
     init(_ line: RouteLine, overlays: [any MKOverlay]) {
         route = line.route
@@ -492,23 +519,6 @@ private struct RouteLayer {
         label = line.label
         self.overlays = overlays
         points = line.route.path.coordinates.map { MKMapPoint(CLLocationCoordinate2D($0)) }
-        var total = 0.0
-        var sums: [Double] = []
-        sums.reserveCapacity(points.count)
-        for i in points.indices {
-            if i > 0 { total += hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y) }
-            sums.append(total)
-        }
-        fractions = total > 0 ? sums.map { $0 / total } : sums
-    }
-
-    func fraction(at distance: Double) -> CGFloat {
-        let offsets = route.path.offsets
-        guard let i = offsets.firstIndex(where: { $0 >= distance }), i > 0, fractions.count == offsets.count else {
-            return distance <= 0 ? 0 : 1
-        }
-        let t = (distance - offsets[i - 1]) / (offsets[i] - offsets[i - 1])
-        return fractions[i - 1] + (fractions[i] - fractions[i - 1]) * t
     }
 
     /// Rotanın `rect` içinde kalan bölümünden eşit aralıklı noktalar
