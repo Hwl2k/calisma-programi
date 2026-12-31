@@ -1,4 +1,4 @@
-# Geçici: açılış düzeltmesi iOS 18 ve 26'da; uygulama katlanır ekranın iç boyunda.
+# Geçici: yeni görünüşün ilk ekranları.
 name: Harita (Xcode 27)
 
 on:
@@ -18,9 +18,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { ad: "SE iOS 18 akış", deneme: FlowTests, cihaz: iPhone SE (3rd generation), ios: 18, makine: macos-15, xcode: Xcode_26.3 }
-          - { ad: "SE iOS 18 önlemsiz çekme", deneme: FlowTests/testJourney, cihaz: iPhone SE (3rd generation), ios: 18, makine: macos-15, xcode: Xcode_26.3, yama: true }
-          - { ad: "17 Pro iOS 26 harita", deneme: FlowTests/testMap, cihaz: iPhone 17 Pro, ios: 26, makine: macos-26, xcode: Xcode }
+          - { ad: "Yeni görünüş: yolculuk", deneme: FlowTests/testJourney, cihaz: iPhone 17 Pro, ios: 26, makine: macos-26, xcode: Xcode }
+          - { ad: "Yeni görünüş: yolculuk koyu", deneme: FlowTests/testJourney, cihaz: iPhone 17 Pro, ios: 26, makine: macos-26, xcode: Xcode, tema: dark }
+          - { ad: "Yeni görünüş: ayarlar", deneme: FlowTests/testSettings, cihaz: iPhone 17 Pro, ios: 26, makine: macos-26, xcode: Xcode }
+          - { ad: "Yeni görünüş: SE iOS 18", deneme: FlowTests, cihaz: iPhone SE (3rd generation), ios: 18, makine: macos-15, xcode: Xcode_26.3 }
     defaults:
       run:
         working-directory: harita
@@ -29,13 +30,10 @@ jobs:
       DENEME: ${{ matrix.deneme }}
       IOS: ${{ matrix.ios }}
       DIL: tr_TR
+      TEST_RUNNER_THEME: ${{ matrix.tema || 'light' }}
       DEVELOPER_DIR: /Applications/${{ matrix.xcode }}.app/Contents/Developer
     steps:
       - uses: actions/checkout@v5
-
-      - name: Yama
-        if: matrix.yama
-        run: python3 ../.github/harita-deneme/yama.py
 
       - name: Derle
         run: |
@@ -137,91 +135,3 @@ jobs:
           name: ekranlar-deneme-${{ strategy.job-index }}
           path: harita/ekranlar
           if-no-files-found: ignore
-
-  katlanir:
-    name: İç ekran boyu
-    runs-on: xcode-27
-    timeout-minutes: 25
-    defaults:
-      run:
-        working-directory: harita
-    env:
-      CIHAZ: iPhone Duo
-      DENEME: FlowTests
-      IOS: 27
-      DIL: tr_TR
-      DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
-    steps:
-      - uses: actions/checkout@v5
-
-      - name: Derle
-        run: |
-          set -o pipefail
-          xcodebuild -version
-          xcodebuild build-for-testing -project Enlem.xcodeproj -scheme Enlem \
-            -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 \
-            | xcbeautify --renderer github-actions
-
-      # Ekrandaki varış saatleri durum çubuğundaki saatle tutsun diye makine, haritadaki şehrin saatine alınır.
-      - name: Simülatörü aç
-        run: |
-          sudo systemsetup -settimezone "Europe/Istanbul" || true
-          date
-          SURUM=$(xcrun simctl list runtimes -j | python3 -c "
-          import json, os, sys
-          ios = [r for r in json.load(sys.stdin)['runtimes']
-                 if r['isAvailable'] and r['platform'] == 'iOS' and r['version'].startswith(os.environ['IOS'] + '.')
-                 and os.environ['CIHAZ'] in [d['name'] for d in r['supportedDeviceTypes']]]
-          print(max(ios, key=lambda r: [int(x) for x in r['version'].split('.')])['identifier'])")
-          KIMLIK=$(xcrun simctl create "$CIHAZ" "$CIHAZ" "$SURUM")
-          echo "KIMLIK=$KIMLIK" >> "$GITHUB_ENV"
-          # Telefonun dili: durum çubuğundaki saat ve izin penceresi uygulamayla aynı yazılsın.
-          AYAR=~/Library/Developer/CoreSimulator/Devices/$KIMLIK/data/Library/Preferences/.GlobalPreferences.plist
-          mkdir -p "$(dirname "$AYAR")"
-          plutil -create binary1 "$AYAR"
-          plutil -insert AppleLocale -string "$DIL" "$AYAR"
-          plutil -insert AppleLanguages -json "[\"${DIL/_/-}\"]" "$AYAR"
-          xcrun simctl bootstatus "$KIMLIK" -b
-          # Klavyenin tanıtım kartı ekran görüntülerine girmesin.
-          xcrun simctl spawn "$KIMLIK" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
-          xcrun simctl status_bar "$KIMLIK" override --dataNetwork 5g --cellularBars 4 --batteryState charged --batteryLevel 100
-
-      - name: İç ekran boyu
-        run: |
-          xcrun swift --version
-          xcrun devicectl help device appResize start 2>&1 | sed -n '/COMMAND OPTIONS/,/OUTPUT OPTIONS/p'
-          xcrun simctl install "$KIMLIK" build/Build/Products/Debug-iphonesimulator/Enlem.app
-          xcrun simctl privacy "$KIMLIK" grant location com.hwl2k.enlem || true
-          xcrun simctl location "$KIMLIK" set 41.0790,29.0110
-          cat > /tmp/yerler.json <<'JSON'
-          {"home": {"id": "ev", "name": "Moda", "address": "Moda Cd., Kadıköy, İstanbul", "coordinate": {"latitude": 40.9829, "longitude": 29.0256}},
-           "work": {"id": "is", "name": "Kadıköy", "address": "Kadıköy, İstanbul", "coordinate": {"latitude": 40.9903, "longitude": 29.0290}},
-           "favorites": [], "recents": []}
-          JSON
-          SIMCTL_CHILD_PLACES=/tmp/yerler.json xcrun simctl launch "$KIMLIK" com.hwl2k.enlem -theme dark
-          sleep 15
-          mkdir -p ekranlar
-          xcrun devicectl device info displays --device "$KIMLIK" 2>&1 | head -60 || true
-          nohup xcrun devicectl device appResize start --device "$KIMLIK" --preferred-size 951x669 > boy.log 2>&1 &
-          sleep 15
-          cat boy.log
-          xcrun devicectl device info appResize --device "$KIMLIK" 2>&1 | head -40 || true
-          cek() { for e in primary resizable; do xcrun simctl io "$KIMLIK" screenshot --display=$e "ekranlar/$1-$e.png" || true; done; }
-          cek boy-1-yatay
-          xcrun devicectl device appResize set --device "$KIMLIK" --preferred-size 669x951 2>&1 | tail -5 || true
-          sleep 8
-          cek boy-2-dikey
-          sips -g pixelWidth -g pixelHeight ekranlar/*.png
-
-      # Çıktı deposuna erişemeyen ortamlardan da bakılabilsin diye küçültülmüş hâlleri günlüğe yazılır.
-      - name: Ekran görüntülerini günlüğe yaz
-        if: always()
-        run: |
-          for f in ekranlar/*.png; do
-            # Mağaza görselleri tam boy kalır.
-            case "$f" in *magaza-*) AYAR="-s formatOptions 88" ;; *) AYAR="-Z 1434 -s formatOptions 60" ;; esac
-            sips $AYAR -s format jpeg "$f" --out build/kucuk.jpg > /dev/null
-            echo "EKRAN>$(basename "$f" .png)"
-            base64 -i build/kucuk.jpg | fold -w 8000 | sed 's/^/EKRAN:/'
-          done
-
