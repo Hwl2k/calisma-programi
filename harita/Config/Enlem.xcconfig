@@ -1,0 +1,14 @@
+// Uygulamanın kimliği tek yerde: ad, paket kimliği ve sürüm yalnızca buradan değişir.
+
+// Telefonda simgenin altında görünen ad
+APP_DISPLAY_NAME = Enlem
+
+// App Store'daki benzersiz kimlik. İlk yüklemeden sonra BİR DAHA DEĞİŞTİRİLEMEZ.
+APP_BUNDLE_ID = com.hwl2k.enlem
+
+// Apple Developer hesabının ekip kimliği (10 karakter). Simülatör için gerekmez.
+DEVELOPMENT_TEAM =
+
+// Mağazada görünen sürüm ve her yüklemede artması gereken yapı numarası
+MARKETING_VERSION = 1.0
+CURRENT_PROJECT_VERSION = 1

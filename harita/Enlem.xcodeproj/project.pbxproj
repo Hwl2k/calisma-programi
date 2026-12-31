@@ -1,0 +1,416 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		480EB7A3AA003C3A38839051 /* EnlemCore in Frameworks */ = {isa = PBXBuildFile; productRef = E7DBA994AF458D6DEF8F55E1 /* EnlemCore */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		82EF4A537E8AACC3793D2C4E /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = EF2C02F7C8EAE607AF431693 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A58DA0576CA991CBE7E6563C;
+			remoteInfo = Enlem;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		169946DB3F93406B00B582EF /* Enlem.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Enlem.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		E6AF06A0C2B4B44DF4C72B3A /* EnlemUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = EnlemUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		558BBED41B178B70338FB553 /* Enlem.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Enlem.xcconfig; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		7CDCEB6ECDF31448191E20F1 /* Exceptions for "Enlem" folder in "Enlem" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = A58DA0576CA991CBE7E6563C /* Enlem */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		115258A810C0FA45477CE7F8 /* Enlem */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				7CDCEB6ECDF31448191E20F1 /* Exceptions for "Enlem" folder in "Enlem" target */,
+			);
+			path = Enlem;
+			sourceTree = "<group>";
+		};
+		C20BA93CB17C7806DFE8E134 /* EnlemUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = EnlemUITests;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		B6DB305EE20E66EB97A7C2DC /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				480EB7A3AA003C3A38839051 /* EnlemCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		1695E2778D98BA55656B48C9 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		EE11F0A76CF21291B456E517 = {
+			isa = PBXGroup;
+			children = (
+				115258A810C0FA45477CE7F8 /* Enlem */,
+				C20BA93CB17C7806DFE8E134 /* EnlemUITests */,
+				F7EA42A184592CC4BBC4A7ED /* Config */,
+				7C886BE5DC4FABE1E85788A4 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		F7EA42A184592CC4BBC4A7ED /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				558BBED41B178B70338FB553 /* Enlem.xcconfig */,
+			);
+			path = Config;
+			sourceTree = "<group>";
+		};
+		7C886BE5DC4FABE1E85788A4 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				169946DB3F93406B00B582EF /* Enlem.app */,
+				E6AF06A0C2B4B44DF4C72B3A /* EnlemUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		A58DA0576CA991CBE7E6563C /* Enlem */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 11A5DCD4B7606B594823A23E /* Build configuration list for PBXNativeTarget "Enlem" */;
+			buildPhases = (
+				FEC1606E61784BD12F4013BF /* Sources */,
+				B6DB305EE20E66EB97A7C2DC /* Frameworks */,
+				60233E42A0D7F0BEEC355D7E /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				115258A810C0FA45477CE7F8 /* Enlem */,
+			);
+			name = Enlem;
+			packageProductDependencies = (
+				E7DBA994AF458D6DEF8F55E1 /* EnlemCore */,
+			);
+			productName = Enlem;
+			productReference = 169946DB3F93406B00B582EF /* Enlem.app */;
+			productType = "com.apple.product-type.application";
+		};
+		EE1999C6A88DEACB8CD914B5 /* EnlemUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 3C742C8AAB44FA20194A21D7 /* Build configuration list for PBXNativeTarget "EnlemUITests" */;
+			buildPhases = (
+				37209BB97E583643BB00B134 /* Sources */,
+				1695E2778D98BA55656B48C9 /* Frameworks */,
+				A9A960E2D94C440FB8775CC5 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				79FCB232F3C147227BFB5F62 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				C20BA93CB17C7806DFE8E134 /* EnlemUITests */,
+			);
+			name = EnlemUITests;
+			productName = EnlemUITests;
+			productReference = E6AF06A0C2B4B44DF4C72B3A /* EnlemUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		EF2C02F7C8EAE607AF431693 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2660;
+				LastUpgradeCheck = 2660;
+				TargetAttributes = {
+					A58DA0576CA991CBE7E6563C = {
+						CreatedOnToolsVersion = 26.6;
+					};
+					EE1999C6A88DEACB8CD914B5 = {
+						CreatedOnToolsVersion = 26.6;
+						TestTargetID = A58DA0576CA991CBE7E6563C;
+					};
+				};
+			};
+			buildConfigurationList = 788CAB70466792DDEECB4B11 /* Build configuration list for PBXProject "Enlem" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+				tr,
+			);
+			mainGroup = EE11F0A76CF21291B456E517;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				509478B5AFC7A758C9E7412F /* XCLocalSwiftPackageReference "EnlemCore" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 7C886BE5DC4FABE1E85788A4 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				A58DA0576CA991CBE7E6563C /* Enlem */,
+				EE1999C6A88DEACB8CD914B5 /* EnlemUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		60233E42A0D7F0BEEC355D7E /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A9A960E2D94C440FB8775CC5 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		FEC1606E61784BD12F4013BF /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		37209BB97E583643BB00B134 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		79FCB232F3C147227BFB5F62 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A58DA0576CA991CBE7E6563C /* Enlem */;
+			targetProxy = 82EF4A537E8AACC3793D2C4E /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		69B03C5CB49F79B665F1061B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 558BBED41B178B70338FB553 /* Enlem.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		4D7944182EC11251DFE43E75 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 558BBED41B178B70338FB553 /* Enlem.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				SDKROOT = iphoneos;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_VERSION = 6.0;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		8476830B3254895FE55B825C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Enlem/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID)";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		893F2662F6AC14755827E7C8 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Enlem/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID)";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		80EAD4154467717F8FC0B225 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID).uitests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = Enlem;
+			};
+			name = Debug;
+		};
+		D05B6D607A45A43EE22B7567 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(APP_BUNDLE_ID).uitests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = Enlem;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		788CAB70466792DDEECB4B11 /* Build configuration list for PBXProject "Enlem" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				69B03C5CB49F79B665F1061B /* Debug */,
+				4D7944182EC11251DFE43E75 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		11A5DCD4B7606B594823A23E /* Build configuration list for PBXNativeTarget "Enlem" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				8476830B3254895FE55B825C /* Debug */,
+				893F2662F6AC14755827E7C8 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		3C742C8AAB44FA20194A21D7 /* Build configuration list for PBXNativeTarget "EnlemUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				80EAD4154467717F8FC0B225 /* Debug */,
+				D05B6D607A45A43EE22B7567 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		509478B5AFC7A758C9E7412F /* XCLocalSwiftPackageReference "EnlemCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = EnlemCore;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		E7DBA994AF458D6DEF8F55E1 /* EnlemCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = EnlemCore;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = EF2C02F7C8EAE607AF431693 /* Project object */;
+}

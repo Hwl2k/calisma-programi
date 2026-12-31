@@ -1,0 +1,68 @@
+# harita/ klasöründeki iOS uygulamasını (Enlem) Apple'ın Xcode'u ile derler, çekirdek
+# testlerini ve simülatörde arayüz testlerini çalıştırır. Ekran görüntüleri çalışmanın
+# sonunda "ekranlar" çıktısından indirilir.
+# El ile çalıştırmak için: GitHub > Actions > "Harita (iOS)" > Run workflow.
+name: Harita (iOS)
+
+on:
+  push:
+    paths:
+      - 'harita/**'
+      - '.github/workflows/harita-ios.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: harita-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  derle-ve-dene:
+    runs-on: macos-26
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: harita
+    env:
+      SIMULATOR: platform=iOS Simulator,name=iPhone 17 Pro Max
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Sürümler
+        run: |
+          xcodebuild -version
+          xcrun simctl list devices available | grep -E 'iOS|iPhone 17'
+
+      - name: Çekirdek testleri
+        run: swift test --package-path EnlemCore
+
+      - name: Derle
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing -project Enlem.xcodeproj -scheme Enlem \
+            -destination "$SIMULATOR" -derivedDataPath build \
+            | xcbeautify --renderer github-actions
+
+      - name: Simülatörde dene
+        run: |
+          set -o pipefail
+          xcodebuild test-without-building -project Enlem.xcodeproj -scheme Enlem \
+            -destination "$SIMULATOR" -derivedDataPath build \
+            -resultBundlePath build/sonuc.xcresult \
+            -testLanguage tr -testRegion TR | tee build/test.log | xcbeautify --renderer github-actions
+
+      - name: Ekran görüntülerini çıkar
+        if: always()
+        run: |
+          xcrun xcresulttool export attachments --path build/sonuc.xcresult --output-path ekranlar || true
+          grep -E '^PROBE' build/test.log || true
+          ls -la ekranlar || true
+
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: ekranlar
+          path: harita/ekranlar
+          if-no-files-found: ignore
