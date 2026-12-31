@@ -184,6 +184,27 @@ jobs:
           ls "$UYGULAMA"
           du -sh "$UYGULAMA"
 
+      # Ücretsiz ilk etap: ipa kablo ile gerçek telefona, zip tarayıcıdaki simülatöre (Appetize) kurulur.
+      - name: Kurulum dosyaları
+        run: |
+          mkdir -p build/Payload kurulum
+          cp -R build/Enlem.xcarchive/Products/Applications/Enlem.app build/Payload/
+          (cd build && zip -qry ../kurulum/Enlem.ipa Payload)
+          (cd build/Build/Products/Debug-iphonesimulator && zip -qry "$GITHUB_WORKSPACE/harita/kurulum/Enlem-simulator.zip" Enlem.app)
+          lipo -archs build/Payload/Enlem.app/Enlem
+          lipo -archs build/Build/Products/Debug-iphonesimulator/Enlem.app/Enlem
+          ls -la kurulum
+          for f in kurulum/*; do
+            echo "DOSYA>$(basename "$f") $(shasum -a 256 "$f" | cut -d' ' -f1)"
+            base64 -i "$f" | fold -w 8000 | sed 's/^/DOSYA:/'
+          done
+
+      - uses: actions/upload-artifact@v5
+        continue-on-error: true
+        with:
+          name: kurulum
+          path: harita/kurulum
+
       - name: Eksik çeviri var mı?
         run: |
           xcodebuild -exportLocalizations -project Enlem.xcodeproj -localizationPath build/ceviri -exportLanguage tr > build/ceviri.log 2>&1 || { tail -30 build/ceviri.log; exit 1; }

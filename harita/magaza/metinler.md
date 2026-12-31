@@ -25,7 +25,7 @@ Ev’e ve İş’e kaç dakika, trafik kaç dakika ekliyor, ne zaman çıkarsan�
 **Açıklama (4000)**
 
 ```
-Enlem, şehirdeki canlı trafiği koyu bir harita üzerinde gösterir ve sizi varacağınız yere adım adım götürür.
+Enlem, şehirdeki canlı trafiği sade bir harita üzerinde gösterir ve sizi varacağınız yere adım adım götürür.
 
 NE ZAMAN ÇIKMALI?
 Enlem yalnızca şu anki süreyi söylemez. Önümüzdeki dört saati karşılaştırır ve biraz beklemenin size kaç dakika kazandıracağını gösterir.
@@ -45,9 +45,9 @@ ADIM ADIM YOL TARİFİ
 • Yola çıkmadan rotayı baştan sona izleme
 
 TASARIM
-• Siyah ve beyaz bir arayüz; renk yalnızca trafiği anlatır
+• Yumuşak renkli, düzenli bir ekran: yeşil düğmeler, mavi rota
 • Üç boyutlu harita ve uydu görünümü
-• Siyah, beyaz ve otomatik tema
+• Açık, koyu ve telefonunuza uyan otomatik tema
 
 GİZLİLİK
 Hesap yok, reklam yok, takip yok. Ev, İş ve son yerleriniz yalnızca telefonunuzda durur.
@@ -84,7 +84,7 @@ How long to Home and Work, how many minutes traffic adds, and when to leave for 
 **Description (4000)**
 
 ```
-Enlem shows live city traffic on a dark map and takes you where you are going, turn by turn.
+Enlem shows live city traffic on a clean map and takes you where you are going, turn by turn.
 
 WHEN TO LEAVE
 Enlem does more than tell you the time right now. It compares the next four hours and shows how many minutes a short wait would save you.
@@ -104,9 +104,9 @@ TURN-BY-TURN DIRECTIONS
 • Watch the whole route before you set off
 
 DESIGN
-• A black and white interface where color only means traffic
+• A soft, tidy interface: green buttons, a blue route
 • 3D map and satellite view
-• Black, white and automatic themes
+• Light, dark and automatic themes
 
 PRIVACY
 No account, no ads, no tracking. Home, Work and recent places stay on your phone.

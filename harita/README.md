@@ -1,6 +1,6 @@
 # Enlem – canlı trafikli harita (iPhone)
 
-Koyu, sade bir harita üzerinde canlı trafiği gösteren, adım adım yol tarif eden iPhone uygulaması. Harita, arama, trafik ve yol tarifi Apple'ın MapKit çatısından gelir; anahtar, sunucu ya da aylık ücret gerekmez.
+Sade, yumuşak renkli bir harita üzerinde canlı trafiği gösteren, adım adım yol tarif eden iPhone uygulaması. Harita, arama, trafik ve yol tarifi Apple'ın MapKit çatısından gelir; anahtar, sunucu ya da aylık ücret gerekmez.
 
 ## Neler yapar
 
@@ -18,9 +18,20 @@ Türkçe ve İngilizcedir. iOS 18 ve üstü, iPhone, dikey ekran.
 
 1. Mac'te **Xcode 26** ya da üstüyle `Enlem.xcodeproj` dosyasını aç.
 2. Üstten bir iPhone simülatörü seç ve ▶ düğmesine bas.
-3. Kendi telefonunda denemek için **Signing & Capabilities** bölümünde Apple hesabını seç.
+3. Kendi telefonunda denemek için **Signing & Capabilities** bölümünde Apple hesabını seç. Ücretsiz hesap yeter; uygulama yedi gün çalışır, sonra ▶ ile yeniden kurulur.
 
 Mac yoksa: `harita/` içinde her değişiklikte GitHub Actions uygulamayı Apple'ın Xcode'u ile derler, simülatörde baştan sona dolaşır ve ekran görüntülerini çalışmanın **ekranlar** çıktısına koyar.
+
+## Ücretsiz ilk etap
+
+Yılda 99 USD'lik üyelik yalnızca **yayınlamak** için gerekir. Denemek için her derleme iki dosya üretir; ikisi de "Yayın derlemesi" çalışmasının **kurulum** çıktısındadır:
+
+| Dosya | Ne işe yarar |
+| --- | --- |
+| `Enlem.ipa` | Windows ya da Mac'e kablo ile bağlı gerçek bir iPhone'a kurulur (iOS 18 ve üstü). İmzasızdır; [Sideloadly](https://sideloadly.io/) gibi bir araç onu ücretsiz Apple hesabınla imzalar. |
+| `Enlem-simulator.zip` | Bilgisayar yoksa: [Appetize](https://appetize.io/upload) sayfasına yüklenir, uygulama tarayıcıda çalışır. |
+
+Ücretsiz hesapta Apple'ın sınırları: uygulama 7 gün çalışır (yeniden kurunca veriler durur), aynı anda en çok 3 cihaz ve cihaz başına 3 uygulama. Kurduktan sonra iPhone'da **Ayarlar → Gizlilik ve Güvenlik → Geliştirici Modu** açılır.
 
 ## App Store'a çıkmak
 
@@ -52,10 +63,11 @@ Bilinmesi gerekenler:
 
 ## Tasarım kuralları
 
-- Arayüz siyah ve beyazdır; **renk yalnızca trafiği anlatır.** Yoğunluk ayrıca çubuk sayısıyla da gösterilir.
-- Haritanın kendi renkleri de soldurulur (koyu temada kömür siyahı, açık temada kırık beyaz); örtü trafiğin altında kaldığı için trafik canlı görünür.
-- Başlangıç daire, varış karedir.
-- Seçili rota düz beyaz çizgidir (açık temada siyah). MapKit trafiği rotanın üstüne çizer; sıkışık yerler çizginin üzerinde kendiliğinden turuncu ve kırmızı görünür.
+- Her rengin tek bir işi vardır: **yeşil** yapılacak iş (düğmeler, dönüş tabelası), **mavi** konum ve rota, **turuncu ve kırmızı** yalnızca trafik. Yoğunluk ayrıca çubuk sayısıyla da gösterilir.
+- Renkler `Assets.xcassets/Renkler` içinde, açık ve koyu tema için ayrı ayrı durur; yazıların zemine karşıtlığı en az 4,5'tir.
+- Başlıklar, sayılar ve düğmeler yuvarlak yazı tipiyle; düğmeler hap ya da daire biçimindedir.
+- Harita kendi renkleriyle çizilir; üstüne örtü konmaz.
+- Başlangıç mavi halka, varış yeşil iğnedir. Seçili rota koyu mavi, öteki seçenekler soluk mavidir. MapKit trafiği rotanın üstüne çizer; sıkışık yerler çizginin üzerinde kendiliğinden turuncu ve kırmızı görünür.
 - Süre balonunun sivri köşesi anlattığı yola değer; balon işaretleri, düğmeleri ve diğer balonları örtmez, harita kaydırılınca görünen yola taşınır.
 - Dükkân ve lokanta simgeleri haritada gösterilmez, çünkü renkleri trafikle karışır; bunlar aramada çıkar.
 - Haritanın üstünde canlı bulanıklık kullanılmaz; her karede yeniden hesaplandığı için akıcılığı bozar.

@@ -3,5 +3,6 @@
 build/
 DerivedData/
 ekranlar/
+kurulum/
 *.xcresult
 xcuserdata/
