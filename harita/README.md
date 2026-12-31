@@ -54,5 +54,6 @@ Bilinmesi gerekenler:
 
 - Arayüz siyah ve beyazdır; **renk yalnızca trafiği anlatır.** Yoğunluk ayrıca çubuk sayısıyla da gösterilir.
 - Başlangıç daire, varış karedir.
+- Seçili rota içi boş, beyaz bir şerittir; içinden yolun canlı trafiği görünür.
 - Haritanın üstünde canlı bulanıklık kullanılmaz; her karede yeniden hesaplandığı için akıcılığı bozar.
 - Navigasyonda kare başına yalnızca imleç ve kamera taşınır; yazılar ancak değişince yenilenir.

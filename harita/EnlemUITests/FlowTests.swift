@@ -3,21 +3,16 @@ import MapKit
 import XCTest
 
 /// Uygulamayı gerçek harita, arama ve trafik servisleriyle baştan sona dolaşır.
-/// Her durağın görüntüsü saklanır; mağaza görselleri de buradan çıkar.
-final class FlowTests: XCTestCase {
-    private static let levent = CLLocationCoordinate2D(latitude: 41.0790, longitude: 29.0110)
+/// Her durağın görüntüsü saklanır.
+final class FlowTests: AppTestCase {
     private static let kadikoy = CLLocationCoordinate2D(latitude: 40.9903, longitude: 29.0290)
-
-    override func setUp() {
-        continueAfterFailure = false
-    }
 
     /// Önce izin nedeni anlatılır; izin verilince harita bulunulan yere gider.
     @MainActor
     func testFirstLaunch() throws {
         let app = XCUIApplication()
         app.resetAuthorizationStatus(for: .location)
-        stand(at: Self.levent)
+        stand(at: City.istanbul.start)
         try open(app, places: "{\"favorites\": [], \"recents\": []}")
 
         let proceed = app.buttons["location-continue"]
@@ -91,7 +86,7 @@ final class FlowTests: XCTestCase {
     /// Gerçek navigasyon: konum rota boyunca saniyede bir ilerler, sonra araç yoldan çıkar.
     @MainActor
     func testDrive() async throws {
-        let line = try await fastestRoute(from: Self.levent, to: Self.kadikoy)
+        let line = try await fastestRoute(from: City.istanbul.start, to: Self.kadikoy)
         let app = try launch()
         XCTAssertTrue(app.buttons["work"].waitForExistence(timeout: 10))
         app.buttons["work"].tap()
@@ -146,125 +141,4 @@ final class FlowTests: XCTestCase {
         pause(4)
         shoot("21-rota-beyaz")
     }
-
-    /// İngilizce ve mil: metinler sığıyor mu?
-    @MainActor
-    func testEnglish() throws {
-        let app = try launch(arguments: ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"])
-        pause(6)
-        shoot("22-ana-ingilizce")
-        app.buttons["work"].tap()
-        XCTAssertTrue(app.buttons["route-fastest"].waitForExistence(timeout: 30))
-        pause(4)
-        shoot("23-rota-ingilizce")
-        app.buttons["preview"].tap()
-        pause(12)
-        shoot("24-navigasyon-ingilizce")
-    }
-
-    // MARK: Yardımcılar
-
-    @MainActor
-    private func launch(arguments: [String] = []) throws -> XCUIApplication {
-        let app = XCUIApplication()
-        stand(at: Self.levent)
-        try open(app, places: Self.places, arguments: arguments)
-        let proceed = app.buttons["location-continue"]
-        if proceed.waitForExistence(timeout: 6) {
-            proceed.tap()
-            let alert = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
-            if alert.waitForExistence(timeout: 8) { alert.buttons.element(boundBy: 1).tap() }
-        }
-        XCTAssertTrue(app.buttons["search"].waitForExistence(timeout: 20))
-        return app
-    }
-
-    @MainActor
-    private func open(_ app: XCUIApplication, places: String, arguments: [String] = []) throws {
-        let file = FileManager.default.temporaryDirectory.appending(path: "places-\(UUID().uuidString).json")
-        try Data(places.utf8).write(to: file)
-        app.launchEnvironment["PLACES"] = file.path()
-        app.launchArguments = ["-theme", "dark"] + arguments
-        app.launch()
-    }
-
-    @MainActor
-    private func stand(at point: CLLocationCoordinate2D, speed: Double = 0, course: Double = 0) {
-        XCUIDevice.shared.location = XCUILocation(location: CLLocation(
-            coordinate: point, altitude: 90, horizontalAccuracy: 5, verticalAccuracy: 5,
-            course: course, speed: speed, timestamp: .now
-        ))
-    }
-
-    @MainActor
-    private func drive(along line: MKPolyline, from start: Double, to end: Double, speed: Double) {
-        for distance in stride(from: start, through: end, by: speed) {
-            let here = point(on: line, at: distance), next = point(on: line, at: distance + 15)
-            let dx = (next.longitude - here.longitude) * cos(here.latitude * .pi / 180), dy = next.latitude - here.latitude
-            let course = (atan2(dx, dy) * 180 / .pi + 360).truncatingRemainder(dividingBy: 360)
-            stand(at: here, speed: speed, course: course)
-            pause(0.95)
-        }
-    }
-
-    private func point(on line: MKPolyline, at distance: Double) -> CLLocationCoordinate2D {
-        let points = UnsafeBufferPointer(start: line.points(), count: line.pointCount)
-        var rest = distance
-        for i in 1..<points.count {
-            let span = points[i - 1].distance(to: points[i])
-            if rest <= span, span > 0 {
-                let t = rest / span
-                return MKMapPoint(
-                    x: points[i - 1].x + (points[i].x - points[i - 1].x) * t,
-                    y: points[i - 1].y + (points[i].y - points[i - 1].y) * t
-                ).coordinate
-            }
-            rest -= span
-        }
-        return points[points.count - 1].coordinate
-    }
-
-    @MainActor
-    private func fastestRoute(from: CLLocationCoordinate2D, to: CLLocationCoordinate2D) async throws -> MKPolyline {
-        let request = MKDirections.Request()
-        request.source = MKMapItem(placemark: MKPlacemark(coordinate: from))
-        request.destination = MKMapItem(placemark: MKPlacemark(coordinate: to))
-        request.transportType = .automobile
-        request.requestsAlternateRoutes = true
-        let routes = try await MKDirections(request: request).calculate().routes
-        return try XCTUnwrap(routes.min { $0.expectedTravelTime < $1.expectedTravelTime }).polyline
-    }
-
-    /// Panelde parmak hareketi; değerler ekran yüksekliğinin payıdır.
-    @MainActor
-    private func drag(_ app: XCUIApplication, from start: Double, to end: Double) {
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: start))
-            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: end)))
-    }
-
-    private func pause(_ seconds: TimeInterval) {
-        Thread.sleep(forTimeInterval: seconds)
-    }
-
-    @MainActor
-    private func shoot(_ name: String) {
-        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        shot.name = name
-        shot.lifetime = .keepAlways
-        add(shot)
-    }
-
-    private static let places = """
-    {
-      "home": {"id": "ev", "name": "Moda", "address": "Moda Cd., Kadıköy, İstanbul", "coordinate": {"latitude": 40.9829, "longitude": 29.0256}},
-      "work": {"id": "is", "name": "Kadıköy", "address": "Kadıköy, İstanbul", "coordinate": {"latitude": 40.9903, "longitude": 29.0290}},
-      "favorites": [
-        {"id": "kiz", "name": "Kız Kulesi", "address": "Salacak, Üsküdar, İstanbul", "coordinate": {"latitude": 41.0211, "longitude": 29.0041}}
-      ],
-      "recents": [
-        {"id": "galata", "name": "Galata Kulesi", "address": "Bereketzade, Beyoğlu, İstanbul", "coordinate": {"latitude": 41.0256, "longitude": 28.9742}},
-        {"id": "sabiha", "name": "Sabiha Gökçen Havalimanı", "address": "Pendik, İstanbul", "coordinate": {"latitude": 40.9053, "longitude": 29.3115}}
-      ]
-    }
-    """
 }

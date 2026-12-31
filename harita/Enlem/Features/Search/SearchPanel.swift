@@ -124,6 +124,7 @@ struct SearchPanel: View {
                                 .background(Color.surfaceRaised, in: .capsule)
                         }
                         .buttonStyle(RowButtonStyle())
+                        .accessibilityIdentifier("category-\(category.rawValue)")
                     }
                 }
                 .padding(.vertical, 6)

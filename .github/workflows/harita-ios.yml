@@ -20,13 +20,14 @@ permissions:
 
 jobs:
   dene:
-    name: ${{ matrix.cihaz }}
-    runs-on: macos-26
+    name: ${{ matrix.cihaz }} (${{ matrix.makine }})
+    runs-on: ${{ matrix.makine }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
         cihaz: ['iPhone 17 Pro Max']
+        makine: [macos-26, xcode-27]
     defaults:
       run:
         working-directory: harita
@@ -90,7 +91,9 @@ jobs:
         if: always()
         run: |
           for f in ekranlar/*.png; do
-            sips -Z 1434 -s format jpeg -s formatOptions 60 "$f" --out build/kucuk.jpg > /dev/null
+            # Mağaza görselleri tam boy kalır.
+            case "$f" in *magaza-*) AYAR="-s formatOptions 88" ;; *) AYAR="-Z 1434 -s formatOptions 60" ;; esac
+            sips $AYAR -s format jpeg "$f" --out build/kucuk.jpg > /dev/null
             echo "EKRAN>$(basename "$f" .png)"
             base64 -i build/kucuk.jpg | fold -w 8000 | sed 's/^/EKRAN:/'
           done
@@ -98,20 +101,28 @@ jobs:
       - uses: actions/upload-artifact@v5
         if: always()
         with:
-          name: ekranlar ${{ matrix.cihaz }}
+          name: ekranlar ${{ matrix.cihaz }} ${{ matrix.makine }}
           path: harita/ekranlar
           if-no-files-found: ignore
 
   # Testler hata ayıklama derlemesiyle koşar; mağazaya gidecek derleme ve çeviriler ayrıca denetlenir.
   yayin:
     name: Yayın derlemesi
-    runs-on: macos-26
-    timeout-minutes: 30
+    runs-on: macos-26-intel
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: harita
     steps:
       - uses: actions/checkout@v5
+
+      - name: Denemeleri derle
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          xcodebuild build-for-testing -project Enlem.xcodeproj -scheme Enlem \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
+            | xcbeautify --renderer github-actions
 
       - name: Arşivle (imzasız)
         run: |
