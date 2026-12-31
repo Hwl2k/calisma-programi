@@ -1,4 +1,4 @@
-# Geçici (2. deneme): iOS 18'de sürükleme, konum ve basılı tutma; katlanır iPhone'da iç ekranı açma denemeleri.
+# Geçici: haritadaki simgeye dokununca yaşanan çökmenin kaydı.
 name: Harita (Xcode 27)
 
 on:
@@ -10,23 +10,21 @@ permissions:
   contents: read
 
 jobs:
-  deney18:
-    name: LabTests (iPhone SE, iOS 18)
-    runs-on: macos-15
-    timeout-minutes: 45
+  cokme:
+    name: testMap (iPhone 17 Pro, iOS 26)
+    runs-on: macos-26
+    timeout-minutes: 30
     defaults:
       run:
         working-directory: harita
     env:
-      CIHAZ: iPhone SE (3rd generation)
-      DENEME: LabTests
-      IOS: 18
+      CIHAZ: iPhone 17 Pro
+      DENEME: FlowTests/testMap
+      IOS: 26
       DIL: tr_TR
-      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+      DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
     steps:
       - uses: actions/checkout@v5
-
-      - run: python3 ../.github/harita-deneme/yama.py
 
       - name: Derle
         run: |
@@ -63,24 +61,35 @@ jobs:
       - name: Dene
         run: |
           set -o pipefail
-          rm -f /tmp/enlem-konum
-          (for n in $(seq 1 900); do
-             if [ -f /tmp/enlem-konum ]; then
-               date; xcrun simctl location "$KIMLIK" start --speed=12 --interval=1 41.0790,29.0110 41.0765,29.0118 41.0740,29.0130 && break
-             fi
-             sleep 1
-           done) > konum.txt 2>&1 &
           xcodebuild test-without-building -project Enlem.xcodeproj -scheme Enlem \
             -destination "platform=iOS Simulator,id=$KIMLIK" -derivedDataPath build \
             -only-testing:"EnlemUITests/$DENEME" -resultBundlePath build/sonuc.xcresult \
             -testLanguage tr -testRegion TR | xcbeautify --renderer github-actions
 
+      # Uygulama çöktüyse nedeni ve çöktüğü yer günlüğe yazılır.
+      - name: Çökme kayıtları
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          import glob, json, os
+          for yol in sorted(glob.glob(os.path.expanduser('~/Library/Logs/DiagnosticReports/Enlem*.ips'))):
+              kayit = json.loads(open(yol).read().split('\n', 1)[1])
+              print('ÇÖKME', os.path.basename(yol))
+              for alan in ['exception', 'termination', 'asi']:
+                  print(' ', alan, json.dumps(kayit.get(alan), ensure_ascii=False))
+              adlar = [i.get('name', '?') for i in kayit['usedImages']]
+              def yaz(kareler):
+                  for k in kareler[:45]:
+                      print('   ', adlar[k['imageIndex']], k.get('symbol', hex(k['imageOffset'])), k.get('sourceFile', ''), k.get('sourceLine', ''))
+              if kayit.get('lastExceptionBacktrace'):
+                  print('  istisna'); yaz(kayit['lastExceptionBacktrace'])
+              print('  iş parçacığı', kayit['threads'][kayit['faultingThread']].get('queue')); yaz(kayit['threads'][kayit['faultingThread']]['frames'])
+          PY
+
       # Kare başına kendi işimizin süresi: 60 fps için bütçe 16,6 ms'dir.
       - name: Akıcılık günlüğü
         if: always()
-        run: |
-          cat konum.txt || true
-          xcrun simctl spawn "$KIMLIK" log show --last 40m --style compact --predicate 'subsystem == "Enlem"' || true
+        run: xcrun simctl spawn "$KIMLIK" log show --last 40m --style compact --predicate 'subsystem == "Enlem"' || true
 
       - name: Ekran görüntülerini çıkar
         if: always()
@@ -91,6 +100,7 @@ jobs:
           for test in json.load(open('ekranlar/manifest.json')):
               for a in test['attachments']:
                   ad = re.sub(r'_\d+_[0-9A-F-]{36}(?=\.)', '', a['suggestedHumanReadableName'])
+                  ad = re.sub(r'[^\w. -]', '', ad)
                   os.replace('ekranlar/' + a['exportedFileName'], 'ekranlar/' + ad)
           PY
           ls -la ekranlar
@@ -108,52 +118,11 @@ jobs:
             base64 -i build/kucuk.jpg | fold -w 8000 | sed 's/^/EKRAN:/'
           done
 
+      # Görüntüler günlükte de durur; GitHub'ın dosya deposu yanıt vermezse testler başarısız sayılmaz.
       - uses: actions/upload-artifact@v5
         if: always()
+        continue-on-error: true
         with:
-          name: ekranlar-deney
+          name: ekranlar-cokme
           path: harita/ekranlar
           if-no-files-found: ignore
-
-  acik:
-    name: Katlanır ekranı açma
-    runs-on: xcode-27
-    timeout-minutes: 25
-    env:
-      DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
-    steps:
-      - name: Aygıtı aç
-        run: |
-          SURUM=$(xcrun simctl list runtimes -j | python3 -c "
-          import json, sys
-          ios = [r for r in json.load(sys.stdin)['runtimes']
-                 if r['isAvailable'] and r['platform'] == 'iOS' and 'iPhone Duo' in [d['name'] for d in r['supportedDeviceTypes']]]
-          print(max(ios, key=lambda r: [int(x) for x in r['version'].split('.')])['identifier'])")
-          KIMLIK=$(xcrun simctl create Duo "iPhone Duo" "$SURUM")
-          echo "KIMLIK=$KIMLIK" >> "$GITHUB_ENV"
-          xcrun simctl boot "$KIMLIK"
-      - name: İpuçları
-        run: |
-          xcrun devicectl help device 2>&1 | sed -n '/SUBCOMMANDS/,$p' | head -60 || true
-          X=/Applications/Xcode.app/Contents
-          ls $X/Applications || true
-          for d in $X/Applications $X/SharedFrameworks $X/Frameworks $X/PlugIns $X/Developer/Library $X/Developer/usr/bin /Library/Developer/PrivateFrameworks; do
-            [ -d "$d" ] && (timeout 100 grep -rlaE "[Hh]ingeAngle|setHinge|[Uu]nfold(ed)?[A-Z ]|HingeState|hinge-|Hinge" "$d" 2>/dev/null | head -30) || true
-          done | sort -u > izler.txt
-          cat izler.txt
-          while read -r f; do echo "== $f"; strings -a "$f" | grep -E "[Hh]inge|[Uu]nfold" | sort -u | head -50; done < izler.txt | cut -c1-220 | head -400
-      - name: Ekranlar
-        run: |
-          xcrun simctl bootstatus "$KIMLIK" -b > /dev/null
-          xcrun simctl io "$KIMLIK" enumerate | head -160 || true
-          cek() { for e in primary primary-1; do xcrun simctl io "$KIMLIK" screenshot --display=$e "$1-$e.png" || true; done; }
-          cek 0-ilk
-          xcrun simctl io "$KIMLIK" screenConfig --display=primary-1 power on || true
-          xcrun simctl io "$KIMLIK" screenConfig --display=primary power off || true
-          sleep 8; cek 1-guc
-          xcrun simctl launch "$KIMLIK" com.apple.Preferences || true
-          sleep 8; cek 2-ayarlar
-          for f in *.png; do
-            sips -Z 900 -s format jpeg -s formatOptions 60 "$f" --out kucuk.jpg > /dev/null || continue
-            echo "EKRAN>$(basename "$f" .png)"; base64 -i kucuk.jpg | fold -w 8000 | sed 's/^/EKRAN:/'
-          done
