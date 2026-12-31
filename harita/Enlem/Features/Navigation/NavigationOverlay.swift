@@ -25,7 +25,8 @@ struct NavigationOverlay: View {
         .overlay(alignment: .bottom) {
             FollowingPanel {
                 HStack(alignment: .bottom) {
-                    if let speed = session.speed, !session.hasArrived { SpeedBadge(speed: speed) }
+                    // Altında Apple logosu durur; örtülmemesi gerekir.
+                    if let speed = session.speed, !session.hasArrived { SpeedBadge(speed: speed).padding(.bottom, 18) }
                     Spacer()
                     VStack(spacing: 0) {
                         MapButton(symbol: session.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill", label: "Voice guidance", isOn: false) {
@@ -50,10 +51,16 @@ struct NavigationOverlay: View {
 private struct TurnBanner: View {
     let banner: NavigationSession.Banner
 
+    /// Dönel kavşakta çıkışın sırası, ardından gidilen yön
+    private var detail: String? {
+        let parts = [banner.sign.exit.map(TripText.current.exit), banner.sign.toward].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             HStack(alignment: .center, spacing: 18) {
-                ManeuverGlyph(maneuver: banner.maneuver, size: 62)
+                ManeuverGlyph(maneuver: banner.maneuver, size: 62, exit: banner.sign.exit)
                     .foregroundStyle(Color.white)
                 VStack(alignment: .leading, spacing: 2) {
                     MeasureText(
@@ -66,8 +73,12 @@ private struct TurnBanner: View {
                         .foregroundStyle(Color.white)
                         .lineLimit(2)
                         .minimumScaleFactor(0.75)
-                    if let toward = banner.sign.toward {
-                        Text(toward).font(.system(size: 15, weight: .medium)).foregroundStyle(Color.white.opacity(0.66)).lineLimit(1)
+                    if let detail {
+                        Text(detail)
+                            .font(.system(size: 15, weight: .medium))
+                            .foregroundStyle(Color.white.opacity(0.66))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.85)
                     }
                 }
                 Spacer(minLength: 0)
@@ -76,6 +87,7 @@ private struct TurnBanner: View {
             .padding(.vertical, 16)
 
             if let following = banner.following {
+                Rectangle().fill(Color.white.opacity(0.16)).frame(height: 1)
                 HStack(spacing: 10) {
                     Text("Then").font(.system(.subheadline, weight: .semibold))
                     ManeuverGlyph(maneuver: following, size: 22)
@@ -84,7 +96,6 @@ private struct TurnBanner: View {
                 .foregroundStyle(Color.white)
                 .padding(.horizontal, 20)
                 .frame(height: 42)
-                .background(Color.white.opacity(0.1))
             }
         }
         // Dönüş kartı iki temada da siyahtır: güneşte en okunaklı karşıtlık budur.

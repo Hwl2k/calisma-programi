@@ -64,6 +64,18 @@ private struct WindowTheme: UIViewRepresentable {
     }
 }
 
+/// Panel küçükken altta yarım kalacak satırları gizler; panel yukarı çekilince belirirler.
+struct RevealedByPanel<Content: View>: View {
+    @Environment(AppModel.self) private var model
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        content
+            .opacity(model.panel.isCompact ? 0 : 1)
+            .animation(.easeOut(duration: 0.2), value: model.panel.isCompact)
+    }
+}
+
 /// Alt panel: o anki ekranın içeriği
 struct PanelView: View {
     @Environment(AppModel.self) private var model

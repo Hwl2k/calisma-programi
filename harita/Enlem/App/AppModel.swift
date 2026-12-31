@@ -65,7 +65,7 @@ final class AppModel {
         map.onSelectFeature = { [weak self] in self?.showFeature($0) }
         map.onLongPress = { [weak self] in self?.dropPin(at: $0) }
         location.onHeading = { [weak self] in self?.map.setUserHeading($0) }
-        panel.onSettle = { [weak self] in self?.map.setInsets(bottom: $0) }
+        panel.onSettle = { [weak self] in self?.map.panelHeight = $0 }
         map.apply { $0.showsTraffic = preferences.showsTraffic }
         location.start()
     }
@@ -237,13 +237,13 @@ final class AppModel {
 
     private func focus(on place: Place) {
         map.show(places: [place], selected: place.id)
-        map.setInsets(bottom: panel.height(of: .place(place)))
+        map.panelHeight = panel.height(of: .place(place))
         map.show(place.coordinate)
     }
 
     private func showOnMap(_ places: [Place]) {
         map.show(places: places)
-        map.setInsets(bottom: panel.height(of: screen))
+        map.panelHeight = panel.height(of: screen)
         map.fit(places.map(\.coordinate), padding: UIEdgeInsets(top: 120, left: 40, bottom: 40, right: 40))
     }
 
@@ -297,7 +297,7 @@ final class AppModel {
         )
         self.planner = planner
         go(to: .route)
-        map.setInsets(bottom: panel.height(of: .route))
+        map.panelHeight = panel.height(of: .route)
         planner.load()
     }
 
@@ -320,7 +320,7 @@ final class AppModel {
             )
             navigation = session
             go(to: .navigation)
-            map.setInsets(top: panel.containerHeight * 0.34, bottom: panel.height(of: .navigation))
+            map.panelHeight = panel.height(of: .navigation)
             session.start()
         }
     }
@@ -335,14 +335,14 @@ final class AppModel {
             // Önizlemeden rota seçimine dönülür.
             _ = history.popLast()
             go(to: .route, remembering: false)
-            map.setInsets(bottom: panel.height(of: .route))
+            map.panelHeight = panel.height(of: .route)
             planner?.redraw()
         } else {
             planner = nil
             history = []
             map.clearPlaces()
             go(to: .home, remembering: false)
-            map.setInsets(bottom: panel.height(of: .home))
+            map.panelHeight = panel.height(of: .home)
             if location.isAuthorized { map.track(.follow) }
         }
     }

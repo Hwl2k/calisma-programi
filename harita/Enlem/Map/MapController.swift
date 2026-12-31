@@ -29,18 +29,16 @@ final class MapController: NSObject {
     private var strokes: [ObjectIdentifier: RouteStroke] = [:]
     /// Rota çizgisi baştan sona akarak beliriyor.
     private var isDrawing = false
+    /// Kamera yolda; ekran koordinatları henüz oturmadı.
+    private var isMoving = false
     private var markers: [PlaceAnnotation] = []
-    private var bubbles: [RouteBubble] = []
+    private var balloons: [RouteBalloon] = []
     private var puck: PuckAnnotation?
     private let clock = FrameClock()
     private var userHeading: Double?
 
-    /// Apple'ın gece haritası laciverttir. Yolların üstüne, yazıların altına serilen bu örtü maviyi
-    /// çarpma karışımıyla çeker; harita kömür siyahına döner, trafiğin kırmızısı ve turuncusu canlı kalır.
-    private let shade = MKPolygon(points: [
-        MKMapPoint(x: 0, y: 0), MKMapPoint(x: MKMapRect.world.width, y: 0),
-        MKMapPoint(x: MKMapRect.world.width, y: MKMapRect.world.height), MKMapPoint(x: 0, y: MKMapRect.world.height)
-    ], count: 4)
+    private var tints: [Tint] = []
+    private var shades: [MKPolygon] = []
 
     /// İstanbul: konum izni verilmeden önceki açılış görünümü.
     static let fallback = MKCoordinateRegion(
@@ -59,7 +57,7 @@ final class MapController: NSObject {
         view.region = Self.fallback
         view.register(PuckView.self, forAnnotationViewWithReuseIdentifier: Reuse.puck)
         view.register(PlaceMarkerView.self, forAnnotationViewWithReuseIdentifier: Reuse.place)
-        view.register(RouteBubbleView.self, forAnnotationViewWithReuseIdentifier: Reuse.bubble)
+        view.register(RouteBalloonView.self, forAnnotationViewWithReuseIdentifier: Reuse.balloon)
         view.accessibilityLabel = String(localized: "Map")
         rebuildConfiguration()
         addGestures()
@@ -100,13 +98,16 @@ final class MapController: NSObject {
             view.preferredConfiguration = configuration
         }
         view.overrideUserInterfaceStyle = look.isDark ? .dark : .light
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["LAB_BUILDINGS"] == "0" { view.showsBuildings = false }
+        #endif
 
-        let isShaded = view.overlays.contains { $0 === shade }
-        if look.isDark, !look.isSatellite {
-            if !isShaded { view.insertOverlay(shade, at: 0, level: .aboveRoads) }
-        } else if isShaded {
-            view.removeOverlay(shade)
-        }
+        let tints = Tint.tints(for: look)
+        guard tints != self.tints else { return }
+        self.tints = tints
+        view.removeOverlays(shades)
+        shades = tints.map { _ in Tint.world() }
+        for (index, shade) in shades.enumerated() { view.insertOverlay(shade, at: index, level: .aboveRoads) }
     }
 
     /// Dükkân ve lokantaların sarı-turuncu simgeleri trafikle karışır; bunlar haritada değil, aramada çıkar.
@@ -117,11 +118,15 @@ final class MapController: NSObject {
     ])
     private static let roadside = MKPointOfInterestFilter(including: [.gasStation, .evCharger, .parking])
 
-    /// Panelin kapladığı alan. Apple logosu ve yasal bağlantı her zaman görünür kalmalıdır.
-    func setInsets(top: CGFloat = 0, bottom: CGFloat) {
-        let insets = UIEdgeInsets(top: top, left: 8, bottom: bottom, right: 8)
-        guard view.layoutMargins != insets else { return }
-        view.layoutMargins = insets
+    /// Panelin kapladığı yükseklik. Apple logosu ve yasal bağlantı her zaman görünür kalmalıdır.
+    var panelHeight: CGFloat = 0 { didSet { updateMargins() } }
+
+    /// Navigasyonda imleç ekranın alt yarısında durur; önündeki yol daha uzun görünür.
+    var looksAhead = false { didSet { updateMargins() } }
+
+    private func updateMargins() {
+        let margins = UIEdgeInsets(top: looksAhead ? view.bounds.height * 0.34 : 0, left: 8, bottom: panelHeight, right: 8)
+        if view.layoutMargins != margins { view.layoutMargins = margins }
     }
 
     // MARK: Kamera
@@ -221,15 +226,14 @@ final class MapController: NSObject {
         isDrawing = animated && !UIAccessibility.isReduceMotionEnabled
         for line in lines where !line.isSelected { add(line) }
         for line in lines where line.isSelected { add(line) }
-        view.addAnnotations(bubbles)
-        if isDrawing, let selected { draw(selected) }
+        if isDrawing, let selected { draw(selected) } else { placeBalloons() }
     }
 
     private var selected: RouteLayer? { routes.last { $0.isSelected } }
 
     private func add(_ line: RouteLine) {
         guard !line.parts.isEmpty else { return }
-        let overlays: [any MKOverlay] = RouteStroke.strokes(isSelected: line.isSelected, look: look).map { stroke in
+        let overlays: [any MKOverlay] = RouteStroke.strokes(isSelected: line.isSelected, isNavigating: look.isNavigating).map { stroke in
             let parts = line.parts.map { part in
                 let points = part.map { CLLocationCoordinate2D($0) }
                 return MKPolyline(coordinates: points, count: points.count)
@@ -240,21 +244,15 @@ final class MapController: NSObject {
         }
         view.addOverlays(overlays, level: .aboveRoads)
         routes.append(RouteLayer(line, overlays: overlays))
-        if let bubble = line.bubble {
-            bubbles.append(RouteBubble(
-                routeID: line.route.id, text: bubble.text, isSelected: line.isSelected,
-                coordinate: CLLocationCoordinate2D(bubble.point)
-            ))
-        }
     }
 
     func clearRoutes() {
         clock.stop()
         isDrawing = false
         view.removeOverlays(routes.flatMap(\.overlays))
-        view.removeAnnotations(bubbles)
+        view.removeAnnotations(balloons)
         routes = []
-        bubbles = []
+        balloons = []
         strokes = [:]
     }
 
@@ -275,6 +273,7 @@ final class MapController: NSObject {
             if t >= 1 {
                 self.isDrawing = false
                 self.clock.stop()
+                self.placeBalloons()
             }
         }
         clock.start()
@@ -290,6 +289,55 @@ final class MapController: NSObject {
             renderer.strokeStart = start
             renderer.setNeedsDisplay()
         }
+    }
+
+    /// Süre balonlarını yerleştirir. Harita durunca yinelenir: yakınlaştırınca ya da kaydırınca her balon,
+    /// yolunun ekranda göründüğü yere taşınır. Yeri hâlâ uygun olan balon kıpırdamaz.
+    private func placeBalloons() {
+        guard !routes.isEmpty, !isDrawing, !isMoving, !look.isNavigating else { return }
+        func screen(_ coordinate: Coordinate) -> CGPoint {
+            view.convert(CLLocationCoordinate2D(coordinate), toPointTo: view)
+        }
+        let labeled = routes.reversed().compactMap { layer in layer.label.map { (layer, $0) } }   // seçili olan önce
+        let lines = labeled.map { $0.0.samples(in: view.visibleMapRect) }
+        let paths = lines.map { line in line.map { screen($0) } }
+
+        let bottom = view.bounds.height - panelHeight
+        let top = view.safeAreaInsets.top + 52
+        let area = CGRect(x: 10, y: top, width: view.bounds.width - 20, height: max(0, bottom - 28 - top))
+        // Sağ alttaki düğmeler, varış ve başlangıç işaretleri
+        var taken = [CGRect(x: view.bounds.width - 80, y: bottom - 176, width: 80, height: 176)]
+        taken += markers.map { marker in
+            let point = screen(marker.place.coordinate)
+            return marker.role == .destination
+                ? CGRect(x: point.x - 18, y: point.y - 44, width: 36, height: 50)
+                : CGRect(x: point.x - 16, y: point.y - 16, width: 32, height: 32)
+        }
+        if let start = routes.first?.route.path.coordinates.first {
+            let point = screen(start)
+            taken.append(CGRect(x: point.x - 20, y: point.y - 20, width: 40, height: 40))
+        }
+
+        var next: [RouteBalloon] = []
+        for (index, (layer, label)) in labeled.enumerated() {
+            let size = RouteBalloonView.size(label, isSelected: layer.isSelected)
+            func isFree(_ frame: CGRect) -> Bool { area.contains(frame) && !taken.contains { $0.intersects(frame) } }
+            let current = balloons.first { $0.routeID == layer.route.id }
+            if let current, case let frame = current.corner.frame(tip: screen(current.point), size: size), isFree(frame) {
+                next.append(current)
+                taken.append(frame.insetBy(dx: -6, dy: -6))
+                continue
+            }
+            let others = paths.enumerated().flatMap { $0.offset == index ? [] : $0.element }
+            guard let spot = BalloonLayout.place(size: size, along: paths[index], others: others, in: area, avoiding: taken) else { continue }
+            next.append(RouteBalloon(
+                routeID: layer.route.id, text: label, isSelected: layer.isSelected, point: lines[index][spot.index], corner: spot.corner
+            ))
+            taken.append(spot.frame.insetBy(dx: -6, dy: -6))
+        }
+        view.removeAnnotations(balloons.filter { old in !next.contains { $0 === old } })
+        view.addAnnotations(next.filter { new in !balloons.contains { $0 === new } })
+        balloons = next
     }
 
     // MARK: Yer işaretleri
@@ -368,70 +416,70 @@ final class MapController: NSObject {
 private struct RouteStroke {
     var color: UIColor
     var width: CGFloat
-    var mode = CGBlendMode.normal
 
-    static func strokes(isSelected: Bool, look: MapLook) -> [RouteStroke] {
-        #if DEBUG
-        if isSelected, let lab = Lab.route { return lab }
-        #endif
+    /// Önce kenar, üstüne çizgi. MapKit canlı trafiği rotaların üstüne çizer; bu yüzden seçili
+    /// rotanın sıkışık yerleri, düz çizginin üzerinde kendiliğinden kırmızı ve turuncu görünür.
+    static func strokes(isSelected: Bool, isNavigating: Bool) -> [RouteStroke] {
         guard isSelected else {
             return [RouteStroke(color: .routeCasing, width: 8), RouteStroke(color: .routeAlternate, width: 5)]
         }
-        return tube(isDark: look.isDark, isSatellite: look.isSatellite)
+        let width: CGFloat = isNavigating ? 12 : 8
+        return [RouteStroke(color: .routeCasing, width: width + 5), RouteStroke(color: .routeLine, width: width)]
+    }
+}
+
+/// Haritanın rengini değiştiren örtü. Yolların üstüne, trafiğin ve yazıların altına serilir.
+/// Apple'ın gece haritası laciverttir; çarpma karışımı maviyi çeker ve harita kömür siyahına döner.
+private struct Tint: Equatable {
+    var color: UIColor
+    var mode: CGBlendMode
+
+    static func tints(for look: MapLook) -> [Tint] {
+        #if DEBUG
+        if let lab = Lab.tints { return lab }
+        #endif
+        guard look.isDark, !look.isSatellite else { return [] }
+        return [Tint(color: UIColor(red: 0.74, green: 0.62, blue: 0.53, alpha: 1), mode: .multiply)]
     }
 
-    /// Seçili rota içi boş bir şerittir: kenarları düz beyaz (açık temada siyah), içinden yolun
-    /// canlı trafiği görünür. MapKit çizgide delik açamadığı için şerit karışımlarla kurulur:
-    ///
-    /// 1. Bütün genişlik yarıdan koyu bir aralığa indirilir.
-    /// 2. İç kısım ters çevrilir.
-    /// 3. Bütün genişlik ters çevrilir: iç eski hâline döner, kenar ters kalır.
-    /// 4. Bütün genişlik iki kat parlatılır: ters kenar beyaza doyar, içteki trafik canlanır.
-    ///
-    /// Açık temada aynı adımlar siyaha doğru işler.
-    private static func tube(isDark: Bool, isSatellite: Bool) -> [RouteStroke] {
-        let outer: CGFloat = 16, inner: CGFloat = 11
-        let squeeze: CGFloat = isSatellite ? 0.5 : isDark ? 0.7 : 0.6
-        return [
-            RouteStroke(color: UIColor(white: isDark ? squeeze : 1 - squeeze, alpha: 1), width: outer, mode: isDark ? .multiply : .screen),
-            RouteStroke(color: .white, width: inner, mode: .difference),
-            RouteStroke(color: .white, width: outer, mode: .difference),
-            RouteStroke(color: UIColor(white: 0.5, alpha: 1), width: outer, mode: isDark ? .colorDodge : .colorBurn)
-        ]
+    static func world() -> MKPolygon {
+        let size = MKMapRect.world.size
+        return MKPolygon(points: [
+            MKMapPoint(x: 0, y: 0), MKMapPoint(x: size.width, y: 0),
+            MKMapPoint(x: size.width, y: size.height), MKMapPoint(x: 0, y: size.height)
+        ], count: 4)
     }
 }
 
 /// Haritaya çizilecek rota.
 struct RouteLine {
-    struct Bubble {
-        var text: String
-        var point: Coordinate
-    }
-
     let route: Route
     var isSelected = true
     /// Çizilecek parçalar; seçenekler yalnızca seçili rotadan ayrıldıkları yerde çizilir.
     let parts: [[Coordinate]]
-    var bubble: Bubble?
+    /// Süre balonunun yazısı
+    var label: String?
 
     init(_ route: Route) {
         self.route = route
         parts = [route.path.coordinates]
     }
 
-    init(_ route: Route, isSelected: Bool, parts: [[Coordinate]], bubble: Bubble) {
+    init(_ route: Route, isSelected: Bool, parts: [[Coordinate]], label: String) {
         self.route = route
         self.isSelected = isSelected
         self.parts = isSelected ? [route.path.coordinates] : parts
-        self.bubble = bubble
+        self.label = label
     }
 }
 
 private struct RouteLayer {
     let route: Route
     let isSelected: Bool
+    let label: String?
     /// Aynı çizginin boyama geçişleri, alttan üste
     let overlays: [any MKOverlay]
+    private let points: [MKMapPoint]
     /// Her noktanın çizgi üzerindeki payı (0...1). Mercator ölçeği enlemle değiştiği için
     /// metre oranı kullanılsaydı uzun kuzey-güney rotalarında çizgi imleçten kopardı.
     let fractions: [Double]
@@ -439,8 +487,9 @@ private struct RouteLayer {
     init(_ line: RouteLine, overlays: [any MKOverlay]) {
         route = line.route
         isSelected = line.isSelected
+        label = line.label
         self.overlays = overlays
-        let points = line.route.path.coordinates.map { MKMapPoint(CLLocationCoordinate2D($0)) }
+        points = line.route.path.coordinates.map { MKMapPoint(CLLocationCoordinate2D($0)) }
         var total = 0.0
         var sums: [Double] = []
         sums.reserveCapacity(points.count)
@@ -459,23 +508,28 @@ private struct RouteLayer {
         let t = (distance - offsets[i - 1]) / (offsets[i] - offsets[i - 1])
         return fractions[i - 1] + (fractions[i] - fractions[i - 1]) * t
     }
+
+    /// Rotanın `rect` içinde kalan bölümünden eşit aralıklı noktalar
+    func samples(in rect: MKMapRect, count: Int = 64) -> [Coordinate] {
+        guard let first = points.firstIndex(where: rect.contains), let last = points.lastIndex(where: rect.contains) else { return [] }
+        let offsets = route.path.offsets
+        let start = offsets[max(0, first - 1)], end = offsets[min(offsets.count - 1, last + 1)]
+        return (0..<count).map { route.path.coordinate(at: start + (end - start) * Double($0) / Double(count - 1)) }
+    }
 }
 
 // MARK: - MKMapViewDelegate
 
 extension MapController: MKMapViewDelegate {
     private enum Reuse {
-        static let puck = "puck", place = "place", bubble = "bubble"
+        static let puck = "puck", place = "place", balloon = "balloon"
     }
 
     func mapView(_ mapView: MKMapView, rendererFor overlay: any MKOverlay) -> MKOverlayRenderer {
-        if let shade = overlay as? MKPolygon {
+        if let shade = overlay as? MKPolygon, let index = shades.firstIndex(of: shade) {
             let renderer = MKPolygonRenderer(polygon: shade)
-            renderer.fillColor = UIColor(red: 0.74, green: 0.62, blue: 0.53, alpha: 1)
-            renderer.blendMode = .multiply
-            #if DEBUG
-            if let lab = Lab.shade?.first { renderer.fillColor = lab.color; renderer.blendMode = lab.mode }
-            #endif
+            renderer.fillColor = tints[index].color
+            renderer.blendMode = tints[index].mode
             return renderer
         }
         guard let stroke = strokes[ObjectIdentifier(overlay)] else { return MKOverlayRenderer(overlay: overlay) }
@@ -490,7 +544,6 @@ extension MapController: MKMapViewDelegate {
         }
         renderer.strokeColor = stroke.color.resolvedColor(with: UITraitCollection(userInterfaceStyle: look.isDark ? .dark : .light))
         renderer.lineWidth = stroke.width
-        renderer.blendMode = stroke.mode
         renderer.lineCap = .round
         renderer.lineJoin = .round
         return renderer
@@ -508,8 +561,8 @@ extension MapController: MKMapViewDelegate {
             return arrow
         case is PlaceAnnotation:
             return mapView.dequeueReusableAnnotationView(withIdentifier: Reuse.place, for: annotation)
-        case is RouteBubble:
-            return mapView.dequeueReusableAnnotationView(withIdentifier: Reuse.bubble, for: annotation)
+        case is RouteBalloon:
+            return mapView.dequeueReusableAnnotationView(withIdentifier: Reuse.balloon, for: annotation)
         default:
             return nil
         }
@@ -522,9 +575,9 @@ extension MapController: MKMapViewDelegate {
         case let marker as PlaceAnnotation:
             if marker.role == .result { onSelectPlace(marker.place) }
             mapView.deselectAnnotation(marker, animated: false)
-        case let bubble as RouteBubble:
-            onSelectRoute(bubble.routeID)
-            mapView.deselectAnnotation(bubble, animated: false)
+        case let balloon as RouteBalloon:
+            onSelectRoute(balloon.routeID)
+            mapView.deselectAnnotation(balloon, animated: false)
         default:
             mapView.deselectAnnotation(annotation, animated: false)
         }
@@ -532,6 +585,21 @@ extension MapController: MKMapViewDelegate {
 
     func mapView(_ mapView: MKMapView, didChange mode: MKUserTrackingMode, animated: Bool) {
         onTrackingChange(mode)
+    }
+
+    func mapView(_ mapView: MKMapView, didAdd views: [MKAnnotationView]) {
+        let balloons = views.filter { $0 is RouteBalloonView }
+        for balloon in balloons { balloon.alpha = 0 }
+        UIView.animate(withDuration: 0.25) { for balloon in balloons { balloon.alpha = 1 } }
+    }
+
+    func mapView(_ mapView: MKMapView, regionWillChangeAnimated animated: Bool) {
+        isMoving = true
+    }
+
+    func mapView(_ mapView: MKMapView, regionDidChangeAnimated animated: Bool) {
+        isMoving = false
+        placeBalloons()
     }
 
     func mapViewDidChangeVisibleRegion(_ mapView: MKMapView) {
@@ -562,22 +630,17 @@ struct MapCanvas: UIViewRepresentable {
 }
 
 #if DEBUG
-/// Geçici: harita tonu ve rota çizgisi denemeleri. Biçim: "r,g,b,a,kalınlık,karışım;…"
+/// Geçici: harita tonu denemeleri. Biçim: "r,g,b,a,karışım;…"
 private enum Lab {
-    private static func parse(_ text: String) -> [RouteStroke] {
+    static let tints: [Tint]? = ProcessInfo.processInfo.environment["LAB_TINT"].map { text in
         let modes: [String: CGBlendMode] = [
-            "normal": .normal, "multiply": .multiply, "overlay": .overlay, "plusLighter": .plusLighter, "screen": .screen,
-            "difference": .difference, "colorDodge": .colorDodge, "colorBurn": .colorBurn
+            "normal": .normal, "multiply": .multiply, "screen": .screen, "saturation": .saturation, "color": .color
         ]
         return text.split(separator: ";").map { part in
             let fields = part.split(separator: ",").map(String.init)
-            let n = fields.prefix(5).map { CGFloat(Double($0)!) }
-            return RouteStroke(color: UIColor(red: n[0], green: n[1], blue: n[2], alpha: n[3]), width: n[4], mode: modes[fields[5]]!)
+            let n = fields.prefix(4).map { CGFloat(Double($0)!) }
+            return Tint(color: UIColor(red: n[0], green: n[1], blue: n[2], alpha: n[3]), mode: modes[fields[4]]!)
         }
     }
-
-    private static let environment = ProcessInfo.processInfo.environment
-    static let shade = environment["LAB_SHADE"].map { parse($0) }
-    static let route = environment["LAB_ROUTE"].map { parse($0) }
 }
 #endif

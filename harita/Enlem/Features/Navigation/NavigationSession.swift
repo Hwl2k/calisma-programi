@@ -88,6 +88,7 @@ final class NavigationSession {
         map.apply { $0.isNavigating = true }
         drawRoute()
         map.setPuck(route.path.coordinate(at: 0))
+        map.looksAhead = true
         flight = (map.pose, nil)
         publish(speed: nil)
         clock.onFrame = { [weak self] now in self?.frame(at: now) }
@@ -111,6 +112,7 @@ final class NavigationSession {
         if !isPreview { location.setNavigating(false) }
         UIApplication.shared.isIdleTimerDisabled = false
         map.setPuck(nil)
+        map.looksAhead = false
         map.apply { $0.isNavigating = false }
     }
 
@@ -151,7 +153,8 @@ final class NavigationSession {
         let progress = engine.progress
         if route.steps.indices.contains(progress.stepIndex) {
             let step = route.steps[progress.stepIndex]
-            let following = route.steps.dropFirst(progress.stepIndex + 1).first
+            // Sonraki dönüş ancak ilkine yaklaşınca işe yarar.
+            let following = progress.distanceToManeuver < 600 ? route.steps.dropFirst(progress.stepIndex + 1).first : nil
             let next = Banner(
                 distance: text.distance(progress.distanceToManeuver),
                 sign: SignText(step.instruction),
@@ -219,12 +222,14 @@ final class NavigationSession {
     }
 
     func recenter() {
+        map.looksAhead = true
         flight = (map.pose, nil)
         camera = .follow
     }
 
     func showOverview() {
         camera = .overview
+        map.looksAhead = false
         let rest = route.path.length - engine.progress.traveled
         let points = (0...60).map { route.path.coordinate(at: engine.progress.traveled + rest * Double($0) / 60) }
         map.fit(points, padding: UIEdgeInsets(top: 170, left: 44, bottom: 40, right: 44))

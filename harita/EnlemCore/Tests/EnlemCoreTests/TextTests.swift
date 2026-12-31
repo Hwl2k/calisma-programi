@@ -24,6 +24,11 @@ import Testing
         #expect(tr.durationText(seconds) == expected)
     }
 
+    @Test func cikisSirasi() {
+        #expect(tr.exit(2) == "2. çıkış")
+        #expect([1, 2, 3, 4].map(en.exit) == ["1st exit", "2nd exit", "3rd exit", "4th exit"])
+    }
+
     @Test func konusma() {
         #expect(tr.spokenDistance(340) == "300 metre")
         #expect(tr.spokenDistance(1480) == "1,5 kilometre")

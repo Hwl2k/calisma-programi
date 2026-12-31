@@ -61,10 +61,16 @@ final class FlowTests: AppTestCase {
         pause(5)
         shoot("08-rota")
 
-        // Paneli yukarı çek: "Ne zaman çıkmalı?"
+        // Paneli indir, haritayı yakınlaştır: süre balonları görünen yola taşınır.
         let chart = app.descendants(matching: .any)["departures"].firstMatch
         XCTAssertTrue(chart.waitForExistence(timeout: 40))
-        drag(app, from: 0.62, to: 0.08)
+        drag(app, from: 0.5, to: 0.85)
+        app.maps.firstMatch.pinch(withScale: 2.2, velocity: 1.5)
+        pause(4)
+        shoot("08b-rota-yakin")
+
+        // Paneli yukarı çek: "Ne zaman çıkmalı?"
+        drag(app, from: 0.79, to: 0.08)
         pause(2)
         shoot("09-cikis-saati")
         drag(app, from: 0.12, to: 0.62)
@@ -100,6 +106,7 @@ final class FlowTests: AppTestCase {
         shoot("13-suruste")
         XCTAssertNotEqual(banner.label, before, "Araç ilerledi ama dönüş kartı değişmedi")
         drive(along: line, from: 420, to: 900, speed: 12)
+        pause(5)
         shoot("14-suruste-ileri")
 
         // Rotadan 250 metre uzaklaş: birkaç saniye içinde yeni rota bulunmalı.

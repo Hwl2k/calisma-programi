@@ -39,18 +39,13 @@ nonisolated struct ManeuverArrow: Shape {
         // Gövde ucun içine biraz girer; ikisi arasında ek yeri görünmez.
         axis.append(CGPoint(x: neck.x + direction.dx * head * 0.2, y: neck.y + direction.dy * head * 0.2))
 
-        var line = Path()
-        line.addLines(axis)
-        var shape = line.strokedPath(StrokeStyle(lineWidth: width, lineCap: .butt, lineJoin: .round))
-
-        // Ok ucu
         let normal = CGVector(dx: -direction.dy, dy: direction.dx)
-        let tip = CGPoint(x: neck.x + direction.dx * head, y: neck.y + direction.dy * head)
         let half = head * 0.78
-        shape.move(to: tip)
-        shape.addLine(to: CGPoint(x: neck.x + normal.dx * half, y: neck.y + normal.dy * half))
-        shape.addLine(to: CGPoint(x: neck.x - normal.dx * half, y: neck.y - normal.dy * half))
-        shape.closeSubpath()
+        let shape = Path.arrow(along: axis, width: width, head: [
+            CGPoint(x: neck.x + direction.dx * head, y: neck.y + direction.dy * head),
+            CGPoint(x: neck.x + normal.dx * half, y: neck.y + normal.dy * half),
+            CGPoint(x: neck.x - normal.dx * half, y: neck.y - normal.dy * half)
+        ])
 
         // Kutuya ortala ve y eksenini çevir.
         let box = shape.boundingRect
@@ -63,6 +58,18 @@ nonisolated struct ManeuverArrow: Shape {
     }
 }
 
+nonisolated extension Path {
+    /// Gövde ile uç tek parça olur; üst üste bindikleri yerde dolgu delinmez.
+    fileprivate static func arrow(along axis: [CGPoint], width: Double, head: [CGPoint]) -> Path {
+        let line = Path { $0.addLines(axis) }
+        let tip = Path { path in
+            path.addLines(head)
+            path.closeSubpath()
+        }
+        return line.strokedPath(StrokeStyle(lineWidth: width, lineCap: .butt, lineJoin: .round)).union(tip)
+    }
+}
+
 /// Dönel kavşakta izlenen yol: alttan girer, halkayı dolaşır, çıkışın gerçek yönünde biter.
 nonisolated struct RoundaboutArrow: Shape {
     /// Girişe göre çıkış yönü: sağa artı, sola eksi (derece)
@@ -70,8 +77,8 @@ nonisolated struct RoundaboutArrow: Shape {
     var isClockwise: Bool
 
     /// Halkanın yarıçapı ve çizgi kalınlığı, kutunun kenarına oranla
-    static let radius = 0.2
-    static let width = 0.13
+    static let radius = 0.22
+    static let width = 0.115
 
     func path(in rect: CGRect) -> Path {
         let side = Double(min(rect.width, rect.height))
@@ -92,17 +99,13 @@ nonisolated struct RoundaboutArrow: Shape {
         let neck = side * 0.5 - head
         axis.append(point(exit, neck + head * 0.2))
 
-        var line = Path()
-        line.addLines(axis)
-        var shape = line.strokedPath(StrokeStyle(lineWidth: side * Self.width, lineCap: .butt, lineJoin: .round))
-
         let base = point(exit, neck)
         let normal = CGVector(dx: cos(exit) * head * 0.78, dy: sin(exit) * head * 0.78)
-        shape.move(to: point(exit, side * 0.5))
-        shape.addLine(to: CGPoint(x: base.x + normal.dx, y: base.y + normal.dy))
-        shape.addLine(to: CGPoint(x: base.x - normal.dx, y: base.y - normal.dy))
-        shape.closeSubpath()
-        return shape
+        return Path.arrow(along: axis, width: side * Self.width, head: [
+            point(exit, side * 0.5),
+            CGPoint(x: base.x + normal.dx, y: base.y + normal.dy),
+            CGPoint(x: base.x - normal.dx, y: base.y - normal.dy)
+        ])
     }
 }
 
@@ -110,6 +113,8 @@ nonisolated struct RoundaboutArrow: Shape {
 struct ManeuverGlyph: View {
     let maneuver: Maneuver
     var size: CGFloat
+    /// Dönel kavşakta kaçıncı çıkış; halkanın ortasına yazılır
+    var exit: Int?
 
     var body: some View {
         Group {
@@ -124,6 +129,7 @@ struct ManeuverGlyph: View {
                         .frame(width: size * RoundaboutArrow.radius * 2, height: size * RoundaboutArrow.radius * 2)
                         .opacity(0.3)
                     RoundaboutArrow(angle: maneuver.angle, isClockwise: maneuver.isClockwise)
+                    if let exit { Text(verbatim: "\(exit)").font(.system(size: size * 0.21, weight: .heavy)) }
                 }
             case .depart, .straight:
                 ManeuverArrow(angle: 0)

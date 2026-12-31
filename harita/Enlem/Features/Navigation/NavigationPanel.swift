@@ -9,7 +9,7 @@ struct NavigationPanel: View {
     var body: some View {
         VStack(spacing: 0) {
             if session.hasArrived { arrival } else { summary }
-            steps
+            RevealedByPanel { steps }
         }
     }
 

@@ -53,16 +53,6 @@ import Testing
         #expect(limited.offset <= 925)
     }
 
-    @Test func sureBalonuRotalarinAyrildigiYerdeDurur() throws {
-        // Ortak başlayıp ayrılan iki rota: balon ortak parçada durmamalı.
-        let shared = Fixtures.line(from: Fixtures.start, bearing: 0, length: 1000)
-        let a = RoutePath(shared + Fixtures.line(from: shared.last!, bearing: 45, length: 1000))
-        let b = RoutePath(shared + Fixtures.line(from: shared.last!, bearing: 315, length: 1000))
-        let lateral = try #require(b.project(a.distinctPoint(from: [b]))?.lateral)
-        #expect(lateral > 300)
-        #expect(a.distinctPoint(from: []) == a.coordinate(at: a.length / 2))
-    }
-
     @Test func secenekYalnizcaAyrildigiYerdeCizilir() throws {
         // Ortak 1 km, sonra biri düz sürerken diğeri yandaki yoldan dolaşıp geri birleşir.
         let straight = RoutePath(Fixtures.line(from: Fixtures.start, bearing: 0, length: 4000))

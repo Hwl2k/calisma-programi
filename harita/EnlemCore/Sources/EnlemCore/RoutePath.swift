@@ -85,16 +85,6 @@ public struct RoutePath: Hashable, Sendable {
         )
     }
 
-    /// Süre balonunun duracağı yer: orta bölümde, diğer rotalardan en uzak nokta.
-    public func distinctPoint(from others: [RoutePath]) -> Coordinate {
-        let candidates = stride(from: 0.25, through: 0.75, by: 0.05).map { coordinate(at: length * $0) }
-        guard !others.isEmpty else { return coordinate(at: length / 2) }
-        let scored = candidates.map { point in
-            (point, others.compactMap { $0.project(point)?.lateral }.min() ?? 0)
-        }
-        return scored.max { $0.1 < $1.1 }?.0 ?? coordinate(at: length / 2)
-    }
-
     /// Diğer yoldan ayrılan parçalar. İki seçeneğin birlikte gittiği yol atılır; her parça
     /// ayrıldığı ve yeniden birleştiği noktaya değer.
     public func parts(apartFrom other: RoutePath) -> [[Coordinate]] {

@@ -132,9 +132,9 @@ private struct ThemeOption: View {
     var body: some View {
         Button(action: action) {
             VStack(spacing: 10) {
-                HStack(spacing: 0) {
+                ZStack {
                     if theme != .light { swatch.environment(\.colorScheme, .dark) }
-                    if theme != .dark { swatch.environment(\.colorScheme, .light) }
+                    if theme != .dark { swatch.environment(\.colorScheme, .light).clipShape(TrailingPart(share: theme == .light ? 1 : 0.5)) }
                 }
                 .frame(height: 74)
                 .clipShape(.rect(cornerRadius: Metrics.controlRadius, style: .continuous))
@@ -164,6 +164,14 @@ private struct ThemeOption: View {
             }
             .stroke(Color.ink, style: StrokeStyle(lineWidth: 6, lineCap: .round))
         }
+    }
+}
+
+private nonisolated struct TrailingPart: Shape {
+    let share: CGFloat
+
+    func path(in rect: CGRect) -> Path {
+        Path(CGRect(x: rect.maxX - rect.width * share, y: rect.minY, width: rect.width * share, height: rect.height))
     }
 }
 

@@ -70,6 +70,13 @@ public struct TripText: Hashable, Sendable {
         max(1, Int((seconds / 60).rounded()))
     }
 
+    /// Dönel kavşakta çıkışın sırası: "2. çıkış", "2nd exit"
+    public func exit(_ number: Int) -> String {
+        guard language == .english else { return "\(number). çıkış" }
+        let ending = switch number { case 1: "st"; case 2: "nd"; case 3: "rd"; default: "th" }
+        return "\(number)\(ending) exit"
+    }
+
     // MARK: Sesli yönlendirme
 
     public func spokenDistance(_ meters: Double) -> String {

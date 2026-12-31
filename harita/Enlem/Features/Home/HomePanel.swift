@@ -17,9 +17,13 @@ struct HomePanel: View {
                         LocationCard()
                     }
                 }
-                if !favorites.isEmpty { section("Favorites", favorites, symbol: "star.fill") }
-                if !model.library.library.recents.isEmpty { recents }
-                nearby
+                RevealedByPanel {
+                    VStack(spacing: 28) {
+                        if !favorites.isEmpty { section("Favorites", favorites, symbol: "star.fill") }
+                        if !model.library.library.recents.isEmpty { recents }
+                        nearby
+                    }
+                }
             }
             .padding(.horizontal, Metrics.edge)
             .padding(.top, 22)

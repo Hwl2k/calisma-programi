@@ -94,35 +94,39 @@ final class PlaceMarkerView: MKAnnotationView {
     }.withRenderingMode(.alwaysTemplate)
 }
 
-/// Rota üzerindeki süre balonu.
-nonisolated final class RouteBubble: NSObject, MKAnnotation {
+/// Rota üzerindeki süre balonu. Sivri köşesi yolun `point` noktasına değer.
+nonisolated final class RouteBalloon: NSObject, MKAnnotation {
     let routeID: Route.ID
     let text: String
     let isSelected: Bool
-    let coordinate: CLLocationCoordinate2D
+    let point: Coordinate
+    let corner: BalloonLayout.Corner
+    var coordinate: CLLocationCoordinate2D { CLLocationCoordinate2D(point) }
 
-    init(routeID: Route.ID, text: String, isSelected: Bool, coordinate: CLLocationCoordinate2D) {
+    init(routeID: Route.ID, text: String, isSelected: Bool, point: Coordinate, corner: BalloonLayout.Corner) {
         self.routeID = routeID
         self.text = text
         self.isSelected = isSelected
-        self.coordinate = coordinate
+        self.point = point
+        self.corner = corner
     }
 }
 
-final class RouteBubbleView: MKAnnotationView {
+final class RouteBalloonView: MKAnnotationView {
+    private static let radius: CGFloat = 12
     private let label = UILabel()
-    private let capsule = UIView()
+    private let body = UIView()
 
     override init(annotation: (any MKAnnotation)?, reuseIdentifier: String?) {
         super.init(annotation: annotation, reuseIdentifier: reuseIdentifier)
-        addSubview(capsule)
-        capsule.addSubview(label)
-        capsule.layer.cornerCurve = .continuous
-        capsule.layer.cornerRadius = 11
-        capsule.layer.shadowColor = UIColor.black.cgColor
-        capsule.layer.shadowOpacity = 0.35
-        capsule.layer.shadowRadius = 6
-        capsule.layer.shadowOffset = CGSize(width: 0, height: 2)
+        addSubview(body)
+        body.addSubview(label)
+        body.layer.cornerCurve = .continuous
+        body.layer.cornerRadius = Self.radius
+        body.layer.shadowColor = UIColor.black.cgColor
+        body.layer.shadowOpacity = 0.4
+        body.layer.shadowRadius = 6
+        body.layer.shadowOffset = CGSize(width: 0, height: 2)
         label.textAlignment = .center
         configure()
     }
@@ -134,23 +138,45 @@ final class RouteBubbleView: MKAnnotationView {
         didSet { configure() }
     }
 
+    private static func font(isSelected: Bool) -> UIFont {
+        .systemFont(ofSize: isSelected ? 17 : 14, weight: .bold, width: .expanded)
+    }
+
+    static func size(_ text: String, isSelected: Bool) -> CGSize {
+        let size = (text as NSString).size(withAttributes: [.font: font(isSelected: isSelected)])
+        return CGSize(width: ceil(size.width) + 24, height: ceil(size.height) + 14)
+    }
+
     private func configure() {
-        guard let bubble = annotation as? RouteBubble else { return }
-        label.text = bubble.text
-        label.font = .systemFont(ofSize: bubble.isSelected ? 16 : 14, weight: .bold, width: .expanded)
-        label.textColor = bubble.isSelected ? .onAction : .ink
-        capsule.backgroundColor = bubble.isSelected ? .action : .surfaceRaised
-        let text = label.intrinsicContentSize
-        let size = CGSize(width: ceil(text.width) + 22, height: ceil(text.height) + 13)
+        guard let balloon = annotation as? RouteBalloon else { return }
+        label.text = balloon.text
+        label.font = Self.font(isSelected: balloon.isSelected)
+        label.textColor = balloon.isSelected ? .onAction : .ink
+        body.backgroundColor = balloon.isSelected ? .action : .surfaceRaised
+        let size = Self.size(balloon.text, isSelected: balloon.isSelected)
         bounds = CGRect(origin: .zero, size: size)
-        capsule.frame = bounds
+        body.frame = bounds
         label.frame = bounds
-        capsule.layer.shadowPath = UIBezierPath(roundedRect: bounds, cornerRadius: 11).cgPath
-        zPriority = bubble.isSelected ? .defaultSelected : .defaultUnselected
+
+        let frame = balloon.corner.frame(tip: .zero, size: size)
+        centerOffset = CGPoint(x: frame.midX, y: frame.midY)
+        // Yola değen köşe yuvarlanmaz.
+        let (rounded, path): (CACornerMask, UIRectCorner) = switch balloon.corner {
+        case .bottomLeft: ([.layerMinXMinYCorner, .layerMaxXMinYCorner, .layerMaxXMaxYCorner], [.topLeft, .topRight, .bottomRight])
+        case .bottomRight: ([.layerMinXMinYCorner, .layerMaxXMinYCorner, .layerMinXMaxYCorner], [.topLeft, .topRight, .bottomLeft])
+        case .topLeft: ([.layerMaxXMinYCorner, .layerMinXMaxYCorner, .layerMaxXMaxYCorner], [.topRight, .bottomLeft, .bottomRight])
+        case .topRight: ([.layerMinXMinYCorner, .layerMinXMaxYCorner, .layerMaxXMaxYCorner], [.topLeft, .bottomLeft, .bottomRight])
+        }
+        body.layer.maskedCorners = rounded
+        body.layer.shadowPath = UIBezierPath(
+            roundedRect: bounds, byRoundingCorners: path, cornerRadii: CGSize(width: Self.radius, height: Self.radius)
+        ).cgPath
+
+        zPriority = balloon.isSelected ? .defaultSelected : .defaultUnselected
         displayPriority = .required
         collisionMode = .rectangle
         isAccessibilityElement = true
-        accessibilityLabel = bubble.text
-        accessibilityTraits = bubble.isSelected ? [.button, .selected] : .button
+        accessibilityLabel = balloon.text
+        accessibilityTraits = balloon.isSelected ? [.button, .selected] : .button
     }
 }

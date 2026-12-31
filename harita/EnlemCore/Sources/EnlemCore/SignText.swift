@@ -11,6 +11,12 @@ public struct SignText: Hashable, Sendable {
     var action: String
 
     public init(_ instruction: String) {
+        // "Dönel kavşakta Atatürk Blv. istikametine doğru ikinci çıkıştan çıkın"
+        if let opening = Self.roundaboutOpenings.first(where: instruction.hasPrefix) {
+            self.init(Self.capitalized(instruction.dropFirst(opening.count)))
+            action = opening + action
+            return
+        }
         if let match = instruction.wholeMatch(of: /(?:(?<toward>.+) yönündeki )?(?<road>.+) istikametine doğru (?<action>.+)/) {
             self.init(primary: String(match.road), toward: match.toward.map(String.init), action: String(match.action))
         } else if let match = instruction.wholeMatch(of: /(?<road>.+) yönüne doğru (?<action>.+)/) {
@@ -46,8 +52,39 @@ public struct SignText: Hashable, Sendable {
         return (text.contains("dönün") || text.hasPrefix("turn")) && !text.contains("hafif") && !text.contains("slight")
     }
 
-    var isRoundabout: Bool {
-        let text = action.lowercased() + " " + primary.lowercased()
+    public var isRoundabout: Bool {
+        let text = action.lowercased()
         return ["dönel kavşa", "döner kavşa", "göbek", "roundabout", "traffic circle", "rotary"].contains { text.contains($0) }
+    }
+
+    /// Dönel kavşakta kaçıncı çıkış: "ikinci çıkıştan çıkın", "take the 2nd exit"
+    public var exit: Int? {
+        guard isRoundabout else { return nil }
+        let words = action.lowercased().split { !$0.isLetter && !$0.isNumber }
+        for order in [Self.turkishOrder, Self.englishOrder, Self.shortOrder] {
+            if let index = order.firstIndex(where: { words.contains($0[...]) }) { return index + 1 }
+        }
+        return nil
+    }
+
+    private static let turkishOrder = ["birinci", "ikinci", "üçüncü", "dördüncü", "beşinci", "altıncı", "yedinci", "sekizinci"]
+    private static let englishOrder = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth"]
+    private static let shortOrder = ["1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th"]
+
+    private static let roundaboutOpenings = ["Dönel kavşakta, ", "Dönel kavşakta "]
+
+    /// Servis "Dönel kavşakta," sözünden sonra gelen yol adını küçük harfle başlatıyor: "Dönel kavşakta, atatürk Cd. …"
+    public static func tidy(_ instruction: String) -> String {
+        let opening = roundaboutOpenings[0]
+        guard instruction.hasPrefix(opening), [" istikametine doğru ", " yönüne doğru "].contains(where: instruction.contains) else {
+            return instruction
+        }
+        return opening + capitalized(instruction.dropFirst(opening.count))
+    }
+
+    private static func capitalized(_ text: Substring) -> String {
+        guard let first = text.first else { return "" }
+        let capital = first == "i" ? "İ" : first == "ı" ? "I" : first.uppercased()
+        return capital + text.dropFirst()
     }
 }

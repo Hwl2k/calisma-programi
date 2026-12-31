@@ -30,11 +30,10 @@ final class RoutePlanner {
     @ObservationIgnored private var work: Task<Void, Never>?
     @ObservationIgnored private var comparison = Comparison()
 
-    /// Seçeneklerin birbirinden ayrıldığı yerler: haritada yalnızca bu parçalar ve süre balonları çizilir.
+    /// Seçeneklerin birbirinden ayrıldığı yerler: haritada yalnızca bu parçalar çizilir.
     private nonisolated struct Comparison: Sendable {
         nonisolated struct Pair: Hashable { let route: Route.ID, other: Route.ID }
         var parts: [Pair: [[Coordinate]]] = [:]
-        var bubbles: [Route.ID: Coordinate] = [:]
     }
 
     init(destination: Place, preferences: Preferences, map: MapController, directions: DirectionsService, here: @escaping () -> Place?) {
@@ -131,9 +130,7 @@ final class RoutePlanner {
     private static func compare(_ routes: [Route]) async -> Comparison {
         var comparison = Comparison()
         for route in routes {
-            let others = routes.filter { $0.id != route.id }
-            comparison.bubbles[route.id] = route.path.distinctPoint(from: others.map(\.path))
-            for other in others {
+            for other in routes where other.id != route.id {
                 comparison.parts[.init(route: route.id, other: other.id)] = route.path.parts(apartFrom: other.path)
             }
         }
@@ -177,10 +174,7 @@ final class RoutePlanner {
             RouteLine(
                 route, isSelected: route.id == selectedID,
                 parts: comparison.parts[.init(route: route.id, other: selectedID)] ?? [],
-                bubble: .init(
-                    text: TripText.current.durationText(route.travelTime),
-                    point: comparison.bubbles[route.id] ?? route.path.coordinate(at: route.path.length / 2)
-                )
+                label: TripText.current.durationText(route.travelTime)
             )
         }
         map.show(lines, animated: animated)

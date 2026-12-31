@@ -11,8 +11,12 @@ struct RoutePanel: View {
             ScrollView {
                 VStack(spacing: 18) {
                     endpoints
-                    modes
-                    content
+                    RevealedByPanel {
+                        VStack(spacing: 18) {
+                            modes
+                            content
+                        }
+                    }
                 }
                 .padding(.horizontal, Metrics.edge)
                 .padding(.top, 22)

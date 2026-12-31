@@ -8,6 +8,8 @@ final class PanelState {
     var height: CGFloat = 0 {
         didSet {
             guard height != oldValue else { return }
+            let compact = height < compactHeight + 20
+            if isCompact != compact { isCompact = compact }
             settle?.cancel()
             settle = Task {
                 try? await Task.sleep(for: .milliseconds(140))
@@ -16,7 +18,14 @@ final class PanelState {
         }
     }
 
+    /// Panel en küçük boyunda mı? Alttan kesilecek satırlar bu boyda gizlenir.
+    private(set) var isCompact = true
+    @ObservationIgnored private var compactHeight = PanelState.homeCompact
+
     var detent = PresentationDetent.height(PanelState.homeCompact)
+
+    /// Yer kartı içeriği kadardır; uzun adlarda uzar.
+    private var placeHeight: CGFloat = 268
 
     /// Büyük yazı seçiliyken panel de uzar; kartlar kesilmez.
     var textScale: CGFloat = 1
@@ -37,8 +46,8 @@ final class PanelState {
         case .home: [scaled(Self.homeCompact)]
         case .search: []
         case .results: [scaled(Self.homeCompact), min(400, limit)]
-        case .place: [min(scaled(312), containerHeight * 0.62)]
-        case .route: [min(230, limit), min(456, limit)]
+        case .place: [min(placeHeight, containerHeight * 0.62)]
+        case .route: [190, min(456, limit)]
         case .navigation: [104, min(420, limit)]
         }
     }
@@ -61,6 +70,13 @@ final class PanelState {
     }
 
     func move(to screen: AppModel.Screen) {
+        compactHeight = detents(for: screen).first ?? 0
         detent = if case .search = screen { .large } else { .height(height(of: screen)) }
+    }
+
+    func fitPlace(_ content: CGFloat, on screen: AppModel.Screen) {
+        guard abs(content - placeHeight) > 1 else { return }
+        placeHeight = content
+        withAnimation(.panel) { move(to: screen) }
     }
 }

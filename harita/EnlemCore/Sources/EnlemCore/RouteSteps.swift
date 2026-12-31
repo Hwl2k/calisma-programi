@@ -22,9 +22,10 @@ extension RouteStep {
         var position = 0.0
         let useful = raw.filter { !$0.instruction.isEmpty }
         for (index, step) in useful.enumerated() {
+            let instruction = SignText.tidy(step.instruction)
             if index == useful.count - 1 {
                 steps.append(RouteStep(
-                    instruction: step.instruction, notice: step.notice, offset: path.length,
+                    instruction: instruction, notice: step.notice, offset: path.length,
                     maneuver: Maneuver(kind: .arrive)
                 ))
                 break
@@ -35,8 +36,8 @@ extension RouteStep {
             let range = position...max(position, min(path.length, expected + max(60, step.length * 0.2)))
             position = path.project(step.end, in: range)?.offset ?? min(path.length, expected)
             steps.append(RouteStep(
-                instruction: step.instruction, notice: step.notice, offset: position,
-                maneuver: maneuver(at: position, sign: SignText(step.instruction), path: path)
+                instruction: instruction, notice: step.notice, offset: position,
+                maneuver: maneuver(at: position, sign: SignText(instruction), path: path)
             ))
         }
         return steps

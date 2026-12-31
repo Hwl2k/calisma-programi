@@ -31,6 +31,27 @@ import Testing
         #expect(SignText("At the roundabout, take the second exit onto Main St").isRoundabout)
     }
 
+    /// Cümleler Apple'ın servisinden alındı.
+    @Test func donelKavsakTabelasi() {
+        let exit = SignText("Dönel kavşakta Yalıkavak, Gündoğan yönündeki Kapuz Cd. istikametine doğru ikinci çıkıştan çıkın")
+        #expect(exit.primary == "Kapuz Cd." && exit.toward == "Yalıkavak, Gündoğan" && exit.exit == 2 && exit.isRoundabout)
+        let turn = SignText("Dönel kavşakta, atatürk Yalıkavak Cd. istikametine doğru hafif sola dönün")
+        #expect(turn.primary == "Atatürk Yalıkavak Cd." && turn.toward == nil && turn.exit == nil && turn.isRoundabout && turn.side == .left)
+        #expect(SignText("Dönel kavşakta, inönü Cd. istikametine doğru sola dönün").primary == "İnönü Cd.")
+        #expect(SignText("U dönüşü yapmak için dönel kavşağı kullanın").isRoundabout)
+        #expect(SignText("At the roundabout, take the second exit onto Main St").exit == 2)
+        // Yol adı "Rotary" olunca kavşak sanılmaz.
+        #expect(!SignText("Rotary Cd. istikametine doğru sağa dönün").isRoundabout)
+        #expect(SignText("İkinci Cd. istikametine doğru sağa dönün").exit == nil)
+    }
+
+    @Test func servisinKucukHarfiDuzeltilir() {
+        #expect(SignText.tidy("Dönel kavşakta, akbük, Söke yönündeki Cumhuriyet Cd. istikametine doğru tam sağa dönün")
+            == "Dönel kavşakta, Akbük, Söke yönündeki Cumhuriyet Cd. istikametine doğru tam sağa dönün")
+        #expect(SignText.tidy("Dönel kavşakta, sola dönün") == "Dönel kavşakta, sola dönün")
+        #expect(SignText.tidy("Rıhtım Cd. istikametine doğru sola dönün") == "Rıhtım Cd. istikametine doğru sola dönün")
+    }
+
     @Test func taninmayanCumleOlduguGibi() {
         let s = SignText("Feribota binin")
         #expect(s.primary == "Feribota binin" && s.toward == nil && s.side == nil)

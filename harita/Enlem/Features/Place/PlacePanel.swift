@@ -30,8 +30,6 @@ struct PlacePanel: View {
             .padding(.horizontal, Metrics.edge)
             .animation(.value, value: estimate)
 
-            Spacer(minLength: 8)
-
             VStack(spacing: 10) {
                 Button("Directions") { model.planRoute(to: place) }
                     .buttonStyle(PrimaryButtonStyle())
@@ -55,7 +53,13 @@ struct PlacePanel: View {
                 }
             }
             .padding(.horizontal, Metrics.edge)
-            .padding(.bottom, 10)
+            .padding(.top, 14)
+            .padding(.bottom, 12)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+            // Kart kapanırken gelen ölçü, açılan ekranın boyunu bozmasın.
+            if model.screen == .place(place) { model.panel.fitPlace(height, on: model.screen) }
         }
         .task {
             estimate = await model.estimate(to: place)
