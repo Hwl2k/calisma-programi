@@ -19,7 +19,8 @@ public struct SignText: Hashable, Sendable {
         }
         if let match = instruction.wholeMatch(of: /(?:(?<toward>.+) yönündeki )?(?<road>.+) istikametine doğru (?<action>.+)/) {
             self.init(primary: String(match.road), toward: match.toward.map(String.init), action: String(match.action))
-        } else if let match = instruction.wholeMatch(of: /(?<road>.+) yönüne doğru (?<action>.+)/) {
+        } else if let match = instruction.wholeMatch(of: /(?<road>.+) (?:yönüne doğru|yönündeki|otoyoluna) (?<action>.+)/) {
+            // "Kadıköy, Göztepe yönündeki çıkıştan çıkın", "İstanbul Çevre Yolu otoyoluna katılın"
             self.init(primary: String(match.road), toward: nil, action: String(match.action))
         } else if let match = instruction.wholeMatch(of: /(?<action>.+?) (?:onto|on to) (?<road>.+?)(?: towards? (?<toward>.+))?/) {
             self.init(primary: String(match.road), toward: match.toward.map(String.init), action: String(match.action))
@@ -50,6 +51,11 @@ public struct SignText: Hashable, Sendable {
     var isFullTurn: Bool {
         let text = action.lowercased()
         return (text.contains("dönün") || text.hasPrefix("turn")) && !text.contains("hafif") && !text.contains("slight")
+    }
+
+    /// Otoyoldan çıkış. Servis hangi taraftan çıkılacağını söylemez.
+    var isHighwayExit: Bool {
+        !isRoundabout && action.lowercased().split { !$0.isLetter }.contains { $0 == "çıkıştan" || $0 == "exit" }
     }
 
     public var isRoundabout: Bool {

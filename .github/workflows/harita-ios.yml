@@ -92,6 +92,26 @@ jobs:
             -only-testing:"EnlemUITests/$DENEME" -resultBundlePath build/sonuc.xcresult \
             -testLanguage tr -testRegion TR | xcbeautify --renderer github-actions
 
+      # Uygulama çöktüyse nedeni ve çöktüğü yer günlüğe yazılır.
+      - name: Çökme kayıtları
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          import glob, json, os
+          for yol in sorted(glob.glob(os.path.expanduser('~/Library/Logs/DiagnosticReports/Enlem*.ips'))):
+              kayit = json.loads(open(yol).read().split('\n', 1)[1])
+              print('ÇÖKME', os.path.basename(yol))
+              for alan in ['exception', 'termination', 'asi']:
+                  print(' ', alan, json.dumps(kayit.get(alan), ensure_ascii=False))
+              adlar = [i.get('name', '?') for i in kayit['usedImages']]
+              def yaz(kareler):
+                  for k in kareler[:45]:
+                      print('   ', adlar[k['imageIndex']], k.get('symbol', hex(k['imageOffset'])), k.get('sourceFile', ''), k.get('sourceLine', ''))
+              if kayit.get('lastExceptionBacktrace'):
+                  print('  istisna'); yaz(kayit['lastExceptionBacktrace'])
+              print('  iş parçacığı', kayit['threads'][kayit['faultingThread']].get('queue')); yaz(kayit['threads'][kayit['faultingThread']]['frames'])
+          PY
+
       # Kare başına kendi işimizin süresi: 60 fps için bütçe 16,6 ms'dir.
       - name: Akıcılık günlüğü
         if: always()

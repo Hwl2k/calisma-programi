@@ -16,6 +16,11 @@ import Testing
 
         #expect(SignText("Kadıköy, Acıbadem yönüne doğru sağdan gidin").primary == "Kadıköy, Acıbadem")
         #expect(SignText("Hedef sağınızda").primary == "Hedef sağınızda")
+
+        let exit = SignText("Kadıköy, Göztepe yönündeki çıkıştan çıkın")
+        #expect(exit.primary == "Kadıköy, Göztepe" && exit.isHighwayExit && exit.exit == nil)
+        let join = SignText("İstanbul Çevre Yolu otoyoluna katılın")
+        #expect(join.primary == "İstanbul Çevre Yolu" && !join.isHighwayExit && join.side == nil)
     }
 
     @Test func yolAdindakiSagSolYaniltmaz() {
@@ -27,7 +32,8 @@ import Testing
         let s = SignText("Keep right onto Barbaros Blv. toward 15 Temmuz Şehitler Köprüsü")
         #expect(s.primary == "Barbaros Blv.")
         #expect(s.toward == "15 Temmuz Şehitler Köprüsü")
-        #expect(SignText("Take the exit toward Kadıköy").primary == "Kadıköy")
+        let exit = SignText("Take the exit toward Kadıköy")
+        #expect(exit.primary == "Kadıköy" && exit.isHighwayExit)
         #expect(SignText("At the roundabout, take the second exit onto Main St").isRoundabout)
     }
 
@@ -88,6 +94,35 @@ import Testing
         ], along: line)
         #expect(steps[0].maneuver.kind == .slight)
         #expect(steps[0].maneuver.angle > 0)
+    }
+
+    /// Rampanın ilk metreleri yolla aynı yöne gider; ok yine de çıkışın tarafını göstermeli.
+    @Test(arguments: [
+        (curve: 0.0, ramp: 0.0, isLeft: false), (curve: 0, ramp: 12, isLeft: false), (curve: 0, ramp: -20, isLeft: true),
+        // Sola kıvrılan otoyolda sağdan çıkan rampa daha az kıvrılır.
+        (curve: -12, ramp: -7, isLeft: false)
+    ])
+    func otoyolCikisindaOkRampayiGosterir(curve: Double, ramp: Double, isLeft: Bool) {
+        // Her 10 metrede yön biraz değişir; `curve` ve `ramp` 100 metredeki dönüş.
+        func arc(from start: Coordinate, bearing: Double, turn: Double, count: Int) -> ([Coordinate], Double) {
+            var points = [start], heading = bearing
+            for _ in 0..<count {
+                points.append(points.last!.offset(meters: 10, bearing: heading))
+                heading += turn / 10
+            }
+            return (points, heading)
+        }
+        let (road, heading) = arc(from: Fixtures.start, bearing: 40, turn: curve, count: 60)
+        let (exit, _) = arc(from: road.last!, bearing: heading, turn: ramp, count: 60)
+        let path = RoutePath(road + exit)
+        for sentence in ["Kadıköy, Göztepe yönündeki çıkıştan çıkın", "Take the exit toward Kadıköy"] {
+            let steps = RouteStep.steps(from: [
+                RawStep(instruction: sentence, length: 600, end: path.coordinate(at: 600)),
+                RawStep(instruction: "Arrive", length: 600, end: path.coordinate(at: path.length))
+            ], along: path)
+            #expect(steps[0].maneuver.kind == .slight)
+            #expect(steps[0].maneuver.isLeft == isLeft)
+        }
     }
 
     /// Güneyden girilen dönel kavşak; `exit`, çıkış yolunun pusula yönüdür.
