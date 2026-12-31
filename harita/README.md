@@ -53,6 +53,7 @@ Bilinmesi gerekenler:
 ## Tasarım kuralları
 
 - Arayüz siyah ve beyazdır; **renk yalnızca trafiği anlatır.** Yoğunluk ayrıca çubuk sayısıyla da gösterilir.
+- Haritanın kendi renkleri de soldurulur (koyu temada kömür siyahı, açık temada kırık beyaz); örtü trafiğin altında kaldığı için trafik canlı görünür.
 - Başlangıç daire, varış karedir.
 - Seçili rota düz beyaz çizgidir (açık temada siyah). MapKit trafiği rotanın üstüne çizer; sıkışık yerler çizginin üzerinde kendiliğinden turuncu ve kırmızı görünür.
 - Süre balonunun sivri köşesi anlattığı yola değer; balon işaretleri, düğmeleri ve diğer balonları örtmez, harita kaydırılınca görünen yola taşınır.

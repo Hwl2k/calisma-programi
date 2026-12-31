@@ -101,9 +101,6 @@ final class MapController: NSObject {
             view.preferredConfiguration = configuration
         }
         view.overrideUserInterfaceStyle = look.isDark ? .dark : .light
-        #if DEBUG
-        if ProcessInfo.processInfo.environment["LAB_BUILDINGS"] == "0" { view.showsBuildings = false }
-        #endif
 
         let tints = Tint.tints(for: look)
         guard tints != self.tints else { return }
@@ -128,7 +125,10 @@ final class MapController: NSObject {
     var looksAhead = false { didSet { updateMargins() } }
 
     private func updateMargins() {
-        let next = UIEdgeInsets(top: looksAhead ? view.bounds.height * 0.34 : 0, left: 8, bottom: panelHeight, right: 8)
+        let height = view.bounds.height
+        // Kenar boşlukları arasında kalan alan daralırsa MapKit Apple logosunu gizler; logo görünmek zorundadır.
+        let top = looksAhead ? min(height * 0.34, max(0, height - panelHeight - 360)) : 0
+        let next = UIEdgeInsets(top: top, left: 8, bottom: panelHeight, right: 8)
         guard margins != next else { return }
         margins = next
         view.layoutMargins = next
@@ -450,12 +450,13 @@ private struct RouteStroke {
     /// Önce kenar, üstüne çizgi. MapKit canlı trafiği rotaların üstüne çizer; bu yüzden seçili
     /// rotanın sıkışık yerleri, düz çizginin üzerinde kendiliğinden kırmızı ve turuncu görünür.
     static func strokes(_ role: Role) -> [RouteStroke] {
-        let (edge, width, color): (CGFloat, CGFloat, UIColor) = switch role {
-        case .selected: (13, 8, .routeLine)
-        case .alternate: (8, 5, .routeAlternate)
-        case .guidance: (17, 12, .routeLine)
+        switch role {
+        case .selected: [RouteStroke(color: .routeCasing, width: 13), RouteStroke(color: .routeLine, width: 8)]
+        case .alternate: [RouteStroke(color: .routeCasing, width: 8), RouteStroke(color: .routeAlternate, width: 5)]
+        case .guidance:
+            // MapKit çizgiyi harita karolarının sınırında keser ve arada koyu bir kıl kalır; ikinci kat onu kapatır.
+            [RouteStroke(color: .routeCasing, width: 17)] + Array(repeating: RouteStroke(color: .routeLine, width: 12), count: 2)
         }
-        return [RouteStroke(color: .routeCasing, width: edge), RouteStroke(color: color, width: width)]
     }
 }
 
@@ -465,18 +466,26 @@ private struct GuidancePiece {
     let lines: [MKPolyline]
 }
 
-/// Haritanın rengini değiştiren örtü. Yolların üstüne, trafiğin ve yazıların altına serilir.
-/// Apple'ın gece haritası laciverttir; çarpma karışımı maviyi çeker ve harita kömür siyahına döner.
+/// Haritanın rengini değiştiren örtü. Yolların üstüne, trafiğin ve yazıların altına serilir;
+/// bu yüzden harita solar, trafik canlı kalır.
 private struct Tint: Equatable {
     var color: UIColor
     var mode: CGBlendMode
 
+    /// Önce renkler soldurulur, sonra zemin arayüzün tonuna çekilir: koyu temada kömür siyahı,
+    /// açık temada kırık beyaz.
     static func tints(for look: MapLook) -> [Tint] {
-        #if DEBUG
-        if let lab = Lab.tints { return lab }
-        #endif
-        guard look.isDark, !look.isSatellite else { return [] }
-        return [Tint(color: UIColor(red: 0.74, green: 0.62, blue: 0.53, alpha: 1), mode: .multiply)]
+        if look.isSatellite { return [] }
+        if look.isDark {
+            return [
+                Tint(color: UIColor(white: 0.5, alpha: 0.72), mode: .saturation),
+                Tint(color: UIColor(red: 0.70, green: 0.71, blue: 0.74, alpha: 1), mode: .multiply)
+            ]
+        }
+        return [
+            Tint(color: UIColor(white: 0.5, alpha: 0.55), mode: .saturation),
+            Tint(color: UIColor(red: 0.96, green: 0.96, blue: 0.97, alpha: 0.25), mode: .normal)
+        ]
     }
 
     static func world() -> MKPolygon {
@@ -640,19 +649,3 @@ struct MapCanvas: UIViewRepresentable {
     func makeUIView(context: Context) -> MKMapView { controller.view }
     func updateUIView(_ view: MKMapView, context: Context) {}
 }
-
-#if DEBUG
-/// Geçici: harita tonu denemeleri. Biçim: "r,g,b,a,karışım;…"
-private enum Lab {
-    static let tints: [Tint]? = ProcessInfo.processInfo.environment["LAB_TINT"].map { text in
-        let modes: [String: CGBlendMode] = [
-            "normal": .normal, "multiply": .multiply, "screen": .screen, "saturation": .saturation, "color": .color
-        ]
-        return text.split(separator: ";").map { part in
-            let fields = part.split(separator: ",").map(String.init)
-            let n = fields.prefix(4).map { CGFloat(Double($0)!) }
-            return Tint(color: UIColor(red: n[0], green: n[1], blue: n[2], alpha: n[3]), mode: modes[fields[4]]!)
-        }
-    }
-}
-#endif

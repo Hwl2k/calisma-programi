@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: harita-ios-${{ github.sha }}
+  group: harita-ios-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -34,8 +34,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - { deneme: FlowTests, cihaz: iPhone 17 Pro, ios: 26 }
           # En küçük ekran ve desteklenen en eski sistem
           - { deneme: FlowTests, cihaz: iPhone SE (3rd generation), ios: 18, makine: macos-15, xcode: Xcode_26.3 }
+          - { deneme: AccessibilityTests, cihaz: iPhone 17 Pro, ios: 26 }
+          - { deneme: StoreTests/testTurkish, cihaz: iPhone 17 Pro Max, ios: 26 }
+          - { deneme: StoreTests/testEnglish, cihaz: iPhone 17 Pro Max, ios: 26, saat: America/New_York, dil: en_US }
     defaults:
       run:
         working-directory: harita
