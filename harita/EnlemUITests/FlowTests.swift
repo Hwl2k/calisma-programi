@@ -101,6 +101,9 @@ final class FlowTests: AppTestCase {
     /// Gerçek navigasyon: konum rota boyunca saniyede bir ilerler, sonra araç yoldan çıkar.
     @MainActor
     func testDrive() async throws {
+        // iOS 18 simülatörü konumu yalnızca dinlemeye başlarken verir, sonraki değişiklikleri hiçbir uygulamaya
+        // iletmez (CLLocationUpdate.liveUpdates ile de denendi). O sürümde navigasyon ekranını testJourney önizlemeyle dolaşır.
+        try XCTSkipIf(ProcessInfo.processInfo.operatingSystemVersion.majorVersion < 26, "iOS 18 simülatörü hareketli konum vermiyor")
         let line = try await fastestRoute(from: City.istanbul.start, to: Self.kadikoy)
         let app = try launch()
         XCTAssertTrue(app.buttons["work"].waitForExistence(timeout: 10))

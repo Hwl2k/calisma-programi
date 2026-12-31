@@ -77,6 +77,11 @@ public struct TripText: Hashable, Sendable {
         return "\(number)\(ending) exit"
     }
 
+    /// Otoyol çıkışının numarası: "Çıkış K.12", "Exit 13S"
+    public func exit(_ code: String) -> String {
+        (language == .turkish ? "Çıkış " : "Exit ") + code
+    }
+
     // MARK: Sesli yönlendirme
 
     public func spokenDistance(_ meters: Double) -> String {

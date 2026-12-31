@@ -48,19 +48,14 @@ extension RouteStep {
         if sign.isRoundabout { return roundabout(at: offset, from: before, path: path) }
         let after = path.bearing(at: offset + 8, ahead: 28)
         var angle = Heading.delta(from: before, to: after)
-        // Otoyol ayrımlarında açı birkaç derecedir; tarafı cümle belirler.
-        if let side = sign.side ?? (sign.isHighwayExit ? exitSide(at: offset, from: before, path: path) : nil) {
+        // Otoyol ayrımlarında açı birkaç derecedir; tarafı cümle belirler. Çıkışın tarafı ancak
+        // alışılmışın tersindeyse söylenir ("soldan 17. çıkıştan çıkın").
+        let outer: SignText.Side = path.coordinate(at: offset).drivesOnLeft ? .left : .right
+        if let side = sign.side ?? (sign.isHighwayExit ? outer : nil) {
             let least: Double = sign.isFullTurn ? 60 : 32
             if side == .right { angle = max(angle, least) } else { angle = min(angle, -least) }
         }
         return Maneuver(angle: angle)
-    }
-
-    /// Çıkış rampasının ayrıldığı taraf. Yolun kendi virajı düşülür; ayrım belli değilse sağdır.
-    private static func exitSide(at offset: Double, from before: Double, path: RoutePath) -> SignText.Side {
-        let approach = Heading.delta(from: path.bearing(at: max(0, offset - 134), ahead: 28), to: before)
-        let ramp = Heading.delta(from: before, to: path.bearing(at: offset + 66, ahead: 28))
-        return ramp - approach < -8 ? .left : .right
     }
 
     /// Dönel kavşakta açı girişten değil çıkıştan okunur: çizginin kıvrılmayı bıraktığı yere bakılır.

@@ -16,11 +16,6 @@ import Testing
 
         #expect(SignText("Kadıköy, Acıbadem yönüne doğru sağdan gidin").primary == "Kadıköy, Acıbadem")
         #expect(SignText("Hedef sağınızda").primary == "Hedef sağınızda")
-
-        let exit = SignText("Kadıköy, Göztepe yönündeki çıkıştan çıkın")
-        #expect(exit.primary == "Kadıköy, Göztepe" && exit.isHighwayExit && exit.exit == nil)
-        let join = SignText("İstanbul Çevre Yolu otoyoluna katılın")
-        #expect(join.primary == "İstanbul Çevre Yolu" && !join.isHighwayExit && join.side == nil)
     }
 
     @Test func yolAdindakiSagSolYaniltmaz() {
@@ -32,8 +27,6 @@ import Testing
         let s = SignText("Keep right onto Barbaros Blv. toward 15 Temmuz Şehitler Köprüsü")
         #expect(s.primary == "Barbaros Blv.")
         #expect(s.toward == "15 Temmuz Şehitler Köprüsü")
-        let exit = SignText("Take the exit toward Kadıköy")
-        #expect(exit.primary == "Kadıköy" && exit.isHighwayExit)
         #expect(SignText("At the roundabout, take the second exit onto Main St").isRoundabout)
     }
 
@@ -49,6 +42,41 @@ import Testing
         // Yol adı "Rotary" olunca kavşak sanılmaz.
         #expect(!SignText("Rotary Cd. istikametine doğru sağa dönün").isRoundabout)
         #expect(SignText("İkinci Cd. istikametine doğru sağa dönün").exit == nil)
+    }
+
+    /// Cümleler Apple'ın servisinden alındı: aynı çıkışlar iki dilde.
+    @Test(arguments: [
+        ("Kurtköy, Pendik yönündeki çıkıştan çıkın", "Kurtköy, Pendik", nil, nil, nil),
+        ("Take the exit toward Kurtköy, Pendik", "Kurtköy, Pendik", nil, nil, nil),
+        ("Ankara yönündeki O4, E80 istikametine doğru K.7. çıkıştan çıkın", "O4, E80", "Ankara", "K.7", nil),
+        ("Take exit K.7 onto O4, E80 toward Ankara", "O4, E80", "Ankara", "K.7", nil),
+        ("İzmit (Kuzey), Otogar yönündeki D605 istikametine doğru K-241. çıkıştan çıkın", "D605", "İzmit (Kuzey), Otogar", "K-241", nil),
+        ("Grand Central Parkway otoyolu için 22A-E. çıkıştan çıkın", "Grand Central Parkway", nil, "22A-E", nil),
+        ("Take exit 22A-E to merge onto Grand Central Parkway", "Grand Central Parkway", nil, "22A-E", nil),
+        ("Kuzey Marmara Otoyolu otoyolu için çıkıştan çıkın", "Kuzey Marmara Otoyolu", nil, nil, nil),
+        ("Henley, High Wycombe yönüne doğru 8/9. çıkıştan çıkın", "Henley, High Wycombe", nil, "8/9", nil),
+        ("I-278, RFK Bridge istikametine doğru soldan 17. çıkıştan çıkın", "I-278, RFK Bridge", nil, "17", SignText.Side.left),
+        ("Take exit 17 on the left onto I-278, RFK Bridge", "I-278, RFK Bridge", nil, "17", SignText.Side.left)
+    ] as [(String, String, String?, String?, SignText.Side?)])
+    func otoyolCikisi(sentence: String, primary: String, toward: String?, code: String?, side: SignText.Side?) {
+        let sign = SignText(sentence)
+        #expect(sign.primary == primary && sign.toward == toward && sign.exitCode == code && sign.side == side)
+        #expect(sign.isHighwayExit && !sign.isRoundabout && sign.exit == nil)
+    }
+
+    @Test(arguments: [
+        ("İstanbul Çevre Yolu otoyoluna katılın", "İstanbul Çevre Yolu", nil, nil),
+        ("Ankara, Şile yönündeki O.4 otoyolu için sağdan gidin", "O.4", "Ankara, Şile", SignText.Side.right),
+        ("Otogar, Atatürk yönündeki İstanbul Çevre Yolu Bağlantısı otoyolunda soldan gidin", "İstanbul Çevre Yolu Bağlantısı", "Otogar, Atatürk", .left),
+        ("Çamlıca Girişi-K13 otoyolunda soldan gidin", "Çamlıca Girişi-K13", nil, .left),
+        ("Keep left on Istanbul Cevre Yolu Baglantisi toward Otogar, Atatürk", "Istanbul Cevre Yolu Baglantisi", "Otogar, Atatürk", .left),
+        ("Keep left to merge onto M62 toward Liverpool, Warrington", "M62", "Liverpool, Warrington", .left),
+        ("Take a slight right turn onto Grosvenor Gardens", "Grosvenor Gardens", nil, .right),
+        ("Exit the ferry", "Exit the ferry", nil, nil)
+    ] as [(String, String, String?, SignText.Side?)])
+    func otoyoldaTabela(sentence: String, primary: String, toward: String?, side: SignText.Side?) {
+        let sign = SignText(sentence)
+        #expect(sign.primary == primary && sign.toward == toward && sign.side == side && !sign.isHighwayExit && sign.exitCode == nil)
     }
 
     @Test func servisinKucukHarfiDuzeltilir() {
@@ -96,33 +124,19 @@ import Testing
         #expect(steps[0].maneuver.angle > 0)
     }
 
-    /// Rampanın ilk metreleri yolla aynı yöne gider; ok yine de çıkışın tarafını göstermeli.
+    /// Servis çıkışın tarafını ancak alışılmışın tersindeyse söyler.
     @Test(arguments: [
-        (curve: 0.0, ramp: 0.0, isLeft: false), (curve: 0, ramp: 12, isLeft: false), (curve: 0, ramp: -20, isLeft: true),
-        // Sola kıvrılan otoyolda sağdan çıkan rampa daha az kıvrılır.
-        (curve: -12, ramp: -7, isLeft: false)
+        (41.0, 29.0, "Kadıköy, Göztepe yönündeki çıkıştan çıkın", false), (41.0, 29.0, "Take exit K.11 on the left toward İzmir", true),
+        (35.2, 33.4, "Girne yönündeki çıkıştan çıkın", true), (51.6, -1.0, "Take exit 8 onto M40, A40 toward Oxford", true),
+        (40.7, -73.9, "Take exit 13S onto Van Wyck Expwy", false), (51.0, 2.3, "Take the exit toward Lille", false)
     ])
-    func otoyolCikisindaOkRampayiGosterir(curve: Double, ramp: Double, isLeft: Bool) {
-        // Her 10 metrede yön biraz değişir; `curve` ve `ramp` 100 metredeki dönüş.
-        func arc(from start: Coordinate, bearing: Double, turn: Double, count: Int) -> ([Coordinate], Double) {
-            var points = [start], heading = bearing
-            for _ in 0..<count {
-                points.append(points.last!.offset(meters: 10, bearing: heading))
-                heading += turn / 10
-            }
-            return (points, heading)
-        }
-        let (road, heading) = arc(from: Fixtures.start, bearing: 40, turn: curve, count: 60)
-        let (exit, _) = arc(from: road.last!, bearing: heading, turn: ramp, count: 60)
-        let path = RoutePath(road + exit)
-        for sentence in ["Kadıköy, Göztepe yönündeki çıkıştan çıkın", "Take the exit toward Kadıköy"] {
-            let steps = RouteStep.steps(from: [
-                RawStep(instruction: sentence, length: 600, end: path.coordinate(at: 600)),
-                RawStep(instruction: "Arrive", length: 600, end: path.coordinate(at: path.length))
-            ], along: path)
-            #expect(steps[0].maneuver.kind == .slight)
-            #expect(steps[0].maneuver.isLeft == isLeft)
-        }
+    func cikisOkununTarafi(latitude: Double, longitude: Double, sentence: String, isLeft: Bool) {
+        let line = RoutePath(Fixtures.line(from: Coordinate(latitude: latitude, longitude: longitude), bearing: 0, length: 3000))
+        let steps = RouteStep.steps(from: [
+            RawStep(instruction: sentence, length: 1500, end: line.coordinate(at: 1500)),
+            RawStep(instruction: "Arrive", length: 1500, end: line.coordinate(at: 3000))
+        ], along: line)
+        #expect(steps[0].maneuver.kind == .slight && steps[0].maneuver.isLeft == isLeft)
     }
 
     /// Güneyden girilen dönel kavşak; `exit`, çıkış yolunun pusula yönüdür.

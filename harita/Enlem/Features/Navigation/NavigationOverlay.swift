@@ -51,9 +51,10 @@ struct NavigationOverlay: View {
 private struct TurnBanner: View {
     let banner: NavigationSession.Banner
 
-    /// Dönel kavşakta çıkışın sırası, ardından gidilen yön
+    /// Dönel kavşakta çıkışın sırası, otoyolda numarası; ardından gidilen yön
     private var detail: String? {
-        let parts = [banner.sign.exit.map(TripText.current.exit), banner.sign.toward].compactMap { $0 }
+        let order = banner.sign.exit.map { TripText.current.exit($0) }, code = banner.sign.exitCode.map { TripText.current.exit($0) }
+        let parts = [order ?? code, banner.sign.toward].compactMap { $0 }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
@@ -105,7 +106,9 @@ private struct TurnBanner: View {
         .shadow(color: .black.opacity(0.3), radius: 16, y: 8)
         .animation(.value, value: banner.distance)
         .animation(.panel, value: banner.maneuver)
-        .accessibilityElement(children: .combine)
+        // Tabela kısadır; ekran okuyucu ne yapılacağını da söyler.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: "\(banner.distance.text), \(banner.instruction)"))
         .accessibilityIdentifier("turn-banner")
     }
 }

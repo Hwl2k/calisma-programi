@@ -17,11 +17,14 @@ public struct SignText: Hashable, Sendable {
             action = opening + action
             return
         }
-        if let match = instruction.wholeMatch(of: /(?:(?<toward>.+) yönündeki )?(?<road>.+) istikametine doğru (?<action>.+)/) {
+        if let match = instruction.wholeMatch(
+            of: /(?:(?<toward>.+) yönündeki )?(?<road>.+) (?:istikametine doğru|yönüne doğru|otoyolu için|otoyolunda|otoyoluna) (?<action>.+)/
+        ) {
             self.init(primary: String(match.road), toward: match.toward.map(String.init), action: String(match.action))
-        } else if let match = instruction.wholeMatch(of: /(?<road>.+) (?:yönüne doğru|yönündeki|otoyoluna) (?<action>.+)/) {
-            // "Kadıköy, Göztepe yönündeki çıkıştan çıkın", "İstanbul Çevre Yolu otoyoluna katılın"
+        } else if let match = instruction.wholeMatch(of: /(?<road>.+) yönündeki (?<action>çıkıştan çıkın)/) {
             self.init(primary: String(match.road), toward: nil, action: String(match.action))
+        } else if let match = instruction.wholeMatch(of: /(?<action>Keep (?:left|right)) on (?<road>.+?)(?: towards? (?<toward>.+))?/) {
+            self.init(primary: String(match.road), toward: match.toward.map(String.init), action: String(match.action))
         } else if let match = instruction.wholeMatch(of: /(?<action>.+?) (?:onto|on to) (?<road>.+?)(?: towards? (?<toward>.+))?/) {
             self.init(primary: String(match.road), toward: match.toward.map(String.init), action: String(match.action))
         } else if let match = instruction.wholeMatch(of: /(?<action>.+?) towards? (?<road>.+)/) {
@@ -53,9 +56,16 @@ public struct SignText: Hashable, Sendable {
         return (text.contains("dönün") || text.hasPrefix("turn")) && !text.contains("hafif") && !text.contains("slight")
     }
 
-    /// Otoyoldan çıkış. Servis hangi taraftan çıkılacağını söylemez.
+    /// Otoyoldan çıkış: "K.12. çıkıştan çıkın", "Take exit 13S"
     var isHighwayExit: Bool {
-        !isRoundabout && action.lowercased().split { !$0.isLetter }.contains { $0 == "çıkıştan" || $0 == "exit" }
+        !isRoundabout && (action.hasSuffix("çıkıştan çıkın") || action.hasPrefix("Take exit ") || action.hasPrefix("Take the exit"))
+    }
+
+    /// Otoyol çıkışının tabeladaki numarası: "K.12", "13S"
+    public var exitCode: String? {
+        guard isHighwayExit else { return nil }
+        let match = action.firstMatch(of: /(\S+)\. çıkıştan/) ?? action.firstMatch(of: /Take exit (\S+)/)
+        return match.map { String($0.1) }
     }
 
     public var isRoundabout: Bool {

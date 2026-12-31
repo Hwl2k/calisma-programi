@@ -12,6 +12,7 @@ import UIKit
 final class NavigationSession {
     struct Banner: Equatable {
         var distance: Measure
+        var instruction: String
         var sign: SignText
         var maneuver: Maneuver
         /// İlk dönüşün hemen ardından gelen ikinci dönüş
@@ -157,6 +158,7 @@ final class NavigationSession {
             let following = progress.distanceToManeuver < 600 ? route.steps.dropFirst(progress.stepIndex + 1).first : nil
             let next = Banner(
                 distance: text.distance(progress.distanceToManeuver),
+                instruction: step.instruction,
                 sign: SignText(step.instruction),
                 maneuver: step.maneuver,
                 following: following.flatMap { $0.offset - step.offset < 260 && $0.maneuver.kind != .arrive ? $0.maneuver : nil }

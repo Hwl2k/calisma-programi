@@ -49,6 +49,29 @@ public struct Coordinate: Hashable, Codable, Sendable {
     }
 }
 
+extension Coordinate {
+    /// Trafik soldan mı akıyor? Bölgeler kabacadır; sınır yakınında yanılabilir.
+    var drivesOnLeft: Bool {
+        Self.leftHandAreas.contains { $0.latitudes.contains(latitude) && $0.longitudes.contains(longitude) }
+    }
+
+    private static let leftHandAreas: [(latitudes: ClosedRange<Double>, longitudes: ClosedRange<Double>)] = [
+        (34.5...35.75, 32.2...34.65),   // Kıbrıs
+        (49.8...61, -11...1.8),         // Birleşik Krallık, İrlanda
+        (35.7...36.15, 14.1...14.65),   // Malta
+        (30...41.6, 129.6...142.3),     // Japonya
+        (41.3...45.6, 139.3...146),     // Hokkaido
+        (-44 ... -10, 112...154),       // Avustralya
+        (-48 ... -34, 166...180),       // Yeni Zelanda
+        (5.5...28.2, 66.5...92.2),      // Hindistan, Sri Lanka, Bangladeş, güney Pakistan
+        (28.2...35.5, 72...79.5),       // Kuzey Hindistan, kuzey Pakistan
+        (6.5...17.8, 98.2...102.3),     // Tayland
+        (-11...6.5, 95...119),          // Malezya, Singapur, Endonezya
+        (-35 ... -17.4, 11.7...40.9),   // Güney Afrika ve komşuları
+        (-11.7...3.4, 31.3...41)        // Kenya, Tanzanya, Uganda
+    ]
+}
+
 /// Pusula açılarıyla hesap. Açılar 360'ta başa döndüğü için düz çıkarma yanlış sonuç verir.
 public enum Heading {
     /// 0 ≤ açı < 360

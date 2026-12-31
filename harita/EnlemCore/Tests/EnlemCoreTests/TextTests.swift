@@ -26,6 +26,7 @@ import Testing
 
     @Test func cikisSirasi() {
         #expect(tr.exit(2) == "2. çıkış")
+        #expect(tr.exit("K.12") == "Çıkış K.12" && en.exit("13S") == "Exit 13S")
         #expect([1, 2, 3, 4].map(en.exit) == ["1st exit", "2nd exit", "3rd exit", "4th exit"])
     }
 
