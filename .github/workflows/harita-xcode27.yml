@@ -1,4 +1,4 @@
-# Geçici: iOS 18'de basılı tutunca yaşanan çökme, sürüşte kesilen konum ve katlanır ekranın iç yüzü.
+# Geçici: gerçek otoyol çıkışlarının cümlesi ve çizgisi; uygulamayı katlanır ekranın iç boyunda açan komutun yardımı.
 name: Harita (Xcode 27)
 
 on:
@@ -10,31 +10,30 @@ permissions:
   contents: read
 
 jobs:
-  ios18:
-    name: ${{ matrix.ad }} (iPhone SE, iOS 18)
-    runs-on: macos-15
+  cikislar:
+    name: Otoyol çıkışları (${{ matrix.dil }})
+    runs-on: macos-26
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { ad: cokme, deneme: FlowTests/testMap }
-          - { ad: konum, deneme: LabTests }
+          - { dil: tr, bolge: TR }
+          - { dil: en, bolge: US }
     defaults:
       run:
         working-directory: harita
     env:
-      CIHAZ: iPhone SE (3rd generation)
-      DENEME: ${{ matrix.deneme }}
-      IOS: 18
-      DIL: tr_TR
-      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+      CIHAZ: iPhone 17
+      DENEME: LabTests
+      IOS: 26
+      DIL: ${{ matrix.dil }}_${{ matrix.bolge }}
+      DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
     steps:
       - uses: actions/checkout@v5
 
       - name: Yama
-        if: matrix.ad == 'konum'
-        run: python3 ../.github/harita-deneme/yama.py
+        run: cp ../.github/harita-deneme/cikislar.swift EnlemUITests/LabTests.swift
 
       - name: Derle
         run: |
@@ -74,7 +73,7 @@ jobs:
           xcodebuild test-without-building -project Enlem.xcodeproj -scheme Enlem \
             -destination "platform=iOS Simulator,id=$KIMLIK" -derivedDataPath build \
             -only-testing:"EnlemUITests/$DENEME" -resultBundlePath build/sonuc.xcresult \
-            -testLanguage tr -testRegion TR | xcbeautify --renderer github-actions
+            -testLanguage ${{ matrix.dil }} -testRegion ${{ matrix.bolge }} | xcbeautify --renderer github-actions
 
       # Uygulama çöktüyse nedeni ve çöktüğü yer günlüğe yazılır.
       - name: Çökme kayıtları
@@ -95,10 +94,6 @@ jobs:
                   print('  istisna'); yaz(kayit['lastExceptionBacktrace'])
               print('  iş parçacığı', kayit['threads'][kayit['faultingThread']].get('queue')); yaz(kayit['threads'][kayit['faultingThread']]['frames'])
           PY
-
-      - name: Konum günlüğü
-        if: always() && matrix.ad == 'konum'
-        run: xcrun simctl spawn "$KIMLIK" log show --last 20m --style compact --predicate 'subsystem == "Enlem" AND category == "lab"' | cut -c1-200 || true
 
       # Kare başına kendi işimizin süresi: 60 fps için bütçe 16,6 ms'dir.
       - name: Akıcılık günlüğü
@@ -137,38 +132,21 @@ jobs:
         if: always()
         continue-on-error: true
         with:
-          name: ekranlar-${{ matrix.ad }}
+          name: ekranlar-cikis-${{ matrix.dil }}
           path: harita/ekranlar
           if-no-files-found: ignore
 
   katlanir:
-    name: Katlanır ekran komutları
+    name: Boy değiştirme yardımı
     runs-on: xcode-27
-    timeout-minutes: 15
+    timeout-minutes: 10
     env:
       DEVELOPER_DIR: /Applications/Xcode.app/Contents/Developer
     steps:
       - name: Yardım metinleri
         run: |
-          for k in "device simulate" "device orientation" "device settings" "device capture" "device appResize" "list"; do
-            echo "=== $k"; xcrun devicectl help $k 2>&1 | head -60 || true
+          for k in "appResize start" "appResize set" "appResize observe" "info appResize" "info displays" "orientation set" "orientation rotate" "capture screenshot" "process launch"; do
+            echo "=== $k"; xcrun devicectl help device $k 2>&1 | grep -v "^        " | head -90 || true
           done
-          for k in $(xcrun devicectl help device simulate 2>&1 | sed -n '/SUBCOMMANDS/,$p' | grep -E '^  [a-zA-Z]' | awk '{print $1}'); do
-            echo "=== simulate $k"; xcrun devicectl help device simulate "$k" 2>&1 | head -60 || true
-          done
-          echo "=== aygıtlar"; xcrun devicectl list devices --include-simulators 2>&1 | head -30 || xcrun devicectl list devices 2>&1 | head -30 || true
-      - name: Aygıt tanımı
-        run: |
-          D=$(find /Library/Developer /Applications/Xcode.app -maxdepth 9 -name "iPhone Duo.simdevicetype" 2>/dev/null | head -1); echo "$D"
-          for f in "$D"/Contents/Resources/*.plist; do echo "=== $f"; plutil -p "$f" | head -150; done
-      - name: İzler
-        run: |
-          X=/Applications/Xcode.app/Contents
-          for d in $X/Applications/DeviceHub.app /Library/Developer/PrivateFrameworks/CoreSimulator.framework /Library/Developer/PrivateFrameworks/CoreDevice.framework $X/Developer/Library/PrivateFrameworks/SimulatorKit.framework; do
-            [ -d "$d" ] || { echo "yok: $d"; continue; }
-            echo "=== $d"
-            find "$d" -type f -size +20k -perm +111 2>/dev/null | head -60 | while read -r f; do
-              n=$(strings -a "$f" | grep -iE "hinge|unfold|posture|foldable|foldstate|isfolded|flipbook" | sort -u | head -40)
-              [ -n "$n" ] && { echo "--- $f"; echo "$n" | cut -c1-180; } || true
-            done
-          done
+          xcrun devicectl help device info 2>&1 | sed -n '/SUBCOMMANDS/,$p' || true
+          xcrun devicectl help device capture 2>&1 | sed -n '/SUBCOMMANDS/,$p' || true
