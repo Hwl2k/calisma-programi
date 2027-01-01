@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Enlem – canlı trafikli harita</title>
+<meta name="description" content="Arama, rota, sesli navigasyon ve canlı trafik.">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#f1f6f4">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Enlem">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="../enlem/simge.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="ikon-180.png">
+<link rel="stylesheet" href="maplibre/maplibre-gl.css">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<div id="harita" aria-label="Harita"></div>
+<div id="ust"></div>
+<div id="yan"></div>
+<section id="panel"></section>
+<div id="bildirim" role="status" hidden></div>
+<noscript>Harita için JavaScript gerekir.</noscript>
+<script src="maplibre/maplibre-gl.js"></script>
+<script src="servis.js"></script>
+<script src="harita.js"></script>
+<script src="ekran.js"></script>
+</body>
+</html>
