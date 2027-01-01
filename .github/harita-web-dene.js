@@ -46,7 +46,7 @@ function yanit(u) {
     console.log('kare/sn', await p.evaluate(() => new Promise(r => { let n = 0; const t = performance.now(); const f = () => { n++; performance.now() - t < 2000 ? requestAnimationFrame(f) : r(n / 2) }; f() })))
     await bas('[data-is=bitir]'); await cek('6-ana-ev', 3500)
     await bas('[data-is=kategori]'); await p.waitForSelector('[data-is=sec]', { timeout: 20000 }); await cek('7-yakinda', 4000); await bas('[data-is=kapat]')
-    await bas('.arama [data-is=ayarlar]'); await bas('[data-is=tema][data-n="2"]'); await cek('8-ayarlar', 800); await bas('[data-is=kapat]'); await cek('9-koyu', 5000)
+    await bas('.arama [data-is=ayarlar]'); await bas('[data-is=tema][data-n="2"]'); await cek('8-ayarlar', 800); await bas('[data-is=kapat]'); await cek('9-koyu', 5000); await bas('#panel [data-is=ev]'); await p.waitForSelector('.rota', { timeout: 20000 }); await cek('10-rota-koyu', 4000)
   } catch (e) { hatalar.push(String(e)); await cek('hata', 100) }
   console.log(hatalar.length ? 'HATALAR\n' + [...new Set(hatalar)].join('\n') : 'hatasız')
   await b.close(); process.exit(hatalar.length ? 1 : 0)

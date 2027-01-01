@@ -1,4 +1,4 @@
-# Geçici: web sürümünü gerçek harita servisleriyle dener.
+# Geçici (2): web sürümünü gerçek harita servisleriyle dener.
 name: Harita (web denemesi)
 on:
   push:
