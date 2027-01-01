@@ -13,6 +13,8 @@ final class LocationService: NSObject {
 
     @ObservationIgnored private(set) var latest: CLLocation?
     @ObservationIgnored var onLocation: (CLLocation) -> Void = { _ in }
+    /// Gezinirken haritadaki nokta için; navigasyonun `onLocation`ından ayrıdır.
+    @ObservationIgnored var onMove: (Coordinate) -> Void = { _ in }
     @ObservationIgnored var onHeading: (Double?) -> Void = { _ in }
     @ObservationIgnored private let manager = CLLocationManager()
     @ObservationIgnored private var isNavigating = false
@@ -90,6 +92,7 @@ extension LocationService: CLLocationManagerDelegate {
         latest = location
         let coordinate = Coordinate(location.coordinate)
         if place.map({ $0.distance(to: coordinate) > 40 }) ?? true { place = coordinate }
+        onMove(coordinate)
         onLocation(location)
     }
 

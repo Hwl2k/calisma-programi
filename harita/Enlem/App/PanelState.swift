@@ -1,3 +1,4 @@
+import EnlemCore
 import Observation
 import SwiftUI
 
@@ -24,6 +25,11 @@ final class PanelState {
 
     var detent = PresentationDetent.height(PanelState.homeCompact)
 
+    /// Navigasyonda panel: ince çubuk, yarım ekran kart ya da açılmış liste
+    enum Drive: Equatable { case bar, card, page }
+    private(set) var drive = Drive.bar
+    private var cardHeight: CGFloat = 300
+
     /// Yer kartı içeriği kadardır; uzun adlarda uzar.
     private var placeHeight: CGFloat = 268
 
@@ -33,7 +39,7 @@ final class PanelState {
     @ObservationIgnored var onSettle: (CGFloat) -> Void = { _ in }
     @ObservationIgnored private var settle: Task<Void, Never>?
 
-    private static let homeCompact: CGFloat = 188
+    private static let homeCompact: CGFloat = 352
 
     private func scaled(_ height: CGFloat) -> CGFloat {
         (height * (0.8 + 0.2 * textScale)).rounded()
@@ -45,11 +51,13 @@ final class PanelState {
         return switch screen {
         case .home: [scaled(Self.homeCompact)]
         case .search: []
-        case .results: [scaled(Self.homeCompact), min(400, limit)]
+        case .results: [scaled(190), min(400, limit)]
         case .place: [min(placeHeight, containerHeight * 0.62)]
-        case .route: [190, min(470, limit)]
-        case .navigation: [104, min(420, limit)]
-        case .summary: [min(scaled(408), containerHeight * 0.62)]
+        case .pick: [scaled(196)]
+        case .route: [190, min(scaled(480), limit)]
+        case .navigation: drive == .card ? [min(cardHeight, limit)] : [Self.bar, min(440, limit)]
+        case .transit: [min(scaled(440), limit), containerHeight * 0.8]
+        case .summary: [min(scaled(560), containerHeight * 0.72)]
         }
     }
 
@@ -57,7 +65,7 @@ final class PanelState {
         var all = Set(detents(for: screen).map(PresentationDetent.height))
         switch screen {
         case .home, .search, .results, .route: all.insert(.large)
-        case .place, .navigation, .summary: break
+        case .place, .pick, .navigation, .transit, .summary: break
         }
         return all
     }
@@ -70,7 +78,27 @@ final class PanelState {
         }
     }
 
+    private static let bar: CGFloat = 104
+
+    func setDrive(_ next: Drive) {
+        guard drive != next else { return }
+        withAnimation(.panel) {
+            drive = next
+            let sizes = detents(for: .navigation)
+            compactHeight = next == .page ? 0 : sizes[0]
+            detent = .height(next == .page ? sizes[1] : sizes[0])
+        }
+    }
+
+    /// Kart içeriği kadar yükselir.
+    func fitCard(_ content: CGFloat) {
+        guard drive == .card, abs(content - cardHeight) > 1 else { return }
+        cardHeight = content
+        withAnimation(.panel) { detent = .height(detents(for: .navigation)[0]) }
+    }
+
     func move(to screen: AppModel.Screen) {
+        drive = .bar
         compactHeight = detents(for: screen).first ?? 0
         detent = if case .search = screen { .large } else { .height(height(of: screen)) }
     }

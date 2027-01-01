@@ -3,30 +3,30 @@ import SwiftUI
 
 /// Ana eylem: dolu siyah (koyu temada beyaz); ekranda en fazla bir tane bulunur.
 struct PrimaryButtonStyle: ButtonStyle {
+    var fill = Color.action
+    var ink = Color.onAction
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.button)
-            .foregroundStyle(Color.onAction)
+            .foregroundStyle(ink)
             .frame(maxWidth: .infinity, minHeight: 56)
-            .background(Color.action, in: .rect(cornerRadius: Metrics.controlRadius, style: .continuous))
+            .background(fill, in: .rect(cornerRadius: Metrics.controlRadius, style: .continuous))
             .opacity(isEnabled ? 1 : 0.35)
             .pressEffect(configuration.isPressed)
     }
 }
 
-/// Kart içindeki küçük düğme. Yolculuğu bitiren düğme kırmızı tondadır.
+/// Kart içindeki küçük düğme
 struct CompactButtonStyle: ButtonStyle {
-    var isStop = false
-
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.system(.subheadline, weight: .bold))
-            .foregroundStyle(isStop ? Color.stopInk : Color.onAction)
+            .foregroundStyle(Color.onAction)
             .padding(.horizontal, 20)
             .frame(minHeight: 46)
-            .background(isStop ? Color.stopSoft : Color.action, in: .capsule)
+            .background(Color.action, in: .rect(cornerRadius: Metrics.controlRadius, style: .continuous))
             .pressEffect(configuration.isPressed)
     }
 }
@@ -36,9 +36,9 @@ struct SecondaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.system(.subheadline, weight: .semibold))
-            .foregroundStyle(Color.actionInk)
+            .foregroundStyle(Color.ink)
             .frame(maxWidth: .infinity, minHeight: 54)
-            .background(Color.actionSoft, in: .rect(cornerRadius: Metrics.controlRadius, style: .continuous))
+            .background(Color.surfaceRaised, in: .rect(cornerRadius: Metrics.controlRadius, style: .continuous))
             .pressEffect(configuration.isPressed)
     }
 }
@@ -83,9 +83,9 @@ struct MapButton: View {
             Image(systemName: symbol)
                 .font(.system(size: 19, weight: .semibold))
                 .contentTransition(.symbolEffect(.replace))
-                .foregroundStyle(isOn ? Color.actionInk : tint)
+                .foregroundStyle(isOn ? Color.ink : tint)
                 .frame(width: Metrics.controlSize, height: Metrics.controlSize)
-                .background(isOn ? Color.actionSoft : .clear, in: .circle)
+                .background(isOn ? Color.surfaceRaised : .clear, in: .circle)
                 .floatingSurface(.circle)
                 .contentShape(.circle)
         }
@@ -98,15 +98,14 @@ struct MapButton: View {
 /// Sembolün durduğu yumuşak daire; listelerde satırları hizalar.
 struct SymbolTile: View {
     let symbol: String
-    var tone = Tone.green
     var size: CGFloat = 44
 
     var body: some View {
         Image(systemName: symbol)
             .font(.system(size: size * 0.4, weight: .semibold))
-            .foregroundStyle(tone.content)
+            .foregroundStyle(Color.ink)
             .frame(width: size, height: size)
-            .background(tone.fill, in: .circle)
+            .background(Color.surfaceRaised, in: .circle)
             .accessibilityHidden(true)
     }
 }
@@ -114,14 +113,13 @@ struct SymbolTile: View {
 /// Bir yerin liste satırı.
 struct PlaceRow: View {
     let symbol: String
-    var tone = Tone.green
     let title: String
     let subtitle: String
     var trailing: String?
 
     var body: some View {
         HStack(spacing: 14) {
-            SymbolTile(symbol: symbol, tone: tone)
+            SymbolTile(symbol: symbol)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.row).foregroundStyle(Color.ink).lineLimit(1)
                 if !subtitle.isEmpty {
@@ -130,7 +128,7 @@ struct PlaceRow: View {
             }
             Spacer(minLength: 8)
             if let trailing {
-                Text(trailing).font(.note).monospacedDigit().foregroundStyle(Color.inkSecondary)
+                Text(trailing).font(.button).monospacedDigit().foregroundStyle(Color.ink)
             }
         }
         .padding(.vertical, 8)
@@ -232,6 +230,84 @@ extension TrafficLevel {
         case .flowing: .trafficFree
         case .slow: .trafficSlow
         case .heavy: .trafficHeavy
+        }
+    }
+}
+
+/// Seçili olanı beyaz çerçeveyle gösteren kutu
+struct SelectionFrame: ViewModifier {
+    let isSelected: Bool
+    var radius = Metrics.controlRadius
+
+    func body(content: Content) -> some View {
+        content.overlay {
+            RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(isSelected ? Color.ink : .clear, lineWidth: 2.5)
+        }
+    }
+}
+
+/// "Yola çıkmak için kaydır": yanlışlıkla basılmaz, parmağı izler.
+struct SlideButton: View {
+    let title: LocalizedStringKey
+    let action: () -> Void
+    @State private var drag: CGFloat = 0
+    @State private var isDone = false
+    private let knob: CGFloat = 70
+
+    var body: some View {
+        GeometryReader { area in
+            let reach = max(1, area.size.width - knob)
+            ZStack(alignment: .leading) {
+                RoundedRectangle(cornerRadius: Metrics.controlRadius, style: .continuous).fill(Color.surfaceRaised)
+                Text(title)
+                    .font(.button)
+                    .foregroundStyle(Color.ink)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .padding(.leading, knob + 8)
+                    .padding(.trailing, 12)
+                    .frame(maxWidth: .infinity)
+                    .opacity(1 - drag / reach * 1.4)
+                RoundedRectangle(cornerRadius: Metrics.controlRadius, style: .continuous)
+                    .fill(Color.action)
+                    .frame(width: knob + drag)
+                    .overlay(alignment: .trailing) {
+                        Image(systemName: isDone ? "checkmark" : "arrow.right")
+                            .font(.system(size: 21, weight: .bold))
+                            .foregroundStyle(Color.onAction)
+                            .frame(width: knob)
+                    }
+            }
+            .contentShape(.rect)
+            .gesture(
+                DragGesture(minimumDistance: 4)
+                    .onChanged { value in
+                        guard !isDone else { return }
+                        drag = min(reach, max(0, value.translation.width))
+                    }
+                    .onEnded { _ in
+                        guard !isDone else { return }
+                        if drag > reach * 0.72 { finish(reach) } else { withAnimation(.panel) { drag = 0 } }
+                    }
+            )
+        }
+        .frame(height: 60)
+        .sensoryFeedback(.impact(weight: .medium), trigger: isDone)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { finish(0) }
+    }
+
+    private func finish(_ reach: CGFloat) {
+        isDone = true
+        withAnimation(.panel) { drag = reach }
+        action()
+        // Yola çıkılamazsa (konum izni yoksa) düğme başa döner.
+        Task {
+            try? await Task.sleep(for: .seconds(1.5))
+            isDone = false
+            withAnimation(.panel) { drag = 0 }
         }
     }
 }

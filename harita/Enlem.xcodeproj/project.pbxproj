@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		480EB7A3AA003C3A38839051 /* EnlemCore in Frameworks */ = {isa = PBXBuildFile; productRef = E7DBA994AF458D6DEF8F55E1 /* EnlemCore */; };
+		A1C0DE000000000000000001 /* MapLibre in Frameworks */ = {isa = PBXBuildFile; productRef = A1C0DE000000000000000002 /* MapLibre */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -58,6 +59,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				480EB7A3AA003C3A38839051 /* EnlemCore in Frameworks */,
+				A1C0DE000000000000000001 /* MapLibre in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -119,6 +121,7 @@
 			name = Enlem;
 			packageProductDependencies = (
 				E7DBA994AF458D6DEF8F55E1 /* EnlemCore */,
+				A1C0DE000000000000000002 /* MapLibre */,
 			);
 			productName = Enlem;
 			productReference = 169946DB3F93406B00B582EF /* Enlem.app */;
@@ -176,6 +179,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				509478B5AFC7A758C9E7412F /* XCLocalSwiftPackageReference "EnlemCore" */,
+				A1C0DE000000000000000003 /* XCRemoteSwiftPackageReference "maplibre-gl-native-distribution" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 7C886BE5DC4FABE1E85788A4 /* Products */;
@@ -405,7 +409,23 @@
 		};
 /* End XCLocalSwiftPackageReference section */
 
+/* Begin XCRemoteSwiftPackageReference section */
+		A1C0DE000000000000000003 /* XCRemoteSwiftPackageReference "maplibre-gl-native-distribution" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/maplibre/maplibre-gl-native-distribution";
+			requirement = {
+				kind = exactVersion;
+				version = 7.2.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
 /* Begin XCSwiftPackageProductDependency section */
+		A1C0DE000000000000000002 /* MapLibre */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A1C0DE000000000000000003 /* XCRemoteSwiftPackageReference "maplibre-gl-native-distribution" */;
+			productName = MapLibre;
+		};
 		E7DBA994AF458D6DEF8F55E1 /* EnlemCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = EnlemCore;

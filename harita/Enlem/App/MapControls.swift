@@ -1,33 +1,45 @@
 import EnlemCore
-import MapKit
 import SwiftUI
 
-/// Haritanın üstündeki düğmeler: trafik, görünüm, eğim, konum.
+/// Haritanın üstündeki düğmeler: geri, trafik, pusula, eğim, konum.
 struct MapControls: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        VStack(alignment: .trailing, spacing: 6) {
-            TrafficPill()
-                .padding(.horizontal, Metrics.edge)
-                .padding(.vertical, 6)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            Compass(map: model.map.view).padding(.trailing, Metrics.edge)
-            Spacer()
-        }
-        .overlay(alignment: .bottomTrailing) {
-            FollowingPanel {
-                VStack(spacing: 10) {
-                    MapButton(symbol: "square.2.layers.3d", label: "Satellite view", isOn: model.isSatellite) {
-                        model.setSatellite(!model.isSatellite)
-                    }
-                    MapButton(symbol: model.isTilted ? "view.2d" : "view.3d", label: "3D view", isOn: model.isTilted) {
-                        model.setTilted(!model.isTilted)
-                    }
-                    MapButton(symbol: locationSymbol, label: "My location", tint: .routeLine) { model.cycleTracking() }
+        VStack(spacing: 10) {
+            HStack(alignment: .top) {
+                switch model.screen {
+                case .route, .pick:
+                    MapButton(symbol: "arrow.left", label: "Back") { model.back() }.accessibilityIdentifier("back")
+                case .transit:
+                    MapButton(symbol: "arrow.left", label: "End the trip") { model.endTransit() }
+                default:
+                    TrafficPill()
+                }
+                Spacer()
+                if abs(Heading.delta(from: 0, to: model.mapHeading)) > 3 {
+                    Compass(heading: model.mapHeading) { model.map.faceNorth() }.transition(.opacity)
                 }
             }
-            .padding(.trailing, Metrics.edge)
+            .padding(.horizontal, Metrics.edge)
+            .padding(.top, 6)
+            Spacer()
+        }
+        .animation(.value, value: model.screen)
+        .overlay(alignment: .bottom) {
+            FollowingPanel {
+                HStack(alignment: .bottom) {
+                    MapCredit()
+                    Spacer()
+                    VStack(spacing: 10) {
+                        MapButton(symbol: model.isTilted ? "view.2d" : "view.3d", label: "3D view", isOn: model.isTilted) {
+                            model.setTilted(!model.isTilted)
+                        }
+                        MapButton(symbol: locationSymbol, label: "My location") { model.cycleTracking() }
+                    }
+                }
+                .padding(.horizontal, Metrics.edge)
+            }
         }
     }
 
@@ -41,19 +53,39 @@ struct MapControls: View {
 }
 
 /// Harita döndürülünce beliren pusula; dokununca kuzeyi yukarı alır.
-private struct Compass: UIViewRepresentable {
-    let map: MKMapView
+private struct Compass: View {
+    let heading: Double
+    let action: () -> Void
 
-    func makeUIView(context: Context) -> MKCompassButton {
-        let compass = MKCompassButton(mapView: map)
-        compass.compassVisibility = .adaptive
-        return compass
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 1) {
+                Image(systemName: "arrowtriangle.up.fill").font(.system(size: 11)).foregroundStyle(Color.alertRed)
+                Text(verbatim: TripText.current.language == .turkish ? "K" : "N").font(.system(size: 14, weight: .bold)).foregroundStyle(Color.ink)
+            }
+            .rotationEffect(.degrees(-heading))
+            .frame(width: 44, height: 44)
+            .floatingSurface(.circle)
+        }
+        .buttonStyle(RowButtonStyle())
+        .accessibilityLabel("Face north")
     }
+}
 
-    func updateUIView(_ compass: MKCompassButton, context: Context) {}
-
-    func sizeThatFits(_ proposal: ProposedViewSize, uiView: MKCompassButton, context: Context) -> CGSize? {
-        uiView.intrinsicContentSize
+/// Harita verisinin kaynağı. OpenStreetMap lisansı görünür durmasını ister.
+struct MapCredit: View {
+    var body: some View {
+        Link(destination: URL(string: "https://www.openstreetmap.org/copyright")!) {
+            Text(verbatim: "© OpenStreetMap")
+                .font(.system(size: 10, weight: .medium))
+                .foregroundStyle(Color.ink.opacity(0.75))
+                .padding(.horizontal, 7)
+                .padding(.vertical, 4)
+                .background(Color.surface.opacity(0.6), in: .capsule)
+                .padding(.vertical, 8)
+        }
+        .dynamicTypeSize(.large)
+        .accessibilityLabel("Map data from OpenStreetMap")
     }
 }
 
@@ -77,13 +109,15 @@ struct TrafficPill: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        let isOn = model.preferences.showsTraffic
+        let hasKey = model.preferences.trafficKey != nil
+        let isOn = hasKey && model.preferences.showsTraffic
         Button {
-            model.setTraffic(!isOn)
+            // Canlı trafik kullanıcının kendi anahtarıyla açılır; nasıl alınacağı ayarlarda yazar.
+            if hasKey { model.setTraffic(!isOn) } else { model.showsSettings = true }
         } label: {
             HStack(spacing: 8) {
                 LiveDot(isOn: isOn)
-                Text(isOn ? "Live traffic" : "Traffic off")
+                Text(isOn ? "Live traffic" : hasKey ? "Traffic off" : "Turn on live traffic")
                     .foregroundStyle(isOn ? Color.ink : Color.inkSecondary)
                     .contentTransition(.opacity)
             }

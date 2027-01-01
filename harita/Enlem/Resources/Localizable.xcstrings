@@ -1,6 +1,36 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ ahead in %@." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@ sonra: %1$@."
+          }
+        }
+      }
+    },
+    "%@ arrival" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ varış"
+          }
+        }
+      }
+    },
+    "%@ delay" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ gecikme"
+          }
+        }
+      }
+    },
     "%@ faster than planned" : {
       "localizations" : {
         "tr" : {
@@ -21,12 +51,68 @@
         }
       }
     },
-    "+%lld min" : {
+    "%@, %lld stops" : {
       "localizations" : {
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "+%lld dk"
+            "value" : "%1$@ ile %2$lld durak"
+          }
+        }
+      }
+    },
+    "%lld stops left" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld stop left"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld stops left"
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld durak kaldı"
+          }
+        }
+      }
+    },
+    "%lld trips" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld trip"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld trips"
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld yolculuk"
           }
         }
       }
@@ -61,32 +147,32 @@
         }
       }
     },
-    "Add" : {
+    "ATM" : {
       "localizations" : {
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ekle"
+            "value" : "ATM"
           }
         }
       }
     },
-    "Appearance" : {
+    "Ahead on your route" : {
       "localizations" : {
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Görünüm"
+            "value" : "Yolunun üstünde"
           }
         }
       }
     },
-    "Apple's map services" : {
+    "All turns" : {
       "localizations" : {
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apple’ın harita servisleri"
+            "value" : "Bütün dönüşler"
           }
         }
       }
@@ -101,12 +187,22 @@
         }
       }
     },
-    "arrival" : {
+    "Arrival" : {
       "localizations" : {
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "varış"
+            "value" : "Varış"
+          }
+        }
+      }
+    },
+    "Arrow" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ok"
           }
         }
       }
@@ -116,27 +212,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kullanım riski size aittir"
-          }
-        }
-      }
-    },
-    "ATM" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ATM"
-          }
-        }
-      }
-    },
-    "Automatic" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Otomatik"
+            "value" : "Kullanım riski sana aittir"
           }
         }
       }
@@ -156,7 +232,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Otoyollardan kaçın"
+            "value" : "Otoyoldan kaçın"
           }
         }
       }
@@ -166,7 +242,77 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ücretli yollardan kaçın"
+            "value" : "Ücretli yoldan kaçın"
+          }
+        }
+      }
+    },
+    "Back" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geri"
+          }
+        }
+      }
+    },
+    "Black" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siyah"
+          }
+        }
+      }
+    },
+    "Black at night" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gece siyah"
+          }
+        }
+      }
+    },
+    "Blue" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mavi"
+          }
+        }
+      }
+    },
+    "Blue car" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mavi araba"
+          }
+        }
+      }
+    },
+    "Bus" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otobüs"
+          }
+        }
+      }
+    },
+    "Cable car" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teleferik"
           }
         }
       }
@@ -186,7 +332,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Yol tarifi servisine ulaşılamıyor. Bağlantınızı denetleyip yeniden deneyin."
+            "value" : "Yol tarifi servisine ulaşılamıyor. Bağlantını kontrol edip yeniden dene."
           }
         }
       }
@@ -201,6 +347,16 @@
         }
       }
     },
+    "Captain" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kaptan"
+          }
+        }
+      }
+    },
     "Change" : {
       "localizations" : {
         "tr" : {
@@ -211,12 +367,42 @@
         }
       }
     },
+    "Change at %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ aktarma"
+          }
+        }
+      }
+    },
     "Charging" : {
       "localizations" : {
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Şarj"
+          }
+        }
+      }
+    },
+    "Check your speed" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hızına dikkat et"
+          }
+        }
+      }
+    },
+    "Choose on the map" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haritadan seç"
           }
         }
       }
@@ -271,6 +457,16 @@
         }
       }
     },
+    "Close the preview" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Önizlemeyi kapat"
+          }
+        }
+      }
+    },
     "Coffee" : {
       "localizations" : {
         "tr" : {
@@ -291,12 +487,52 @@
         }
       }
     },
+    "Connect" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bağla"
+          }
+        }
+      }
+    },
+    "Connected" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bağlı"
+          }
+        }
+      }
+    },
     "Continue" : {
       "localizations" : {
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Devam"
+          }
+        }
+      }
+    },
+    "Crash" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kaza"
+          }
+        }
+      }
+    },
+    "Current route, %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Şimdiki yol, %@"
           }
         }
       }
@@ -311,12 +547,12 @@
         }
       }
     },
-    "Dark" : {
+    "Dark car" : {
       "localizations" : {
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Siyah"
+            "value" : "Koyu araba"
           }
         }
       }
@@ -327,16 +563,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Yol tarifi"
-          }
-        }
-      }
-    },
-    "Distance" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mesafe"
           }
         }
       }
@@ -366,7 +592,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Güvenli sürün"
+            "value" : "Güvenle git"
           }
         }
       }
@@ -391,32 +617,32 @@
         }
       }
     },
-    "End" : {
+    "Duration" : {
       "localizations" : {
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bitir"
+            "value" : "Süre"
           }
         }
       }
     },
-    "Enlem has no account, no ads and no tracking. We run no server, so nothing you do in the app reaches us." : {
+    "End the trip" : {
       "localizations" : {
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Enlem’de hesap, reklam ve takip yoktur. Sunucumuz da yoktur; uygulamada yaptığınız hiçbir şey bize ulaşmaz."
+            "value" : "Yolculuğu bitir"
           }
         }
       }
     },
-    "Enlem is not designed for emergency services, vehicle control or any use where an error could cause harm." : {
+    "Face north" : {
       "localizations" : {
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Enlem; acil yardım hizmetleri, araç kontrolü ya da bir hatanın zarar verebileceği işler için tasarlanmamıştır."
+            "value" : "Kuzeye çevir"
           }
         }
       }
@@ -451,6 +677,26 @@
         }
       }
     },
+    "Ferry" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vapur"
+          }
+        }
+      }
+    },
+    "Find another way" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Başka yol bul"
+          }
+        }
+      }
+    },
     "Finding a new route" : {
       "localizations" : {
         "tr" : {
@@ -471,6 +717,16 @@
         }
       }
     },
+    "Finding the address" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adres bulunuyor"
+          }
+        }
+      }
+    },
     "Food" : {
       "localizations" : {
         "tr" : {
@@ -481,12 +737,22 @@
         }
       }
     },
-    "For a more natural voice, open the iPhone's Settings, search for “Voices” and download an Enhanced or Premium one. Enlem switches to it by itself." : {
+    "For a more natural voice, open the iPhone's Settings, search for “Voices” and download an Enhanced or Premium one. Walt switches to it by itself." : {
       "localizations" : {
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Daha doğal bir ses için iPhone’un Ayarlar’ında “Sesler” diye arayın ve Türkçe için geliştirilmiş bir ses indirin. Enlem ona kendiliğinden geçer."
+            "value" : "Daha doğal bir ses için iPhone’un Ayarlar’ını aç, “Sesler” diye ara ve Gelişmiş ya da Premium bir ses indir. Walt kendiliğinden ona geçer."
+          }
+        }
+      }
+    },
+    "Found a way around. Here we go." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Başka bir yol buldum, oradan gidiyoruz."
           }
         }
       }
@@ -511,6 +777,76 @@
         }
       }
     },
+    "Get a free key" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ücretsiz anahtar al"
+          }
+        }
+      }
+    },
+    "Get off at %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ durağında in"
+          }
+        }
+      }
+    },
+    "Get off here: %@." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Burada in: %@."
+          }
+        }
+      }
+    },
+    "Go here" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buraya git"
+          }
+        }
+      }
+    },
+    "Got it, marked on the map." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tamam, haritaya işaretledim."
+          }
+        }
+      }
+    },
+    "Green" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeşil"
+          }
+        }
+      }
+    },
+    "Hazard" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tehlike"
+          }
+        }
+      }
+    },
     "Home" : {
       "localizations" : {
         "tr" : {
@@ -531,12 +867,12 @@
         }
       }
     },
-    "Home, Work, favorites, recent places and trip summaries are kept only in the app's storage on this iPhone and in your own device backup. A summary holds the destination, time, distance and speed, never the path you took. Deleting the app deletes them." : {
+    "Home, Work, favorites, recent places, your parking spot, the things you mark on the road and trip summaries are kept only in the app's storage on this iPhone and in your own device backup. A summary holds the destination, time, distance and speed, never the path you took. Deleting the app deletes them." : {
       "localizations" : {
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ev, İş, favoriler, son yerler ve yolculuk özetleri yalnızca bu iPhone’da, uygulamanın kendi alanında ve sizin cihaz yedeğinizde durur. Özette varış yeri, saat, mesafe ve hız bulunur; geçtiğiniz yol tutulmaz. Uygulamayı silince onlar da silinir."
+            "value" : "Ev, İş, favoriler, son gidilenler, park yerin, yolda işaretlediklerin ve yolculuk özetleri yalnızca bu iPhone’da, uygulamanın kendi alanında ve kendi yedeğinde durur. Özette varış, saat, uzaklık ve hız vardır; geçtiğin yol yazılmaz. Uygulamayı silince hepsi silinir."
           }
         }
       }
@@ -561,12 +897,92 @@
         }
       }
     },
+    "I parked here" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buraya park ettim"
+          }
+        }
+      }
+    },
+    "I'll tell you one stop before you get off" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İnmene 1 durak kala haber veririm"
+          }
+        }
+      }
+    },
+    "I'll walk you back to it" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dönüşte yürüyerek götürürüm"
+          }
+        }
+      }
+    },
+    "In %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ sonra"
+          }
+        }
+      }
+    },
+    "It's gone" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Artık yok"
+          }
+        }
+      }
+    },
+    "Just opened" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeni açıldı"
+          }
+        }
+      }
+    },
+    "Keep going" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Devam et"
+          }
+        }
+      }
+    },
     "Leave %@, arrive %@" : {
       "localizations" : {
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ çıkış, %2$@ varış"
+          }
+        }
+      }
+    },
+    "Leaves at %@ from %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ kalkış, %2$@"
           }
         }
       }
@@ -581,12 +997,12 @@
         }
       }
     },
-    "Light" : {
+    "Leaving now" : {
       "localizations" : {
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Beyaz"
+            "value" : "Şimdi kalkıyor"
           }
         }
       }
@@ -646,7 +1062,17 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Konum kapalı. Ayarlar’dan açabilirsiniz."
+            "value" : "Konum kapalı. Ayarlar’dan açabilirsin."
+          }
+        }
+      }
+    },
+    "Looking…" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bakıyorum…"
           }
         }
       }
@@ -671,12 +1097,32 @@
         }
       }
     },
-    "Maps, traffic and travel times are provided by Apple and can be incomplete or out of date. Tap Legal on the map to see the data sources." : {
+    "Map data from OpenStreetMap" : {
       "localizations" : {
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Haritalar, trafik ve süreler Apple tarafından sağlanır; eksik ya da güncelliğini yitirmiş olabilir. Veri kaynaklarını görmek için haritadaki “Yasal” yazısına dokunun."
+            "value" : "Harita verisi OpenStreetMap"
+          }
+        }
+      }
+    },
+    "Map data © OpenStreetMap contributors, map design based on OpenMapTiles. Maps, travel times, timetables, traffic and road alerts can be incomplete or out of date." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Harita verisi © OpenStreetMap katkıcıları, harita şeması OpenMapTiles. Harita, süreler, sefer saatleri, trafik ve yol uyarıları eksik ya da eski olabilir."
+          }
+        }
+      }
+    },
+    "Map services" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Harita servisleri"
           }
         }
       }
@@ -691,12 +1137,32 @@
         }
       }
     },
-    "Moving %@" : {
+    "Metro" : {
       "localizations" : {
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Yolda %@"
+            "value" : "Metro"
+          }
+        }
+      }
+    },
+    "Move the map" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haritayı kaydır"
+          }
+        }
+      }
+    },
+    "My car" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arabam"
           }
         }
       }
@@ -717,6 +1183,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Yakında"
+          }
+        }
+      }
+    },
+    "New route, %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yeni yol, %@"
+          }
+        }
+      }
+    },
+    "Next stop: %@. Get ready to get off." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sıradaki durak %@. İnmeye hazırlan."
           }
         }
       }
@@ -766,7 +1252,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Burada bir şey bulunamadı. Haritayı kaydırın ya da başka bir arama yapın."
+            "value" : "Burada bir şey bulunamadı. Haritayı kaydır ya da başka bir şey ara."
           }
         }
       }
@@ -791,22 +1277,22 @@
         }
       }
     },
-    "Off" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kapalı"
-          }
-        }
-      }
-    },
     "OK" : {
       "localizations" : {
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tamam"
+          }
+        }
+      }
+    },
+    "Off" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kapalı"
           }
         }
       }
@@ -821,6 +1307,16 @@
         }
       }
     },
+    "Orange" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turuncu"
+          }
+        }
+      }
+    },
     "Parking" : {
       "localizations" : {
         "tr" : {
@@ -831,12 +1327,42 @@
         }
       }
     },
+    "Paste the key" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anahtarı yapıştır"
+          }
+        }
+      }
+    },
     "Pharmacy" : {
       "localizations" : {
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eczane"
+          }
+        }
+      }
+    },
+    "Plain" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sade"
+          }
+        }
+      }
+    },
+    "Police" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Polis"
           }
         }
       }
@@ -871,6 +1397,16 @@
         }
       }
     },
+    "Purple" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mor"
+          }
+        }
+      }
+    },
     "Recent" : {
       "localizations" : {
         "tr" : {
@@ -891,12 +1427,32 @@
         }
       }
     },
+    "Red car" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kırmızı araba"
+          }
+        }
+      }
+    },
     "Remove" : {
       "localizations" : {
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kaldır"
+          }
+        }
+      }
+    },
+    "Report" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yolda ne var?"
           }
         }
       }
@@ -911,6 +1467,36 @@
         }
       }
     },
+    "Road closed" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yol kapalı"
+          }
+        }
+      }
+    },
+    "Roadworks" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yol çalışması"
+          }
+        }
+      }
+    },
+    "Route color" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rota rengi"
+          }
+        }
+      }
+    },
     "Route overview" : {
       "localizations" : {
         "tr" : {
@@ -921,22 +1507,22 @@
         }
       }
     },
-    "Satellite view" : {
-      "localizations" : {
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Uydu görünümü"
-          }
-        }
-      }
-    },
     "Save" : {
       "localizations" : {
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kaydet"
+          }
+        }
+      }
+    },
+    "Save %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ kazan"
           }
         }
       }
@@ -961,12 +1547,12 @@
         }
       }
     },
-    "Saves %@" : {
+    "Search a place or address" : {
       "localizations" : {
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ kazandırır"
+            "value" : "Yer ya da adres ara"
           }
         }
       }
@@ -976,17 +1562,37 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Arama şu anda yapılamıyor. Bağlantınızı denetleyin."
+            "value" : "Arama şu anda çalışmıyor. Bağlantını kontrol et."
           }
         }
       }
     },
-    "See the traffic around you" : {
+    "See where you are" : {
       "localizations" : {
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Çevrenizdeki trafiği görün"
+            "value" : "Neredesin, görelim"
+          }
+        }
+      }
+    },
+    "Set as Home" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ev yap"
+          }
+        }
+      }
+    },
+    "Set as Work" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İş yap"
           }
         }
       }
@@ -996,7 +1602,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rotanızı yola çıkmadan ayarlayın ve gözünüzü yoldan ayırmayın. Trafik işaretleri, görevliler ve yolun gerçek durumu her zaman uygulamadan önce gelir."
+            "value" : "Rotanı yola çıkmadan ayarla ve gözünü yoldan ayırma. Trafik işaretleri, görevliler ve yolun gerçek durumu her zaman uygulamadan önce gelir."
           }
         }
       }
@@ -1021,12 +1627,32 @@
         }
       }
     },
+    "Slide to start" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yola çıkmak için kaydır"
+          }
+        }
+      }
+    },
     "Speed" : {
       "localizations" : {
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hız"
+          }
+        }
+      }
+    },
+    "Speed camera" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Radar"
           }
         }
       }
@@ -1041,22 +1667,22 @@
         }
       }
     },
-    "Stopped %@" : {
+    "Start from here" : {
       "localizations" : {
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Durarak %@"
+            "value" : "Buradan başla"
           }
         }
       }
     },
-    "Switch" : {
+    "Stopped" : {
       "localizations" : {
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Geç"
+            "value" : "Durarak"
           }
         }
       }
@@ -1071,6 +1697,46 @@
         }
       }
     },
+    "Take this route" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu yola geç"
+          }
+        }
+      }
+    },
+    "Tap to add" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eklemek için dokun"
+          }
+        }
+      }
+    },
+    "Tap to mark it on your map" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dokun, yerini haritaya işaretle"
+          }
+        }
+      }
+    },
+    "Tap to save where you parked" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Park yerini kaydetmek için dokun"
+          }
+        }
+      }
+    },
     "Terms and safety" : {
       "localizations" : {
         "tr" : {
@@ -1081,12 +1747,32 @@
         }
       }
     },
-    "The map, search, traffic and directions come from Apple. When you search or ask for a route, your search text and the start and end points are sent to Apple, which handles them under its own privacy policy." : {
+    "The car on your map" : {
       "localizations" : {
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Harita, arama, trafik ve yol tarifi Apple’dan gelir. Arama yaptığınızda ya da rota istediğinizde yazdığınız metin ile başlangıç ve varış noktaları Apple’a gönderilir; Apple bunları kendi gizlilik politikasına göre işler."
+            "value" : "Haritadaki aracın"
+          }
+        }
+      }
+    },
+    "The map comes from OpenFreeMap, search from Photon, routes from the OpenStreetMap routing service, transit from Transitous and speed cameras from Overpass. If you add a TomTom key, live traffic, crashes and driving routes come from TomTom. These services receive what you search for, the start and end points and the area you look at, without your name or any account." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Harita OpenFreeMap’ten, arama Photon’dan, yollar OpenStreetMap rota servisinden, toplu taşıma Transitous’tan, radar yerleri Overpass’tan gelir. TomTom anahtarı eklersen canlı trafik, kazalar ve araba yolları TomTom’dan gelir. Bu servislere yalnızca aradığın metin, başlangıç ve varış noktaları ve baktığın bölge gider; adın ya da bir hesap gitmez."
+          }
+        }
+      }
+    },
+    "Theme" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tema"
           }
         }
       }
@@ -1101,22 +1787,22 @@
         }
       }
     },
-    "This week" : {
+    "There's no better way around. Staying on this route." : {
       "localizations" : {
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bu hafta"
+            "value" : "Daha iyi bir yol yok, bu yoldan devam ediyoruz."
           }
         }
       }
     },
-    "To %@" : {
+    "This month" : {
       "localizations" : {
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Varış: %@"
+            "value" : "Bu ay"
           }
         }
       }
@@ -1131,22 +1817,32 @@
         }
       }
     },
+    "TomTom didn't accept this key." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TomTom bu anahtarı kabul etmedi."
+          }
+        }
+      }
+    },
     "Too many requests. Try again in a minute." : {
       "localizations" : {
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Çok fazla istek yapıldı. Bir dakika sonra yeniden deneyin."
+            "value" : "Çok fazla istek yapıldı. Bir dakika sonra yeniden dene."
           }
         }
       }
     },
-    "Top speed" : {
+    "Traffic jam" : {
       "localizations" : {
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En yüksek"
+            "value" : "Trafik"
           }
         }
       }
@@ -1161,20 +1857,72 @@
         }
       }
     },
-    "traffic.clear" : {
-      "comment" : "Yol açık anlamında: trafiksiz",
-      "extractionState" : "extracted_with_value",
+    "Traffic, crashes and closed roads are live." : {
       "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clear"
-          }
-        },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Açık"
+            "value" : "Trafik, kaza ve kapalı yollar canlı geliyor."
+          }
+        }
+      }
+    },
+    "Traffic, crashes and closed roads come from TomTom with your own free key. Create one on their site, paste it here and you're done." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trafik, kaza ve kapalı yollar, kendi ücretsiz anahtarınla TomTom’dan gelir. Sitelerinden bir anahtar al, buraya yapıştır, tamam."
+          }
+        }
+      }
+    },
+    "Train" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tren"
+          }
+        }
+      }
+    },
+    "Tram" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tramvay"
+          }
+        }
+      }
+    },
+    "Transit" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toplu taşıma"
+          }
+        }
+      }
+    },
+    "Trip ended" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yolculuk bitti"
+          }
+        }
+      }
+    },
+    "Trip options" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yolculuk ayarları"
           }
         }
       }
@@ -1199,12 +1947,22 @@
         }
       }
     },
+    "Turn on live traffic" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Canlı trafiği aç"
+          }
+        }
+      }
+    },
     "Turn on location or choose a starting point." : {
       "localizations" : {
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Konumu açın ya da bir başlangıç noktası seçin."
+            "value" : "Konumu aç ya da bir başlangıç noktası seç."
           }
         }
       }
@@ -1214,7 +1972,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sağa dönün"
+            "value" : "Sağa dön"
           }
         }
       }
@@ -1224,7 +1982,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Adım adım tarif için tam konum gerekir. Tam konum olmadan rotayı önizleyebilirsiniz."
+            "value" : "Adım adım tarif için tam konum gerekir. Tam konum olmadan rotayı önizleyebilirsin."
           }
         }
       }
@@ -1249,12 +2007,72 @@
         }
       }
     },
+    "Voice off" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ses kapalı"
+          }
+        }
+      }
+    },
+    "Voice on" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ses açık"
+          }
+        }
+      }
+    },
     "Walk" : {
       "localizations" : {
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Yürüyüş"
+          }
+        }
+      }
+    },
+    "Walk %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ yürü"
+          }
+        }
+      }
+    },
+    "Walk to the end" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sona kadar yürü"
+          }
+        }
+      }
+    },
+    "Walt has no account, no ads and no tracking. We run no server, so nothing you do in the app reaches us." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Walt’ta hesap, reklam ve takip yoktur. Sunucumuz olmadığı için uygulamada yaptığın hiçbir şey bize ulaşmaz."
+          }
+        }
+      }
+    },
+    "Walt is not designed for emergency services, vehicle control or any use where an error could cause harm." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Walt acil durum hizmetleri, araç kontrolü ya da bir hatanın zarara yol açabileceği işler için tasarlanmadı."
           }
         }
       }
@@ -1279,6 +2097,26 @@
         }
       }
     },
+    "What should I call you?" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sana nasıl sesleneyim?"
+          }
+        }
+      }
+    },
+    "What's on the road?" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yolda ne var?"
+          }
+        }
+      }
+    },
     "When to leave" : {
       "localizations" : {
         "tr" : {
@@ -1289,12 +2127,22 @@
         }
       }
     },
+    "Where are you going?" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nereye gidiyorsun?"
+          }
+        }
+      }
+    },
     "Where are you starting from?" : {
       "localizations" : {
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nereden yola çıkıyorsunuz?"
+            "value" : "Nereden çıkıyorsun?"
           }
         }
       }
@@ -1309,12 +2157,42 @@
         }
       }
     },
+    "Where to, %@?" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nereye, %@?"
+          }
+        }
+      }
+    },
     "Where to?" : {
       "localizations" : {
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nereye?"
+          }
+        }
+      }
+    },
+    "White" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beyaz"
+          }
+        }
+      }
+    },
+    "White car" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beyaz araba"
           }
         }
       }
@@ -1339,12 +2217,42 @@
         }
       }
     },
+    "YOUR USE OF THIS REAL TIME ROUTE GUIDANCE APPLICATION IS AT YOUR SOLE RISK. LOCATION DATA MAY NOT BE ACCURATE." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu gerçek zamanlı yol tarifi uygulamasını kullanmanın riski tümüyle size aittir. Konum verileri doğru olmayabilir.\n\nYOUR USE OF THIS REAL TIME ROUTE GUIDANCE APPLICATION IS AT YOUR SOLE RISK. LOCATION DATA MAY NOT BE ACCURATE."
+          }
+        }
+      }
+    },
     "You have arrived" : {
       "localizations" : {
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vardınız"
+            "value" : "Vardın"
+          }
+        }
+      }
+    },
+    "You made it" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vardın"
+          }
+        }
+      }
+    },
+    "You marked this" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bunu sen işaretledin"
           }
         }
       }
@@ -1354,7 +2262,27 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Buradasınız"
+            "value" : "Buradasın"
+          }
+        }
+      }
+    },
+    "Your Walt" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senin Walt’ın"
+          }
+        }
+      }
+    },
+    "Your car's spot is saved" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arabanın yeri kaydedildi"
           }
         }
       }
@@ -1364,7 +2292,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Konumunuz"
+            "value" : "Konumun"
           }
         }
       }
@@ -1374,17 +2302,25 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Konumunuz bu iPhone’da sizi haritada göstermek, trafiği ölçmek ve yol tarif etmek için kullanılır. Navigasyon sırasında ekran kilitliyken de çalışır, yolculuğu bitirince durur. İzni istediğiniz an Ayarlar’dan kapatabilirsiniz."
+            "value" : "Konumun bu iPhone’da seni haritada göstermek ve yol tarif etmek için kullanılır. Navigasyon sırasında ekran kilitliyken de çalışır, yolculuğu bitirince durur. İzni istediğin an Ayarlar’dan kapatabilirsin."
           }
         }
       }
     },
-    "YOUR USE OF THIS REAL TIME ROUTE GUIDANCE APPLICATION IS AT YOUR SOLE RISK. LOCATION DATA MAY NOT BE ACCURATE." : {
+    "traffic.clear" : {
+      "comment" : "Yol açık anlamında: trafiksiz",
+      "extractionState" : "extracted_with_value",
       "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear"
+          }
+        },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bu gerçek zamanlı yol tarifi uygulamasını kullanmanın riski tümüyle size aittir. Konum verileri doğru olmayabilir.\n\nYOUR USE OF THIS REAL TIME ROUTE GUIDANCE APPLICATION IS AT YOUR SOLE RISK. LOCATION DATA MAY NOT BE ACCURATE."
+            "value" : "Açık"
           }
         }
       }

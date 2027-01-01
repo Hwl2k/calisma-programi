@@ -121,6 +121,14 @@ import Testing
     }
 }
 
+@Suite struct WalkingTextTests {
+    @Test func adimlar() {
+        #expect(TripText(language: .turkish).steps(950) == "1.250 adım")
+        #expect(TripText(language: .english).steps(80) == "110 steps")
+        #expect(TripText(language: .turkish).departure(distance: 14_000, duration: 1440, name: "Kaptan").hasPrefix("Kaptan, yolumuz 14 kilometre"))
+    }
+}
+
 @Suite struct TransitTests {
     private let data = Data("""
     {"itineraries":[{"duration":1500,"startTime":"2027-01-01T10:00:00Z","endTime":"2027-01-01T10:25:00Z","transfers":0,"legs":[

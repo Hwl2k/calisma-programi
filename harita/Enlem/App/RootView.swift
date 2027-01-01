@@ -3,7 +3,6 @@ import SwiftUI
 /// Harita en altta ve hep aynı; üstünde kontroller, altta panel.
 struct RootView: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.scenePhase) private var scenePhase
     @State private var isPanelPresented = true
 
@@ -12,40 +11,55 @@ struct RootView: View {
             MapCanvas(controller: model.map)
                 .ignoresSafeArea()
 
-            // Durum çubuğu harita üstünde okunaklı kalsın.
-            LinearGradient(
-                colors: [Color.surface.opacity(0.85), Color.surface.opacity(0)],
-                startPoint: .top, endPoint: .bottom
-            )
-            .frame(height: 110)
-            .frame(maxHeight: .infinity, alignment: .top)
-            .ignoresSafeArea()
-            .allowsHitTesting(false)
-
             if let session = model.navigation {
                 NavigationOverlay(session: session)
             } else {
                 MapControls()
+                if case .pick = model.screen { CenterPin() }
             }
         }
-        .background(WindowTheme(style: model.preferences.theme.interfaceStyle))
+        .background(WindowTheme(style: model.style))
         .onGeometryChange(for: CGFloat.self) { $0.size.height + $0.safeAreaInsets.top + $0.safeAreaInsets.bottom } action: {
             model.panel.containerHeight = $0
         }
         .sheet(isPresented: $isPanelPresented) {
             PanelView().environment(model).tint(Color.action)
         }
-        .onChange(of: colorScheme, initial: true) { model.setDark(colorScheme == .dark) }
+        .onChange(of: model.style) { model.applyLook() }
+        .onChange(of: model.preferences.routeColor) { model.applyLook() }
+        .onChange(of: model.preferences.trafficKey) { model.applyLook() }
         .onChange(of: scenePhase) { model.location.setActive(scenePhase != .background) }
         .onChange(of: model.location.access, initial: true) { model.centerOnUserOnce() }
         .task(id: scenePhase) {
             guard scenePhase == .active else { return }
             while !Task.isCancelled {
+                model.updateNight()
                 if model.screen == .home { model.refreshCommute() }
                 try? await Task.sleep(for: .seconds(30))
             }
         }
         .onChange(of: model.location.place) { model.locationDidChange() }
+    }
+}
+
+/// Haritadan seçerken ekranın ortasında duran iğne; ucu haritanın görünen ortasına değer.
+private struct CenterPin: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        GeometryReader { area in
+            let bottom = model.panel.height(of: model.screen)
+            VStack(spacing: 0) {
+                Circle().fill(Color.action).frame(width: 40, height: 40)
+                    .overlay { Rectangle().fill(Color.onAction).frame(width: 11, height: 11) }
+                Rectangle().fill(Color.action).frame(width: 3, height: 24)
+            }
+            .shadow(color: .black.opacity(0.3), radius: 5, y: 2)
+            .position(x: area.size.width / 2, y: (area.size.height - bottom) / 2 - 32)
+        }
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
@@ -107,10 +121,14 @@ struct PanelView: View {
                 ResultsPanel(results: results)
             case let .place(place):
                 PlacePanel(place: place)
+            case let .pick(purpose):
+                PickPanel(purpose: purpose)
             case .route:
                 if let planner = model.planner { RoutePanel(planner: planner) }
             case .navigation:
                 if let session = model.navigation { NavigationPanel(session: session) }
+            case .transit:
+                if let session = model.transit { TransitPanel(session: session) }
             case let .summary(trip):
                 TripSummaryPanel(trip: trip)
             }
@@ -129,6 +147,7 @@ struct PanelView: View {
         }
         .presentationDetents(panel.allDetents(for: model.screen), selection: $panel.detent)
         .presentationBackground(Color.surface)
+        .presentationCornerRadius(28)
         .presentationBackgroundInteraction(.enabled)
         .presentationDragIndicator(.visible)
         .presentationContentInteraction(.resizes)

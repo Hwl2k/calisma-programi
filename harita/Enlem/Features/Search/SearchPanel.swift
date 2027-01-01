@@ -31,10 +31,10 @@ struct SearchPanel: View {
                 .foregroundStyle(Color.ink)
                 .padding(.horizontal, 18)
                 .frame(minHeight: 54)
-                .background(Color.surfaceRaised, in: .capsule)
+                .background(Color.surfaceRaised, in: .rect(cornerRadius: Metrics.controlRadius, style: .continuous))
 
                 Button { model.back() } label: {
-                    Text("Cancel").font(.button).foregroundStyle(Color.actionInk).frame(minHeight: 54).contentShape(.rect)
+                    Text("Cancel").font(.button).foregroundStyle(Color.ink).frame(minHeight: 54).contentShape(.rect)
                 }
                 .buttonStyle(RowButtonStyle())
             }
@@ -66,13 +66,13 @@ struct SearchPanel: View {
     @ViewBuilder
     private var suggestions: some View {
         ForEach(model.search.suggestions) { suggestion in
-            Button { model.pick(suggestion, for: purpose) } label: {
+            Button { model.choose(suggestion.place, for: purpose) } label: {
                 HStack(spacing: 14) {
-                    SymbolTile(symbol: suggestion.subtitle.isEmpty ? "magnifyingglass" : "mappin", tone: .neutral)
+                    SymbolTile(symbol: suggestion.place.symbol)
                     VStack(alignment: .leading, spacing: 2) {
                         highlighted(suggestion).font(.body).foregroundStyle(Color.ink).lineLimit(1)
-                        if !suggestion.subtitle.isEmpty {
-                            Text(suggestion.subtitle).font(.detail).foregroundStyle(Color.inkSecondary).lineLimit(1)
+                        if !suggestion.place.address.isEmpty {
+                            Text(suggestion.place.address).font(.detail).foregroundStyle(Color.inkSecondary).lineLimit(1)
                         }
                     }
                     Spacer(minLength: 0)
@@ -91,13 +91,10 @@ struct SearchPanel: View {
 
     /// Yazılan harfler kalın görünür.
     private func highlighted(_ suggestion: PlaceSearch.Suggestion) -> Text {
-        var text = AttributedString(suggestion.title)
+        var text = AttributedString(suggestion.place.name)
         for range in suggestion.highlights {
-            let utf16 = suggestion.title.utf16
-            guard let start = utf16.index(utf16.startIndex, offsetBy: range.lowerBound, limitedBy: utf16.endIndex),
-                  let end = utf16.index(utf16.startIndex, offsetBy: range.upperBound, limitedBy: utf16.endIndex),
-                  let lower = AttributedString.Index(start, within: text),
-                  let upper = AttributedString.Index(end, within: text), lower < upper else { continue }
+            guard let lower = AttributedString.Index(range.lowerBound, within: text),
+                  let upper = AttributedString.Index(range.upperBound, within: text), lower < upper else { continue }
             text[lower..<upper].font = .system(.body, weight: .bold)
         }
         return Text(text)
@@ -107,10 +104,15 @@ struct SearchPanel: View {
     private var saved: some View {
         if purpose == .origin {
             Button { model.useCurrentLocationAsOrigin() } label: {
-                PlaceRow(symbol: "location.fill", tone: .blue, title: String(localized: "My location"), subtitle: "")
+                PlaceRow(symbol: "location.fill", title: String(localized: "My location"), subtitle: "")
             }
             .buttonStyle(RowButtonStyle())
         }
+        Button { model.openPicker(for: purpose) } label: {
+            PlaceRow(symbol: "mappin.and.ellipse", title: String(localized: "Choose on the map"), subtitle: "")
+        }
+        .buttonStyle(RowButtonStyle())
+        .accessibilityIdentifier("pick-on-map")
         if purpose == .destination {
             ScrollView(.horizontal) {
                 HStack(spacing: 8) {
@@ -118,10 +120,10 @@ struct SearchPanel: View {
                         Button { model.pick(category) } label: {
                             Label(category.title, systemImage: category.symbol)
                                 .font(.system(.subheadline, weight: .semibold))
-                                .foregroundStyle(category.tone.content)
+                                .foregroundStyle(Color.ink)
                                 .padding(.horizontal, 14)
                                 .frame(minHeight: 42)
-                                .background(category.tone.fill, in: .capsule)
+                                .background(Color.surfaceRaised, in: .capsule)
                         }
                         .buttonStyle(RowButtonStyle())
                         .accessibilityIdentifier("category-\(category.rawValue)")
@@ -133,13 +135,13 @@ struct SearchPanel: View {
             .scrollClipDisabled()
         }
         let library = model.library.library
-        ForEach(library.favorites) { known($0, symbol: "star.fill", tone: .green) }
-        ForEach(library.recents.filter { !library.isFavorite($0) }) { known($0, symbol: "clock.arrow.circlepath", tone: .neutral) }
+        ForEach(library.favorites) { known($0, symbol: "star.fill") }
+        ForEach(library.recents.filter { !library.isFavorite($0) }) { known($0, symbol: "clock.arrow.circlepath") }
     }
 
-    private func known(_ place: Place, symbol: String, tone: Tone) -> some View {
+    private func known(_ place: Place, symbol: String) -> some View {
         Button { model.choose(place, for: purpose) } label: {
-            PlaceRow(symbol: symbol, tone: tone, title: place.name, subtitle: place.address)
+            PlaceRow(symbol: symbol, title: place.name, subtitle: place.address)
         }
         .buttonStyle(RowButtonStyle())
     }
@@ -158,7 +160,7 @@ struct ResultsPanel: View {
                     ForEach(Array(results.places.enumerated()), id: \.element.id) { index, place in
                         Button { model.show(place) } label: {
                             PlaceRow(
-                                symbol: place.symbol, tone: place.tone, title: place.name, subtitle: place.address,
+                                symbol: place.symbol, title: place.name, subtitle: place.address,
                                 trailing: model.location.place.map { TripText.current.distance($0.distance(to: place.coordinate)).text }
                             )
                         }
@@ -179,12 +181,11 @@ struct PanelHeader: View {
     let title: String
     var subtitle: String?
     var symbol: String?
-    var tone = Tone.green
     @Environment(AppModel.self) private var model
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            if let symbol { SymbolTile(symbol: symbol, tone: tone, size: 48) }
+            if let symbol { SymbolTile(symbol: symbol, size: 48) }
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)
                     .font(.heading)
@@ -222,5 +223,43 @@ struct CloseButton: View {
         .padding(-5)
         .accessibilityLabel("Close")
         .accessibilityIdentifier("close")
+    }
+}
+
+/// Haritayı kaydırıp ortadaki iğneyle nokta seçme
+struct PickPanel: View {
+    let purpose: SearchPurpose
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(verbatim: model.picked?.name ?? String(localized: "Move the map"))
+                        .font(.heading).foregroundStyle(Color.ink).lineLimit(1).minimumScaleFactor(0.8)
+                    Text(verbatim: model.picked?.address ?? String(localized: "Finding the address"))
+                        .font(.detail).foregroundStyle(Color.inkSecondary).lineLimit(1)
+                }
+                Spacer(minLength: 8)
+                CloseButton { model.back() }
+            }
+            Button(title) { model.usePicked(for: purpose) }
+                .buttonStyle(PrimaryButtonStyle())
+                .disabled(model.picked == nil)
+                .accessibilityIdentifier("use-picked")
+        }
+        .padding(.horizontal, Metrics.edge)
+        .padding(.top, 26)
+        .padding(.bottom, 10)
+        .animation(.value, value: model.picked)
+    }
+
+    private var title: LocalizedStringKey {
+        switch purpose {
+        case .destination: "Go here"
+        case .origin: "Start from here"
+        case .shortcut(.home): "Set as Home"
+        case .shortcut(.work): "Set as Work"
+        }
     }
 }

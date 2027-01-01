@@ -17,20 +17,12 @@ final class StoreTests: AppTestCase {
     private func tour(_ city: City, prefix: String, arguments: [String]) throws {
         var app = try launch(in: city, theme: "dark", arguments: arguments)
         showCity(app)
-        shoot(prefix + "-1-trafik")
+        shoot(prefix + "-1-harita")
 
         app.buttons["work"].tap()
         XCTAssertTrue(app.buttons["route-fastest"].waitForExistence(timeout: 30))
-        let chart = app.descendants(matching: .any)["departures"].firstMatch
-        XCTAssertTrue(chart.waitForExistence(timeout: 40))
         pause(4)
         shoot(prefix + "-2-rota")
-
-        drag(app, from: 0.62, to: 0.08)
-        pause(2)
-        shoot(prefix + "-3-cikis-saati")
-        drag(app, from: 0.12, to: 0.62)
-        pause(1)
 
         app.buttons["preview"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["turn-banner"].firstMatch.waitForExistence(timeout: 10))
@@ -56,12 +48,12 @@ final class StoreTests: AppTestCase {
         shoot(prefix + "-6-beyaz")
     }
 
-    /// Haritayı şehrin trafiği görünecek kadar uzaklaştırır.
+    /// Haritayı şehrin sokakları görünecek kadar uzaklaştırır.
     @MainActor
     private func showCity(_ app: XCUIApplication) {
         pause(4)
         for _ in 0..<2 {
-            app.maps.firstMatch.pinch(withScale: 0.4, velocity: -2)
+            map(in: app).pinch(withScale: 0.4, velocity: -2)
             pause(1)
         }
         pause(7)

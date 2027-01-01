@@ -58,6 +58,14 @@ public struct TripText: Hashable, Sendable {
         )
     }
 
+    /// Yürüyüşte kalan adım: "1.250 adım". Ortalama adım 76 santimetredir.
+    public func steps(_ meters: Double) -> String {
+        let count = max(10, stepped(max(0, meters) / 0.76, meters < 760 ? 10 : 50))
+        let separator = language == .turkish ? "." : ","
+        let text = count < 1000 ? "\(count)" : "\(count / 1000)" + separator + String(String(1000 + count % 1000).dropFirst())
+        return text + (language == .turkish ? " adım" : " steps")
+    }
+
     // MARK: Süre
 
     public func duration(_ seconds: TimeInterval) -> [Measure] {
@@ -133,10 +141,11 @@ public struct TripText: Hashable, Sendable {
     }
 
     /// Yola çıkarken söylenen cümle
-    public func departure(distance: Double, duration: TimeInterval) -> String {
-        language == .turkish
-            ? "Yolumuz \(spokenDistance(distance)), yaklaşık \(spokenDuration(duration)) sürecek. İyi yolculuklar."
-            : "It's \(spokenDistance(distance)), about \(spokenDuration(duration)). Have a good trip."
+    /// - Parameter name: kullanıcının seçtiği hitap, "Kaptan"
+    public func departure(distance: Double, duration: TimeInterval, name: String = "") -> String {
+        (name.isEmpty ? "" : name + ", ") + (language == .turkish
+            ? "\(name.isEmpty ? "Yolumuz" : "yolumuz") \(spokenDistance(distance)), yaklaşık \(spokenDuration(duration)) sürecek. İyi yolculuklar."
+            : "\(name.isEmpty ? "It's" : "it's") \(spokenDistance(distance)), about \(spokenDuration(duration)). Have a good trip.")
     }
 
     /// Apple'ın tariflerinde yol adları kısaltılır ("Barbaros Blv."); ses bunları harf harf okumasın.

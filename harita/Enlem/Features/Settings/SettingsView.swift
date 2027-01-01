@@ -1,7 +1,7 @@
 import EnlemCore
 import SwiftUI
 
-/// Tema, ses, rota tercihleri ve yasal metinler.
+/// Senin Walt'ın: araç, renkler, tema, hitap, ses, rota tercihleri ve yasal metinler.
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -15,24 +15,83 @@ struct SettingsView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 28) {
-                    group("Appearance") {
-                        HStack(spacing: 10) {
+                    group("The car on your map") {
+                        HStack(spacing: 8) {
+                            ForEach(Vehicle.allCases) { vehicle in
+                                VehicleOption(vehicle: vehicle, isSelected: preferences.vehicle == vehicle) { preferences.vehicle = vehicle }
+                            }
+                        }
+                        .sensoryFeedback(.selection, trigger: preferences.vehicle)
+                    }
+
+                    group("Route color") {
+                        HStack(spacing: 14) {
+                            ForEach(Preferences.RouteColor.allCases) { color in
+                                let isSelected = preferences.routeColor == color
+                                Button { preferences.routeColor = color } label: {
+                                    Circle().fill(color.hex.map { Color(line: String($0.dropFirst())) } ?? Color.ink)
+                                        .frame(width: 42, height: 42)
+                                        .padding(5)
+                                        .overlay { Circle().strokeBorder(isSelected ? Color.ink : .clear, lineWidth: 2.5) }
+                                }
+                                .buttonStyle(RowButtonStyle())
+                                .accessibilityLabel(color.title)
+                                .accessibilityAddTraits(isSelected ? .isSelected : [])
+                                .accessibilityIdentifier("route-\(color.rawValue)")
+                            }
+                            Spacer(minLength: 0)
+                        }
+                        .sensoryFeedback(.selection, trigger: preferences.routeColor)
+                    }
+
+                    group("Theme") {
+                        HStack(spacing: 8) {
                             ForEach(Preferences.Theme.allCases) { theme in
-                                ThemeOption(theme: theme, isSelected: preferences.theme == theme) { preferences.theme = theme }
+                                let isSelected = preferences.theme == theme
+                                Button { preferences.theme = theme } label: {
+                                    Text(theme.title)
+                                        .font(.system(.subheadline, weight: .semibold))
+                                        .lineLimit(1)
+                                        .minimumScaleFactor(0.7)
+                                        .foregroundStyle(isSelected ? Color.onAction : Color.ink)
+                                        .padding(.horizontal, 8)
+                                        .frame(maxWidth: .infinity, minHeight: 46)
+                                        .background(isSelected ? Color.action : Color.surfaceRaised, in: .capsule)
+                                }
+                                .buttonStyle(RowButtonStyle())
+                                .accessibilityAddTraits(isSelected ? .isSelected : [])
+                                .accessibilityIdentifier("theme-\(theme.rawValue)")
                             }
                         }
                         .sensoryFeedback(.selection, trigger: preferences.theme)
                     }
 
+                    group("What should I call you?") {
+                        HStack {
+                            TextField("Captain", text: $preferences.callName)
+                                .font(.row)
+                                .submitLabel(.done)
+                                .autocorrectionDisabled()
+                                .onChange(of: preferences.callName) { if preferences.callName.count > 20 { preferences.callName = String(preferences.callName.prefix(20)) } }
+                                .accessibilityIdentifier("call-name")
+                            Image(systemName: "pencil").foregroundStyle(Color.inkSecondary).accessibilityHidden(true)
+                        }
+                        .padding(.horizontal, 16)
+                        .frame(minHeight: 56)
+                        .card()
+                    }
+
+                    group("Live traffic") { TrafficKeyCard() }
+
                     group("Driving") {
                         VStack(spacing: 0) {
-                            toggle("Voice guidance", "speaker.wave.2.fill", .green, $preferences.speaks)
+                            toggle("Voice guidance", "speaker.wave.2.fill", $preferences.speaks)
                             separator
                             voiceSample
                             separator
-                            toggle("Avoid tolls", "creditcard.fill", .blue, $preferences.avoidsTolls)
+                            toggle("Avoid tolls", "creditcard.fill", $preferences.avoidsTolls)
                             separator
-                            toggle("Avoid highways", "road.lanes", .blue, $preferences.avoidsHighways)
+                            toggle("Avoid highways", "road.lanes", $preferences.avoidsHighways)
                         }
                         .card()
                     }
@@ -42,27 +101,27 @@ struct SettingsView: View {
                             Button {
                                 if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                             } label: {
-                                row("Location access", "location.fill", .blue) {
+                                row("Location access", "location.fill") {
                                     Text(accessText).font(.detail).foregroundStyle(Color.inkSecondary)
                                 }
                             }
                             separator
-                            NavigationLink { LegalView(document: .privacy) } label: { row("Privacy", "hand.raised.fill", .green) { chevron } }
+                            NavigationLink { LegalView(document: .privacy) } label: { row("Privacy", "hand.raised.fill") { chevron } }
                                 .accessibilityIdentifier("privacy")
                             separator
-                            NavigationLink { LegalView(document: .terms) } label: { row("Terms and safety", "checkmark.shield.fill", .green) { chevron } }
+                            NavigationLink { LegalView(document: .terms) } label: { row("Terms and safety", "checkmark.shield.fill") { chevron } }
                                 .accessibilityIdentifier("terms")
                         }
                         .buttonStyle(RowButtonStyle())
                         .card()
                     }
 
-                    Text(verbatim: "Enlem \(Self.version)").font(.note).foregroundStyle(Color.inkTertiary)
+                    Text(verbatim: "Walt \(Self.version)").font(.note).foregroundStyle(Color.inkTertiary)
                 }
                 .padding(Metrics.edge)
             }
             .background(Color.surface)
-            .navigationTitle("Settings")
+            .navigationTitle("Your Walt")
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(Color.surface, for: .navigationBar)
             .toolbar {
@@ -86,12 +145,12 @@ struct SettingsView: View {
         } label: {
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
-                    label("Listen to the voice", "play.fill", .green)
+                    label("Listen to the voice", "play.fill")
                     Spacer()
                     if let voice { Text(verbatim: voice.name).font(.detail).foregroundStyle(Color.inkSecondary).lineLimit(1) }
                 }
                 if voice?.isNatural == false {
-                    Text("For a more natural voice, open the iPhone's Settings, search for “Voices” and download an Enhanced or Premium one. Enlem switches to it by itself.")
+                    Text("For a more natural voice, open the iPhone's Settings, search for “Voices” and download an Enhanced or Premium one. Walt switches to it by itself.")
                         .font(.note).foregroundStyle(Color.inkSecondary).multilineTextAlignment(.leading)
                         .padding(.leading, 48)
                 }
@@ -122,16 +181,16 @@ struct SettingsView: View {
         }
     }
 
-    private func toggle(_ title: LocalizedStringKey, _ symbol: String, _ tone: Tone, _ value: Binding<Bool>) -> some View {
-        Toggle(isOn: value) { label(title, symbol, tone) }
+    private func toggle(_ title: LocalizedStringKey, _ symbol: String, _ value: Binding<Bool>) -> some View {
+        Toggle(isOn: value) { label(title, symbol) }
             .tint(.switchOn)
             .padding(.horizontal, 16)
             .frame(minHeight: 60)
     }
 
-    private func row(_ title: LocalizedStringKey, _ symbol: String, _ tone: Tone, @ViewBuilder trailing: () -> some View) -> some View {
+    private func row(_ title: LocalizedStringKey, _ symbol: String, @ViewBuilder trailing: () -> some View) -> some View {
         HStack {
-            label(title, symbol, tone)
+            label(title, symbol)
             Spacer()
             trailing()
         }
@@ -140,9 +199,9 @@ struct SettingsView: View {
         .contentShape(.rect)
     }
 
-    private func label(_ title: LocalizedStringKey, _ symbol: String, _ tone: Tone) -> some View {
+    private func label(_ title: LocalizedStringKey, _ symbol: String) -> some View {
         HStack(spacing: 14) {
-            SymbolTile(symbol: symbol, tone: tone, size: 34)
+            SymbolTile(symbol: symbol, size: 34)
             Text(title).font(.body).foregroundStyle(Color.ink)
         }
     }
@@ -156,57 +215,103 @@ struct SettingsView: View {
     }
 }
 
-/// Temanın kendi renkleriyle küçük bir harita: seçmeden önce nasıl görüneceğini gösterir.
-private struct ThemeOption: View {
-    let theme: Preferences.Theme
+/// Haritada yol alacak araç
+private struct VehicleOption: View {
+    let vehicle: Vehicle
     let isSelected: Bool
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            VStack(spacing: 10) {
-                ZStack {
-                    if theme != .light { swatch.environment(\.colorScheme, .dark) }
-                    if theme != .dark { swatch.environment(\.colorScheme, .light).clipShape(TrailingPart(share: theme == .light ? 1 : 0.5)) }
+            Group {
+                if vehicle == .arrow {
+                    Image(systemName: "location.north.fill")
+                        .font(.system(size: 19)).foregroundStyle(.black)
+                        .frame(width: 40, height: 40).background(.white, in: .circle)
+                        .overlay { Circle().strokeBorder(.black, lineWidth: 5) }
+                } else {
+                    Image(uiImage: vehicle.image(height: 72))
                 }
-                .frame(height: 74)
-                .clipShape(.rect(cornerRadius: Metrics.controlRadius, style: .continuous))
-                .overlay {
-                    RoundedRectangle(cornerRadius: Metrics.controlRadius, style: .continuous)
-                        .strokeBorder(isSelected ? Color.action : Color.hairline, lineWidth: isSelected ? 2.5 : 1)
-                }
-                Text(theme.title)
-                    .font(.system(.footnote, weight: isSelected ? .bold : .medium))
-                    .foregroundStyle(isSelected ? Color.actionInk : Color.inkSecondary)
             }
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, minHeight: 104)
+            .card()
+            .modifier(SelectionFrame(isSelected: isSelected, radius: Metrics.cardRadius))
         }
         .buttonStyle(RowButtonStyle())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(theme.title)
+        .accessibilityLabel(title)
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
-        .accessibilityIdentifier("theme-\(theme.rawValue)")
+        .accessibilityIdentifier("vehicle-\(vehicle.rawValue)")
     }
 
-    /// Park, deniz ve aradan geçen rota
-    private var swatch: some View {
-        ZStack {
-            Color.surfaceRaised
-            Circle().fill(Color.actionSoft).frame(width: 92, height: 92).offset(x: -38, y: -24)
-            Circle().fill(Color.routeSoft).frame(width: 110, height: 110).offset(x: 44, y: 38)
-            Path { path in
-                path.move(to: CGPoint(x: -4, y: 58))
-                path.addCurve(to: CGPoint(x: 130, y: 14), control1: CGPoint(x: 40, y: 62), control2: CGPoint(x: 50, y: 6))
-            }
-            .stroke(Color.routeLine, style: StrokeStyle(lineWidth: 6, lineCap: .round))
+    private var title: LocalizedStringKey {
+        switch vehicle {
+        case .white: "White car"
+        case .red: "Red car"
+        case .blue: "Blue car"
+        case .dark: "Dark car"
+        case .arrow: "Arrow"
         }
     }
 }
 
-private nonisolated struct TrailingPart: Shape {
-    let share: CGFloat
+/// Canlı trafik, kaza ve kapalı yol bilgisi kullanıcının kendi ücretsiz TomTom anahtarıyla gelir.
+private struct TrafficKeyCard: View {
+    @Environment(AppModel.self) private var model
+    @State private var key = ""
+    @State private var isChecking = false
+    @State private var problem: String?
 
-    func path(in rect: CGRect) -> Path {
-        Path(CGRect(x: rect.maxX - rect.width * share, y: rect.minY, width: rect.width * share, height: rect.height))
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if model.preferences.trafficKey != nil {
+                HStack {
+                    Label("Connected", systemImage: "checkmark.circle.fill").font(.button).foregroundStyle(Color.ink)
+                    Spacer()
+                    Button("Remove") { model.preferences.trafficKey = nil }.font(.detail).foregroundStyle(Color.inkSecondary)
+                }
+                Text("Traffic, crashes and closed roads are live.").font(.detail).foregroundStyle(Color.inkSecondary)
+            } else {
+                Text("Traffic, crashes and closed roads come from TomTom with your own free key. Create one on their site, paste it here and you're done.")
+                    .font(.detail).foregroundStyle(Color.inkSecondary)
+                Link("Get a free key", destination: URL(string: "https://developer.tomtom.com/user/register")!)
+                    .font(.button).foregroundStyle(Color.ink).underline()
+                HStack(spacing: 10) {
+                    SecureField("Paste the key", text: $key)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .padding(.horizontal, 14)
+                        .frame(minHeight: 46)
+                        .background(Color.surface, in: .rect(cornerRadius: Metrics.controlRadius, style: .continuous))
+                        .accessibilityIdentifier("traffic-key")
+                    Button(action: connect) {
+                        if isChecking { ProgressView().tint(Color.onAction) } else { Text("Connect") }
+                    }
+                    .buttonStyle(CompactButtonStyle())
+                    .disabled(key.trimmingCharacters(in: .whitespacesAndNewlines).count < 16 || isChecking)
+                }
+                if let problem { Text(verbatim: problem).font(.note).foregroundStyle(Color.trafficHeavy) }
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .card()
+        .animation(.value, value: model.preferences.trafficKey)
+    }
+
+    private func connect() {
+        let candidate = key.trimmingCharacters(in: .whitespacesAndNewlines)
+        isChecking = true
+        problem = nil
+        Task {
+            defer { isChecking = false }
+            do {
+                try await DirectionsService.check(key: candidate)
+                model.preferences.trafficKey = candidate
+                key = ""
+            } catch {
+                problem = Web.Failure(error).localizedDescription
+            }
+        }
     }
 }

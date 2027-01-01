@@ -1,55 +1,20 @@
 import EnlemCore
 import SwiftUI
 
-/// Görsel dilin ölçüleri. Arayüz siyah ve beyazdır; mavi yalnızca konumu ve rotayı, yeşil, turuncu ve kırmızı yalnızca trafiği anlatır.
+/// Görsel dilin ölçüleri. Arayüz siyah ve beyazdır; mavi yalnızca konumu, yeşil, turuncu ve kırmızı trafiği ve yoldaki uyarıları anlatır.
 /// Yüzeyler mattır: hareketli haritanın üstünde canlı bulanıklık, her karede yeniden
 /// hesaplandığı için akıcılığın en büyük düşmanıdır.
 enum Metrics {
     static let edge: CGFloat = 16
-    static let cardRadius: CGFloat = 16
+    static let cardRadius: CGFloat = 14
     static let controlRadius: CGFloat = 12
     static let controlSize: CGFloat = 50
 }
 
-/// Simge dairelerinin tonu
-enum Tone {
-    case green, blue, neutral
-
-    var fill: Color {
-        switch self {
-        case .green: .actionSoft
-        case .blue: .routeSoft
-        case .neutral: .surfaceRaised
-        }
-    }
-
-    var content: Color {
-        switch self {
-        case .green: .actionInk
-        case .blue: .routeInk
-        case .neutral: .inkSecondary
-        }
-    }
-}
-
-extension PlaceCategory {
-    /// Yolculukla ilgili olanlar mavi, diğerleri yeşildir.
-    var tone: Tone {
-        switch self {
-        case .fuel, .charging, .parking: .blue
-        default: .green
-        }
-    }
-}
-
-extension Place {
-    var tone: Tone { category?.tone ?? .green }
-}
-
 extension Font {
     /// Süre ve uzaklık gibi en önemli sayılar.
-    static let display = Font.system(.largeTitle, weight: .semibold).monospacedDigit()
-    static let heading = Font.system(.title2, weight: .semibold)
+    static let display = Font.system(.largeTitle, weight: .bold).monospacedDigit()
+    static let heading = Font.system(.title2, weight: .bold)
     static let figure = Font.system(.title3, weight: .semibold).monospacedDigit()
     static let button = Font.system(.headline, weight: .semibold)
     static let row = Font.system(.body, weight: .medium)

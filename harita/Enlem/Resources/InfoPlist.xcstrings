@@ -13,7 +13,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Adım adım tarif için bu yolculukta tam konumunuz gerekir."
+            "value" : "Adım adım tarif için bu yolculukta tam konumun gerekir."
           }
         }
       }
@@ -24,13 +24,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your location is used to show you on the map, measure live traffic on your route and guide you turn by turn. We never see or store it."
+            "value" : "Your location is used to show you on the map, find places and routes near you and guide you turn by turn. We never see or store it."
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Konumunuz sizi haritada göstermek, yolunuzdaki canlı trafiği ölçmek ve adım adım tarif vermek için kullanılır. Biz konumunuzu görmeyiz ve saklamayız."
+            "value" : "Konumun seni haritada göstermek, yakındaki yerleri ve yolları bulmak ve adım adım tarif vermek için kullanılır. Biz konumunu görmeyiz ve saklamayız."
           }
         }
       }

@@ -1,155 +1,111 @@
 import EnlemCore
-import MapKit
+import Foundation
 import QuartzCore
-
-enum DirectionsError: LocalizedError {
-    case noRoute, offline, busy
-
-    init(_ error: any Error) {
-        if let error = error as? DirectionsError {
-            self = error
-        } else if let error = error as? MKError {
-            self = switch error.code {
-            case .loadingThrottled: .busy
-            case .serverFailure: .offline
-            default: .noRoute
-            }
-        } else {
-            self = (error as NSError).domain == NSURLErrorDomain ? .offline : .noRoute
-        }
-    }
-
-    var errorDescription: String? {
-        switch self {
-        case .noRoute: String(localized: "No route found between these points.")
-        case .offline: String(localized: "Can't reach the directions service. Check your connection and try again.")
-        case .busy: String(localized: "Too many requests. Try again in a minute.")
-        }
-    }
-}
 
 struct RoutePreferences: Hashable {
     var avoidsTolls = false
     var avoidsHighways = false
 }
 
-/// Apple'ın yol tarifi servisi. Süreler o anki trafiği içerir.
+/// Yol tarifi. TomTom anahtarı varsa araba yolları canlı trafikli gelir; yoksa OpenStreetMap yolları kullanılır.
 final class DirectionsService {
     private var budget = RequestBudget()
+    private let preferences: Preferences
+    private let language = TripText.current.language
 
-    func routes(
-        from origin: Place, to destination: Place, mode: TravelMode, preferences: RoutePreferences, alternatives: Bool = true
-    ) async throws -> [Route] {
-        let request = makeRequest(from: origin, to: destination, mode: mode, preferences: preferences)
-        request.requestsAlternateRoutes = alternatives
+    init(preferences: Preferences) {
+        self.preferences = preferences
+    }
+
+    var knowsTraffic: Bool { preferences.trafficKey != nil }
+
+    func routes(from origin: Coordinate, to destination: Coordinate, mode: TravelMode, alternatives: Bool = true) async throws -> [Route] {
         try await waitForTurn()
+        if mode == .driving, let key = preferences.trafficKey {
+            do {
+                return try await live(from: origin, to: destination, key: key, alternatives: alternatives)
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch {
+                // Anahtar tükenmiş ya da yanlış olabilir; yol tarifi yine de kesilmez.
+                try Task.checkCancellation()
+            }
+        }
+        return try await open(from: origin, to: destination, mode: mode, alternatives: alternatives)
+    }
+
+    private func live(from origin: Coordinate, to destination: Coordinate, key: String, alternatives: Bool) async throws -> [Route] {
+        let routing = preferences.routing, language = language
+        let url = TrafficRoutes.url(
+            from: origin, to: destination, mode: .driving, key: key, alternatives: alternatives, language: language,
+            avoidsTolls: routing.avoidsTolls, avoidsHighways: routing.avoidsHighways
+        )
+        return try await Web.load(url) { try TrafficRoutes.routes(from: $0, mode: .driving, language: language) }
+            .sorted { $0.travelTime < $1.travelTime }
+    }
+
+    private func open(from origin: Coordinate, to destination: Coordinate, mode: TravelMode, alternatives: Bool) async throws -> [Route] {
+        let routing = preferences.routing, language = language
+        var avoiding: [String] = []
+        if mode == .driving, routing.avoidsTolls { avoiding.append("toll") }
+        if mode == .driving, routing.avoidsHighways { avoiding.append("motorway") }
+        func load(_ avoiding: [String]) async throws -> [Route] {
+            let url = OpenRoutes.url(from: origin, to: destination, mode: mode, alternatives: alternatives, avoiding: avoiding)
+            return try await Web.load(url) { try OpenRoutes.routes(from: $0, mode: mode, language: language) }
+                .sorted { $0.travelTime < $1.travelTime }
+        }
         do {
-            let response = try await MKDirections(request: request).calculate()
-            let routes = await Self.build(response.routes.map(RawRoute.init), mode: mode)
-            guard !routes.isEmpty else { throw DirectionsError.noRoute }
-            return routes
+            return try await load(avoiding)
+        } catch Web.Failure.noRoute where !avoiding.isEmpty {
+            // Kaçınılacak yol olmadan gidilemiyorsa bütün yollar açılır.
+            return try await load([])
         } catch is CancellationError {
             throw CancellationError()
         } catch {
-            throw DirectionsError(error)
+            try Task.checkCancellation()
+            throw Web.Failure(error)
         }
     }
 
-    /// Verilen anda yola çıkılsaydı yolculuk ne kadar sürerdi? `nil` şimdi demektir.
-    func travelTime(
-        from origin: Place, to destination: Place, mode: TravelMode, preferences: RoutePreferences, departure: Date? = nil
-    ) async throws -> TimeInterval {
-        let request = makeRequest(from: origin, to: destination, mode: mode, preferences: preferences)
-        request.departureDate = departure
+    /// Yolculuk ne kadar sürer? Trafik biliniyorsa boş yoldaki süresiyle birlikte.
+    func estimate(from origin: Coordinate, to destination: Coordinate, departure: Date? = nil) async throws -> TravelEstimate {
         try await waitForTurn()
+        if let key = preferences.trafficKey {
+            let routing = preferences.routing
+            let url = TrafficRoutes.url(
+                from: origin, to: destination, mode: .driving, key: key, alternatives: false, language: language,
+                avoidsTolls: routing.avoidsTolls, avoidsHighways: routing.avoidsHighways, departure: departure, summaryOnly: true
+            )
+            if let estimate = try? await Web.load(url, { try TrafficRoutes.estimate(from: $0) }) { return estimate }
+            try Task.checkCancellation()
+        }
+        guard departure == nil else { throw Web.Failure.offline }
+        let route = try await open(from: origin, to: destination, mode: .driving, alternatives: false)[0]
+        return TravelEstimate(travelTime: route.travelTime)
+    }
+
+    func transit(from origin: Coordinate, to destination: Coordinate) async throws -> [TransitPlan] {
         do {
-            return try await MKDirections(request: request).calculateETA().expectedTravelTime
+            return try await Web.load(OpenTransit.url(from: origin, to: destination, departure: .now)) { try OpenTransit.plans(from: $0) }
         } catch {
-            throw DirectionsError(error)
+            try Task.checkCancellation()
+            throw Web.Failure(error)
         }
     }
 
-    /// Uzun rotada on binlerce nokta vardır. Uzunluklar ve kavşak açıları arka planda hesaplanır;
-    /// navigasyon sürerken gelen yeni rota haritayı takmaz.
-    @concurrent
-    private static func build(_ raw: [RawRoute], mode: TravelMode) async -> [Route] {
-        raw.map { Route($0, mode: mode) }
-            .filter { $0.path.length > 0 }
-            .sorted { $0.travelTime < $1.travelTime }
+    /// Anahtarı küçük bir istekle dener.
+    static func check(key: String) async throws {
+        let a = MapController.fallback
+        let url = TrafficRoutes.url(
+            from: a, to: a.offset(meters: 2000, bearing: 0), mode: .driving, key: key, alternatives: false, language: .english,
+            avoidsTolls: false, avoidsHighways: false, summaryOnly: true
+        )
+        _ = try await Web.load(url) { try TrafficRoutes.estimate(from: $0) }
     }
 
     private func waitForTurn() async throws {
         let delay = budget.reserve(at: CACurrentMediaTime())
         if delay > 0 { try await Task.sleep(for: .seconds(delay)) }
         try Task.checkCancellation()
-    }
-
-    private func makeRequest(
-        from origin: Place, to destination: Place, mode: TravelMode, preferences: RoutePreferences
-    ) -> MKDirections.Request {
-        let request = MKDirections.Request()
-        request.source = MKMapItem(origin)
-        request.destination = MKMapItem(destination)
-        request.transportType = switch mode {
-        case .driving: .automobile
-        case .walking: .walking
-        case .cycling: .cycling
-        }
-        request.tollPreference = preferences.avoidsTolls ? .avoid : .any
-        request.highwayPreference = preferences.avoidsHighways ? .avoid : .any
-        return request
-    }
-}
-
-extension MKMapItem {
-    convenience init(_ place: Place) {
-        self.init(placemark: MKPlacemark(coordinate: CLLocationCoordinate2D(place.coordinate)))
-        name = place.name
-    }
-}
-
-/// MapKit'in döndürdüğü rota, iş parçacıkları arasında taşınabilir biçimde.
-private nonisolated struct RawRoute: Sendable {
-    let name: String
-    let travelTime: TimeInterval
-    let distance: Double
-    let hasTolls: Bool
-    let notices: [String]
-    let points: [Coordinate]
-    let steps: [RawStep]
-
-    @MainActor
-    init(_ route: MKRoute) {
-        name = route.name
-        travelTime = route.expectedTravelTime
-        distance = route.distance
-        hasTolls = route.hasTolls
-        notices = route.advisoryNotices
-        points = route.polyline.points(in: NSRange(location: 0, length: route.polyline.pointCount))
-        steps = route.steps.compactMap { step in
-            let line = step.polyline
-            guard let end = line.points(in: NSRange(location: max(0, line.pointCount - 1), length: min(1, line.pointCount))).first
-            else { return nil }
-            return RawStep(instruction: step.instructions, notice: step.notice, length: step.distance, end: end)
-        }
-    }
-}
-
-extension MKPolyline {
-    fileprivate func points(in range: NSRange) -> [Coordinate] {
-        var buffer = [CLLocationCoordinate2D](repeating: CLLocationCoordinate2D(), count: range.length)
-        getCoordinates(&buffer, range: range)
-        return buffer.map { Coordinate($0) }
-    }
-}
-
-nonisolated extension Route {
-    fileprivate init(_ raw: RawRoute, mode: TravelMode) {
-        let path = RoutePath(raw.points)
-        self.init(
-            name: raw.name, mode: mode, travelTime: raw.travelTime, distance: raw.distance,
-            hasTolls: raw.hasTolls, notices: raw.notices, path: path,
-            steps: RouteStep.steps(from: raw.steps, along: path)
-        )
     }
 }

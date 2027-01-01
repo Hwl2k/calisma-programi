@@ -1,5 +1,4 @@
 import CoreLocation
-import MapKit
 import XCTest
 
 /// Testlerin başladığı şehir: konum ve kayıtlı yerler
@@ -53,11 +52,11 @@ class AppTestCase: XCTestCase {
 
     @MainActor
     func launch(
-        in city: City = .istanbul, theme: String = AppTestCase.theme, arguments: [String] = [], environment: [String: String] = [:]
+        in city: City = .istanbul, reports: String? = nil, theme: String = AppTestCase.theme, arguments: [String] = [], environment: [String: String] = [:]
     ) throws -> XCUIApplication {
         let app = XCUIApplication()
         stand(at: city.start)
-        try open(app, places: city.places, theme: theme, arguments: arguments, environment: environment)
+        try open(app, places: city.places, reports: reports, theme: theme, arguments: arguments, environment: environment)
         XCTAssertTrue(app.buttons["search"].waitForExistence(timeout: 30))
         let proceed = app.buttons["location-continue"]
         if proceed.exists {
@@ -71,10 +70,13 @@ class AppTestCase: XCTestCase {
 
     @MainActor
     func open(
-        _ app: XCUIApplication, places: String, theme: String = AppTestCase.theme, arguments: [String] = [], environment: [String: String] = [:]
+        _ app: XCUIApplication, places: String, reports: String? = nil, theme: String = AppTestCase.theme, arguments: [String] = [], environment: [String: String] = [:]
     ) throws {
         let file = FileManager.default.temporaryDirectory.appending(path: "places-\(UUID().uuidString).json")
         try Data(places.utf8).write(to: file)
+        if let reports {
+            try Data(reports.utf8).write(to: file.deletingPathExtension().appendingPathExtension("reports.json"))
+        }
         app.launchEnvironment = environment
         app.launchEnvironment["PLACES"] = file.path()
         app.launchArguments = ["-theme", theme] + arguments
@@ -90,7 +92,7 @@ class AppTestCase: XCTestCase {
     }
 
     @MainActor
-    func drive(along line: MKPolyline, from start: Double, to end: Double, speed: Double) {
+    func drive(along line: [CLLocationCoordinate2D], from start: Double, to end: Double, speed: Double) {
         for distance in stride(from: start, through: end, by: speed) {
             let here = point(on: line, at: distance), next = point(on: line, at: distance + 15)
             let dx = (next.longitude - here.longitude) * cos(here.latitude * .pi / 180), dy = next.latitude - here.latitude
@@ -100,32 +102,60 @@ class AppTestCase: XCTestCase {
         }
     }
 
-    func point(on line: MKPolyline, at distance: Double) -> CLLocationCoordinate2D {
-        let points = UnsafeBufferPointer(start: line.points(), count: line.pointCount)
+    func point(on line: [CLLocationCoordinate2D], at distance: Double) -> CLLocationCoordinate2D {
         var rest = distance
-        for i in 1..<points.count {
-            let span = points[i - 1].distance(to: points[i])
+        for (a, b) in zip(line, line.dropFirst()) {
+            let span = CLLocation(latitude: a.latitude, longitude: a.longitude).distance(from: CLLocation(latitude: b.latitude, longitude: b.longitude))
             if rest <= span, span > 0 {
                 let t = rest / span
-                return MKMapPoint(
-                    x: points[i - 1].x + (points[i].x - points[i - 1].x) * t,
-                    y: points[i - 1].y + (points[i].y - points[i - 1].y) * t
-                ).coordinate
+                return CLLocationCoordinate2D(
+                    latitude: a.latitude + (b.latitude - a.latitude) * t, longitude: a.longitude + (b.longitude - a.longitude) * t
+                )
             }
             rest -= span
         }
-        return points[points.count - 1].coordinate
+        return line[line.count - 1]
+    }
+
+    /// Uygulamanın kullandığı rota servisinden en hızlı yolun çizgisi
+    func fastestRoute(from a: CLLocationCoordinate2D, to b: CLLocationCoordinate2D) async throws -> [CLLocationCoordinate2D] {
+        struct Answer: Decodable {
+            struct Route: Decodable {
+                struct Line: Decodable { let coordinates: [[Double]] }
+                let duration: Double
+                let geometry: Line
+            }
+            let routes: [Route]
+        }
+        let link = "https://routing.openstreetmap.de/routed-car/route/v1/driving/\(a.longitude),\(a.latitude);\(b.longitude),\(b.latitude)"
+            + "?overview=full&geometries=geojson&steps=true&alternatives=true"
+        let (data, _) = try await URLSession.shared.data(from: XCTUnwrap(URL(string: link)))
+        let best = try XCTUnwrap(JSONDecoder().decode(Answer.self, from: data).routes.min { $0.duration < $1.duration })
+        return best.geometry.coordinates.map { CLLocationCoordinate2D(latitude: $0[1], longitude: $0[0]) }
+    }
+
+    /// "Yola çıkmak için kaydır"
+    @MainActor
+    func slideToStart(_ app: XCUIApplication) {
+        let slider = app.buttons["start"]
+        XCTAssertTrue(slider.waitForExistence(timeout: 10))
+        slider.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5))
+            .press(forDuration: 0.1, thenDragTo: slider.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 0.5)))
+    }
+
+    /// Navigasyonu ayar sayfasındaki düğmeyle bitirir.
+    @MainActor
+    func endTrip(_ app: XCUIApplication) {
+        app.buttons["options"].tap()
+        let end = app.buttons["end"]
+        XCTAssertTrue(end.waitForExistence(timeout: 5))
+        pause(1)
+        end.tap()
     }
 
     @MainActor
-    func fastestRoute(from: CLLocationCoordinate2D, to: CLLocationCoordinate2D) async throws -> MKPolyline {
-        let request = MKDirections.Request()
-        request.source = MKMapItem(placemark: MKPlacemark(coordinate: from))
-        request.destination = MKMapItem(placemark: MKPlacemark(coordinate: to))
-        request.transportType = .automobile
-        request.requestsAlternateRoutes = true
-        let routes = try await MKDirections(request: request).calculate().routes
-        return try XCTUnwrap(routes.min { $0.expectedTravelTime < $1.expectedTravelTime }).polyline
+    func map(in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any)["map"].firstMatch
     }
 
     /// Panelde parmak hareketi; değerler ekran yüksekliğinin payıdır.

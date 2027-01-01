@@ -12,7 +12,7 @@ struct DepartureChart: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 12) {
-                SymbolTile(symbol: "clock.fill", tone: .blue, size: 40)
+                SymbolTile(symbol: "clock.fill", size: 40)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("When to leave").font(.button).foregroundStyle(Color.ink)
                     headline.font(.detail).foregroundStyle(Color.inkSecondary)

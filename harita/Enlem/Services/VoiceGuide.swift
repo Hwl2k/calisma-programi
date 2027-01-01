@@ -45,7 +45,7 @@ nonisolated struct VoiceChoice: Equatable, Sendable {
 /// Ses oturumunu açmak ve sesi yüklemek onlarca milisaniye sürebilir. Haritanın akışı
 /// kesilmesin diye konuşma, ana iş parçacığının dışında kendi sırasında yürür.
 private actor Speaker {
-    private nonisolated let queue = DispatchSerialQueue(label: "Enlem.ses", qos: .userInitiated)
+    private nonisolated let queue = DispatchSerialQueue(label: "Walt.ses", qos: .userInitiated)
     nonisolated var unownedExecutor: UnownedSerialExecutor { queue.asUnownedSerialExecutor() }
 
     private let languageCode: String
@@ -88,7 +88,9 @@ private actor Speaker {
         // Müzik kısılırken ilk hece yutulmasın.
         utterance.preUtteranceDelay = 0.12
         utterance.voice = voice
-        utterance.prefersAssistiveTechnologySettings = true
+        // Sakin ve anlaşılır: varsayılandan biraz yavaş, karşılama cümlelerinde daha da yumuşak.
+        utterance.rate = AVSpeechUtteranceDefaultSpeechRate * (calmly ? 0.94 : 0.97)
+        utterance.pitchMultiplier = calmly ? 1.03 : 1
         synthesizer.speak(utterance)
     }
 

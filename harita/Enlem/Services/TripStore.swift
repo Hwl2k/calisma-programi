@@ -24,8 +24,8 @@ final class TripStore {
         }
     }
 
-    /// Takvimdeki bu haftanın toplamı
-    var thisWeek: TripLog.Total {
-        log.total(since: Calendar.current.dateInterval(of: .weekOfYear, for: .now)?.start ?? .distantPast)
+    /// Takvimdeki bu ayın toplamı
+    var thisMonth: TripLog.Total {
+        log.total(since: Calendar.current.dateInterval(of: .month, for: .now)?.start ?? .distantPast)
     }
 }

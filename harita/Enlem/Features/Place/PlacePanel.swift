@@ -11,7 +11,7 @@ struct PlacePanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            PanelHeader(title: place.name, subtitle: place.address, symbol: place.symbol, tone: place.tone)
+            PanelHeader(title: place.name, subtitle: place.address, symbol: place.symbol)
 
             HStack(alignment: .center, spacing: 14) {
                 if let estimate {

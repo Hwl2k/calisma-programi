@@ -157,6 +157,7 @@ public struct MapStyle: Sendable {
     private var routes: [Object] {
         let p = palette
         let widths: [Double: Double] = [8: 4, 12: 5.5, 15: 9, 17: 15, 19: 24]
+        let dots: [Double: Double] = [12: 4.5, 15: 7, 18: 12]
         func casing(_ stops: [Double: Double]) -> [Double: Double] { stops.mapValues { $0 * 1.35 + 2 } }
         func route(_ id: String, _ source: String, _ color: Any, _ stops: [Double: Double], opacity: Double = 1, dash: [Double]? = nil) -> Object {
             var paint: Object = ["line-color": color, "line-width": zoomed(stops), "line-opacity": opacity]
@@ -178,8 +179,8 @@ public struct MapStyle: Sendable {
                 "paint": ["line-color": ["get", "color"] as [Any], "line-width": zoomed(widths)] as Object
             ],
             // Yürünen yol: art arda mavi noktalar
-            route("dots-casing", Source.dots, isDark ? "#0d1a33" : "#ffffff", [12: 6, 15: 9, 18: 15], dash: [0, 1.25]),
-            route("dots", Source.dots, routeColor ?? "#2f6fe0", [12: 4, 15: 6.5, 18: 11], dash: [0, 1.73])
+            route("dots-casing", Source.dots, isDark ? "#0d1a33" : "#ffffff", dots.mapValues { $0 * 1.4 }, dash: [0, 1.8 / 1.4]),
+            route("dots", Source.dots, "#2f6fe0", dots, dash: [0, 1.8])
         ]
     }
 

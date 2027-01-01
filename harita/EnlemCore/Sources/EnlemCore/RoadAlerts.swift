@@ -89,6 +89,9 @@ public struct AlertWatcher: Sendable {
         self.path = path
     }
 
+    /// Yalnızca rotanın üstündekiler, sırayla
+    public var alerts: [RoadAlert] { items.map(\.alert) }
+
     public mutating func set(path: RoutePath) {
         self.path = path
         set(items.map(\.alert))

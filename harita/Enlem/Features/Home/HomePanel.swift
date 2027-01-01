@@ -1,20 +1,24 @@
 import EnlemCore
 import SwiftUI
 
-/// Açılış paneli: arama, Ev ve İş'e canlı süre, son gidilenler, yakındaki yerler.
+/// Açılış paneli: arama, Ev, İş ve park yeri; yukarı çekince son gidilenler, yakındaki yerler.
 struct HomePanel: View {
     @Environment(AppModel.self) private var model
-    @State private var showsSettings = false
 
     var body: some View {
+        @Bindable var model = model
         ScrollView {
-            VStack(spacing: 28) {
-                VStack(spacing: 12) {
+            VStack(spacing: 24) {
+                VStack(spacing: 10) {
+                    title
                     searchField
                     if model.location.isAuthorized {
-                        shortcuts
+                        VStack(spacing: 0) {
+                            ForEach(PlaceLibrary.Shortcut.allCases, id: \.self) { ShortcutRow(shortcut: $0) }
+                            ParkedRow()
+                        }
                     } else {
-                        LocationCard()
+                        LocationCard().padding(.top, 6)
                     }
                 }
                 RevealedByPanel {
@@ -27,52 +31,52 @@ struct HomePanel: View {
                 }
             }
             .padding(.horizontal, Metrics.edge)
-            .padding(.top, 22)
+            .padding(.top, 24)
             .padding(.bottom, 24)
         }
         .scrollIndicators(.hidden)
-        .sheet(isPresented: $showsSettings) { SettingsView().environment(model) }
+        .sheet(isPresented: $model.showsSettings) { SettingsView().environment(model) }
     }
 
     private var favorites: [Place] { model.library.library.favorites }
 
-    private var searchField: some View {
-        HStack(spacing: 0) {
-            Button { model.openSearch() } label: {
-                HStack(spacing: 12) {
-                    Image(systemName: "magnifyingglass").font(.system(size: 19, weight: .bold)).foregroundStyle(Color.action)
-                    Text("Where to?").font(.heading).foregroundStyle(Color.ink)
-                    Spacer()
-                }
-                .padding(.leading, 20)
-                .frame(minHeight: 60)
-                .contentShape(.rect)
-            }
-            .buttonStyle(RowButtonStyle())
-            .accessibilityIdentifier("search")
-
-            Button { showsSettings = true } label: {
-                Image(systemName: "gearshape.fill")
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(Color.inkSecondary)
-                    .frame(width: 42, height: 42)
-                    .background(Color.surface, in: .circle)
-                    .padding(9)
+    private var title: some View {
+        let name = model.preferences.callName
+        return HStack {
+            Text(name.isEmpty ? "Where are you going?" : "Where to, \(name)?")
+                .font(.system(.title, weight: .bold))
+                .foregroundStyle(Color.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 4)
+            Button { model.showsSettings = true } label: {
+                Image(systemName: "slider.horizontal.3")
+                    .font(.system(size: 19, weight: .semibold))
+                    .foregroundStyle(Color.ink)
+                    .frame(width: 44, height: 44)
                     .contentShape(.rect)
             }
             .buttonStyle(RowButtonStyle())
             .accessibilityLabel("Settings")
             .accessibilityIdentifier("settings")
         }
-        .fixedSize(horizontal: false, vertical: true)
-        .background(Color.surfaceRaised, in: .rect(cornerRadius: 16, style: .continuous))
     }
 
-    private var shortcuts: some View {
-        HStack(spacing: 12) {
-            ForEach(PlaceLibrary.Shortcut.allCases, id: \.self) { ShortcutCard(shortcut: $0) }
+    private var searchField: some View {
+        Button { model.openSearch() } label: {
+            HStack(spacing: 14) {
+                Image(systemName: "magnifyingglass").font(.system(size: 18, weight: .semibold))
+                Text("Search a place or address").font(.row)
+                Spacer()
+            }
+            .foregroundStyle(Color.ink)
+            .padding(.horizontal, 18)
+            .frame(minHeight: 56)
+            .background(Color.surfaceRaised, in: .rect(cornerRadius: Metrics.controlRadius, style: .continuous))
         }
-        .fixedSize(horizontal: false, vertical: true)
+        .buttonStyle(RowButtonStyle())
+        .accessibilityIdentifier("search")
     }
 
     private var recents: some View {
@@ -91,7 +95,7 @@ struct HomePanel: View {
             }
             ForEach(model.library.library.recents.prefix(8)) { place in
                 Button { model.show(place) } label: {
-                    PlaceRow(symbol: "clock.arrow.circlepath", tone: .neutral, title: place.name, subtitle: place.address, trailing: distance(to: place))
+                    PlaceRow(symbol: "clock.arrow.circlepath", title: place.name, subtitle: place.address, trailing: distance(to: place))
                 }
                 .buttonStyle(RowButtonStyle())
             }
@@ -121,7 +125,7 @@ struct HomePanel: View {
                 ForEach(PlaceCategory.allCases, id: \.self) { category in
                     Button { model.pick(category) } label: {
                         VStack(spacing: 8) {
-                            SymbolTile(symbol: category.symbol, tone: category.tone, size: 54)
+                            SymbolTile(symbol: category.symbol, size: 54)
                             Text(category.title)
                                 .font(.note)
                                 .foregroundStyle(Color.inkSecondary)
@@ -137,8 +141,8 @@ struct HomePanel: View {
     }
 }
 
-/// Ev ya da İş: süre ve trafiğin eklediği dakika
-struct ShortcutCard: View {
+/// Ev ya da İş: nerede ve şimdi kaç dakika
+private struct ShortcutRow: View {
     let shortcut: PlaceLibrary.Shortcut
     @Environment(AppModel.self) private var model
 
@@ -147,23 +151,17 @@ struct ShortcutCard: View {
         Button {
             if let place { model.planRoute(to: place) } else { model.openSearch(.shortcut(shortcut)) }
         } label: {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 9) {
-                    if shortcut == .home {
-                        SymbolTile(symbol: "house.fill", tone: .green, size: 30)
-                    } else {
-                        SymbolTile(symbol: "briefcase.fill", tone: .blue, size: 30)
-                    }
-                    Text(shortcut == .home ? "Home" : "Work")
-                        .font(.system(.subheadline, weight: .semibold))
-                        .foregroundStyle(Color.inkSecondary)
+            HStack(spacing: 14) {
+                SymbolTile(symbol: shortcut == .home ? "house.fill" : "briefcase.fill")
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(shortcut == .home ? "Home" : "Work").font(.button).foregroundStyle(Color.ink)
+                    Text(verbatim: place.map { $0.address.isEmpty ? $0.name : $0.line } ?? String(localized: "Tap to add"))
+                        .font(.detail).foregroundStyle(Color.inkSecondary).lineLimit(1)
                 }
-                Spacer(minLength: 0)
-                content(for: place)
+                Spacer(minLength: 8)
+                if place != nil { status } else { Image(systemName: "plus").font(.system(size: 15, weight: .bold)).foregroundStyle(Color.ink) }
             }
-            .padding(14)
-            .frame(maxWidth: .infinity, minHeight: 94, maxHeight: .infinity, alignment: .leading)
-            .card()
+            .frame(minHeight: 60)
         }
         .buttonStyle(RowButtonStyle())
         .contextMenu {
@@ -174,40 +172,60 @@ struct ShortcutCard: View {
                 }
             }
         }
+        .accessibilityElement(children: .combine)
         .accessibilityIdentifier(shortcut == .home ? "home" : "work")
     }
 
     @ViewBuilder
-    private func content(for place: Place?) -> some View {
-        if place == nil {
-            Text("Add").font(.figure).foregroundStyle(Color.actionInk)
-        } else {
-            switch model.commute.status[shortcut] {
-            case let .estimate(estimate):
-                HStack(alignment: .lastTextBaseline) {
-                    MeasureText(
-                        parts: TripText.current.duration(estimate.travelTime), font: .heading.monospacedDigit(),
-                        unitFont: .system(.footnote, weight: .bold)
-                    )
-                    .foregroundStyle(Color.ink)
-                    Spacer(minLength: 4)
-                    if let level = estimate.level, let delay = estimate.delay {
-                        HStack(spacing: 5) {
-                            TrafficBars(level: level)
-                            if level == .flowing { Text(verbatim: String(localized: "traffic.clear", defaultValue: "Clear")) } else { Text("+\(TripText.minutes(delay)) min") }
-                        }
-                        .font(.note).monospacedDigit().foregroundStyle(Color.inkSecondary)
-                        .lineLimit(1).minimumScaleFactor(0.6)
-                    }
+    private var status: some View {
+        switch model.commute.status[shortcut] {
+        case let .estimate(estimate):
+            HStack(spacing: 7) {
+                if let level = estimate.level { TrafficBars(level: level) }
+                Text(verbatim: TripText.current.durationText(estimate.travelTime))
+                    .font(.button).monospacedDigit().foregroundStyle(Color.ink).contentTransition(.numericText())
+            }
+            .animation(.value, value: estimate)
+        case .here:
+            Text("You're here").font(.detail).foregroundStyle(Color.inkSecondary)
+        case nil:
+            Capsule().fill(Color.surfaceRaised).frame(width: 52, height: 16)
+                .accessibilityLabel("Loading")
+        }
+    }
+}
+
+/// Arabanın bırakıldığı yer. Varınca kendiliğinden kaydedilir; istenirse elle de işaretlenir.
+private struct ParkedRow: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let car = model.library.library.parked
+        Button { if car == nil { model.parkHere() } else { model.walkToCar() } } label: {
+            HStack(spacing: 14) {
+                SymbolTile(symbol: "parkingsign")
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("My car").font(.button).foregroundStyle(Color.ink)
+                    Text(verbatim: car.map(\.name) ?? String(localized: "Tap to save where you parked"))
+                        .font(.detail).foregroundStyle(Color.inkSecondary).lineLimit(1)
                 }
-                .animation(.value, value: estimate)
-            case .here:
-                Text("You're here").font(.row).foregroundStyle(Color.ink)
-            case nil:
-                Capsule().fill(Color.surfacePressed).frame(width: 64, height: 18)
-                    .accessibilityLabel("Loading")
+                Spacer(minLength: 8)
+                if let car, let here = model.location.place {
+                    Text(verbatim: TripText.current.distance(here.distance(to: car.coordinate)).text)
+                        .font(.button).monospacedDigit().foregroundStyle(Color.ink)
+                }
+            }
+            .frame(minHeight: 60)
+        }
+        .buttonStyle(RowButtonStyle())
+        .contextMenu {
+            if car != nil {
+                Button("I parked here", systemImage: "mappin") { model.parkHere() }
+                Button("Remove", systemImage: "trash", role: .destructive) { model.library.edit { $0.park(nil) } }
             }
         }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("car")
     }
 }
 
@@ -220,8 +238,8 @@ struct LocationCard: View {
         let isDenied = model.location.access == .denied
         HStack(spacing: 14) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(isDenied ? "Location is off" : "See the traffic around you")
-                    .font(.row)
+                Text(isDenied ? "Location is off" : "See where you are")
+                    .font(.button)
                     .foregroundStyle(Color.ink)
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)

@@ -19,15 +19,21 @@ final class RoutePlanner {
     private(set) var phase = Phase.loading
     private(set) var routes: [Route] = []
     private(set) var selectedID: Route.ID?
-    private(set) var freeFlowTime: TimeInterval?
+    /// Toplu taşıma seçenekleri
+    private(set) var plans: [TransitPlan] = []
+    private(set) var selectedPlanID: TransitPlan.ID?
+    /// Her yolculuk biçiminin en kısa süresi
+    private(set) var times: [TravelMode: TimeInterval] = [:]
     private(set) var departures: DeparturePlan?
     private(set) var isPlanningDepartures = false
 
-    @ObservationIgnored private let preferences: Preferences
     @ObservationIgnored private let map: MapController
     @ObservationIgnored private let directions: DirectionsService
     @ObservationIgnored private let here: () -> Place?
     @ObservationIgnored private var work: Task<Void, Never>?
+    @ObservationIgnored private var others: Task<Void, Never>?
+    @ObservationIgnored private var cachedRoutes: [TravelMode: [Route]] = [:]
+    @ObservationIgnored private var cachedPlans: [TransitPlan] = []
     @ObservationIgnored private var comparison = Comparison()
 
     /// Seçeneklerin birbirinden ayrıldığı yerler: haritada yalnızca bu parçalar çizilir.
@@ -36,29 +42,31 @@ final class RoutePlanner {
         var parts: [Pair: [[Coordinate]]] = [:]
     }
 
-    init(destination: Place, preferences: Preferences, map: MapController, directions: DirectionsService, here: @escaping () -> Place?) {
+    init(destination: Place, mode: TravelMode?, map: MapController, directions: DirectionsService, here: @escaping () -> Place?) {
         self.destination = destination
-        self.preferences = preferences
         self.map = map
         self.directions = directions
         self.here = here
         // Yakın yere arabayla gitmek önerilmez.
         let distance = here().map { $0.coordinate.distance(to: destination.coordinate) } ?? .infinity
-        mode = distance < 900 ? .walking : .driving
+        self.mode = mode ?? (distance < 900 ? .walking : .driving)
     }
 
     var selected: Route? { routes.first { $0.id == selectedID } }
 
     var start: Place? { origin ?? here() }
 
-    /// Trafik etkisi yalnızca en hızlı rotada anlamlıdır; uzun seçenekte fark yoldan da gelir.
+    var selectedPlan: TransitPlan? { plans.first { $0.id == selectedPlanID } }
+
     func estimate(for route: Route) -> TravelEstimate? {
-        guard mode == .driving, route.id == routes.first?.id, let freeFlowTime else { return nil }
-        return TravelEstimate(travelTime: route.travelTime, freeFlowTime: freeFlowTime)
+        route.freeFlowTime.map { TravelEstimate(travelTime: route.travelTime, freeFlowTime: $0) }
     }
 
     func setOrigin(_ place: Place?) {
         origin = place
+        cachedRoutes = [:]
+        cachedPlans = []
+        times = [:]
         load()
     }
 
@@ -74,15 +82,24 @@ final class RoutePlanner {
         draw(animated: false)
     }
 
+    func selectPlan(_ id: TransitPlan.ID) {
+        guard id != selectedPlanID else { return }
+        selectedPlanID = id
+        drawPlan()
+    }
+
     func cancel() {
         work?.cancel()
+        others?.cancel()
     }
 
     func load() {
         work?.cancel()
+        others?.cancel()
         routes = []
+        plans = []
         selectedID = nil
-        freeFlowTime = nil
+        selectedPlanID = nil
         departures = nil
         isPlanningDepartures = false
         map.clearRoutes()
@@ -94,35 +111,64 @@ final class RoutePlanner {
         phase = .loading
         map.showEndpoints(origin: origin?.coordinate, destination: destination)
         fit([start.coordinate, destination.coordinate])
-        work = Task { await run(from: start) }
+        work = Task { await run(from: start.coordinate) }
     }
 
-    private func run(from start: Place) async {
+    private func run(from start: Coordinate) async {
         do {
-            let found = try await directions.routes(from: start, to: destination, mode: mode, preferences: preferences.routing)
-            try Task.checkCancellation()
-            let best = Array(found.prefix(3))
-            comparison = await Self.compare(best)
-            try Task.checkCancellation()
-            routes = best
-            selectedID = routes.first?.id
-            phase = .ready
-            draw(animated: true)
-            fit(routes.flatMap(\.path.coordinates))
-        } catch is CancellationError {
-            return
+            if mode == .transit {
+                if cachedPlans.isEmpty { cachedPlans = try await directions.transit(from: start, to: destination.coordinate) }
+                try Task.checkCancellation()
+                plans = Array(cachedPlans.sorted { $0.duration < $1.duration }.prefix(4))
+                times[.transit] = plans.first?.duration
+                selectedPlanID = plans.first?.id
+                phase = .ready
+                drawPlan()
+            } else {
+                let found: [Route]
+                if let cached = cachedRoutes[mode] { found = cached } else {
+                    found = try await directions.routes(from: start, to: destination.coordinate, mode: mode)
+                }
+                try Task.checkCancellation()
+                cachedRoutes[mode] = found
+                let best = Array(found.prefix(3))
+                times[mode] = best.first?.travelTime
+                comparison = await Self.compare(best)
+                try Task.checkCancellation()
+                routes = best
+                selectedID = best.first?.id
+                phase = .ready
+                draw(animated: true)
+                fit(best.flatMap(\.path.coordinates))
+            }
         } catch {
-            if !Task.isCancelled { phase = .failed(error.localizedDescription) }
-            return
+            if !Task.isCancelled { phase = .failed(Web.Failure(error).localizedDescription) }
         }
-        guard mode == .driving, let fastest = routes.first else { return }
-        freeFlowTime = try? await directions.travelTime(
-            from: start, to: destination, mode: mode, preferences: preferences.routing,
-            departure: TravelEstimate.freeFlowDate(after: .now)
-        )
-        // Çok kısa yolda çıkış saati fark etmez.
-        guard !Task.isCancelled, fastest.travelTime > 600 else { return }
-        await planDepartures(from: start, now: fastest.travelTime)
+        guard !Task.isCancelled else { return }
+        others = Task { await loadOthers(from: start) }
+        // Çok kısa yolda çıkış saati fark etmez; trafik bilinmiyorsa da her saat aynıdır.
+        if mode == .driving, directions.knowsTraffic, let fastest = routes.first, fastest.travelTime > 600 {
+            await planDepartures(from: start, now: fastest.travelTime)
+        }
+    }
+
+    /// Öteki yolculuk biçimlerinin süreleri, düğmelerinde görünsün diye sırayla alınır.
+    private func loadOthers(from start: Coordinate) async {
+        let distance = start.distance(to: destination.coordinate)
+        for other in TravelMode.allCases where other != mode && times[other] == nil {
+            guard !Task.isCancelled else { return }
+            let reach: Double = switch other { case .driving: .infinity; case .transit: 150_000; case .walking: 25_000; case .cycling: 60_000 }
+            guard distance < reach, other != .transit || distance > 600 else { continue }
+            if other == .transit {
+                guard let found = try? await directions.transit(from: start, to: destination.coordinate), !Task.isCancelled else { continue }
+                cachedPlans = found
+                times[other] = found.map(\.duration).min()
+            } else {
+                guard let found = try? await directions.routes(from: start, to: destination.coordinate, mode: other), !Task.isCancelled else { continue }
+                cachedRoutes[other] = found
+                times[other] = found.first?.travelTime
+            }
+        }
     }
 
     /// Uzun rotada binlerce nokta karşılaştırılır; arka planda yapılır.
@@ -137,17 +183,15 @@ final class RoutePlanner {
         return comparison
     }
 
-    private func planDepartures(from start: Place, now: TimeInterval) async {
+    private func planDepartures(from start: Coordinate, now: TimeInterval) async {
         isPlanningDepartures = true
         defer { isPlanningDepartures = false }
         let dates = DeparturePlan.dates(from: .now)
         let slots = await withTaskGroup(of: DeparturePlan.Slot?.self) { group in
             for date in dates.dropFirst() {
                 group.addTask {
-                    let time = try? await self.directions.travelTime(
-                        from: start, to: self.destination, mode: self.mode, preferences: self.preferences.routing, departure: date
-                    )
-                    return time.map { DeparturePlan.Slot(date: date, travelTime: $0) }
+                    let time = try? await self.directions.estimate(from: start, to: self.destination.coordinate, departure: date)
+                    return time.map { DeparturePlan.Slot(date: date, travelTime: $0.travelTime) }
                 }
             }
             var slots = [DeparturePlan.Slot(date: dates[0], travelTime: now)]
@@ -163,16 +207,24 @@ final class RoutePlanner {
 
     func redraw() {
         guard phase == .ready else { return }
+        if mode == .transit { return drawPlan() }
         map.showEndpoints(origin: origin?.coordinate, destination: destination)
         draw(animated: false)
         fit(routes.flatMap(\.path.coordinates))
+    }
+
+    private func drawPlan() {
+        guard let plan = selectedPlan else { return }
+        map.show(transit: plan)
+        map.showEndpoints(origin: origin?.coordinate, destination: destination, stops: plan.rides.flatMap { [$0.from.coordinate, $0.to.coordinate] })
+        fit(plan.legs.flatMap(\.path))
     }
 
     private func draw(animated: Bool) {
         guard let selectedID else { return }
         let lines = routes.map { route in
             RouteLine(
-                route, isSelected: route.id == selectedID,
+                route: route, isSelected: route.id == selectedID,
                 parts: comparison.parts[.init(route: route.id, other: selectedID)] ?? [],
                 label: TripText.current.durationText(route.travelTime)
             )

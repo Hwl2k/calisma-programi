@@ -16,13 +16,13 @@ final class Commute {
     @ObservationIgnored private let directions: DirectionsService
     @ObservationIgnored private var keys: [PlaceLibrary.Shortcut: Key] = [:]
     @ObservationIgnored private var tasks: [PlaceLibrary.Shortcut: Task<Void, Never>] = [:]
-    @ObservationIgnored private var freeFlow: [Key: TimeInterval] = [:]
 
     /// Aynı yer, aynı bölge ve aynı üç dakika içinde ikinci kez sorulmaz.
     private struct Key: Hashable {
         var place: Place.ID
         var latitude: Int, longitude: Int
         var routing: RoutePreferences
+        var hasTraffic: Bool
         var slot: Int
     }
 
@@ -30,7 +30,7 @@ final class Commute {
         self.directions = directions
     }
 
-    func refresh(_ library: PlaceLibrary, from origin: Coordinate?, routing: RoutePreferences) {
+    func refresh(_ library: PlaceLibrary, from origin: Coordinate?, routing: RoutePreferences, key trafficKey: String?) {
         for shortcut in PlaceLibrary.Shortcut.allCases {
             guard let place = library[shortcut], let origin else {
                 keys[shortcut] = nil
@@ -44,7 +44,9 @@ final class Commute {
             }
             let key = Key(
                 place: place.id, latitude: Int(origin.latitude * 200), longitude: Int(origin.longitude * 200),
-                routing: routing, slot: Int(Date.now.timeIntervalSinceReferenceDate / 180)
+                routing: routing, hasTraffic: trafficKey != nil,
+                // Trafik bilinmiyorsa süre değişmez; yarım saatte bir yeter.
+                slot: Int(Date.now.timeIntervalSinceReferenceDate / (trafficKey == nil ? 1800 : 180))
             )
             guard keys[shortcut] != key else { continue }
             if keys[shortcut]?.place != key.place { status[shortcut] = nil }
@@ -55,23 +57,11 @@ final class Commute {
     }
 
     private func load(_ shortcut: PlaceLibrary.Shortcut, place: Place, origin: Coordinate, key: Key) async {
-        let start = Place(name: "", address: "", coordinate: origin)
-        guard let now = try? await directions.travelTime(from: start, to: place, mode: .driving, preferences: key.routing) else {
+        guard let estimate = try? await directions.estimate(from: origin, to: place.coordinate) else {
             // Bir sonraki turda yeniden denenir.
             if keys[shortcut] == key { keys[shortcut] = nil }
             return
         }
-        guard !Task.isCancelled else { return }
-        var dayKey = key
-        dayKey.slot = 0
-        status[shortcut] = .estimate(TravelEstimate(travelTime: now, freeFlowTime: freeFlow[dayKey]))
-        if freeFlow[dayKey] == nil {
-            let night = try? await directions.travelTime(
-                from: start, to: place, mode: .driving, preferences: key.routing, departure: TravelEstimate.freeFlowDate(after: .now)
-            )
-            guard let night, !Task.isCancelled else { return }
-            freeFlow[dayKey] = night
-            status[shortcut] = .estimate(TravelEstimate(travelTime: now, freeFlowTime: night))
-        }
+        if !Task.isCancelled { status[shortcut] = .estimate(estimate) }
     }
 }

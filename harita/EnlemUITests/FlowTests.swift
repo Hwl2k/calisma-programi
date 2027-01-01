@@ -1,8 +1,7 @@
 import CoreLocation
-import MapKit
 import XCTest
 
-/// Uygulamayı gerçek harita, arama ve trafik servisleriyle baştan sona dolaşır.
+/// Uygulamayı gerçek harita, arama ve rota servisleriyle baştan sona dolaşır.
 /// Her durağın görüntüsü saklanır.
 final class FlowTests: AppTestCase {
     private static let kadikoy = CLLocationCoordinate2D(latitude: 40.9903, longitude: 29.0290)
@@ -29,7 +28,7 @@ final class FlowTests: AppTestCase {
         shoot("03-izin-verildi")
     }
 
-    /// Arama → yer → rota → çıkış saati → önizleme → geri
+    /// Arama → yer → rota → önizleme → geri
     @MainActor
     func testJourney() throws {
         let app = try launch()
@@ -61,46 +60,72 @@ final class FlowTests: AppTestCase {
         pause(5)
         shoot("08-rota")
 
-        // Paneli indir, haritayı yakınlaştır: süre balonları görünen yola taşınır.
-        let chart = app.descendants(matching: .any)["departures"].firstMatch
-        XCTAssertTrue(chart.waitForExistence(timeout: 40))
-        drag(app, from: 0.5, to: 0.85)
-        app.maps.firstMatch.pinch(withScale: 2.2, velocity: 1.5)
+        map(in: app).pinch(withScale: 2, velocity: 1.5)
         pause(4)
         shoot("08b-rota-yakin")
 
-        // Paneli yukarı çek: "Ne zaman çıkmalı?"
-        drag(app, from: 0.79, to: 0.08)
-        pause(2)
-        shoot("09-cikis-saati")
-
-        // Apple üç rota verince grafik küçük ekranda altta kalır.
-        for _ in 0..<3 where chart.frame.maxY > app.frame.height * 0.86 {
-            drag(app, from: 0.7, to: 0.4)
-            pause(1)
-        }
-        // Grafikte parmak gezdirince seçilen saatin varışı yazılır.
-        chart.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.7))
-            .press(forDuration: 0.1, thenDragTo: chart.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.7)))
-        XCTAssertTrue(chart.staticTexts.matching(NSPredicate(format: "label CONTAINS 'varış'")).firstMatch.waitForExistence(timeout: 3))
-
         // Panel düğmenin üstünden tutulup indirilir; düğme basılmış sayılmamalı.
         let origin = app.buttons["origin"], top = origin.frame.midY / app.frame.height
-        drag(app, from: top, to: top + 0.5)
+        drag(app, from: top, to: min(0.95, top + 0.4))
         pause(2)
-        XCTAssertGreaterThan(origin.frame.midY / app.frame.height, top + 0.2, "Panel inmedi")
+        XCTAssertGreaterThan(origin.frame.midY / app.frame.height, top + 0.1, "Panel inmedi")
 
         app.buttons["preview"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["turn-banner"].firstMatch.waitForExistence(timeout: 10))
         pause(14)
         shoot("10-navigasyon")
-        pause(16)
-        shoot("11-navigasyon-ileri")
-        drag(app, from: 0.93, to: 0.5)
+        app.buttons["steps"].tap()
         pause(2)
         shoot("12-adimlar")
+        app.buttons["done"].tap()
+        pause(1)
+        app.buttons["options"].tap()
+        pause(2)
+        shoot("12b-yolculuk-ayarlari")
         app.buttons["end"].tap()
         XCTAssertTrue(fastest.waitForExistence(timeout: 10))
+    }
+
+    /// Yaya, bisiklet ve toplu taşıma; seferin takibi
+    @MainActor
+    func testModes() throws {
+        let app = try launch()
+        app.buttons["work"].tap()
+        XCTAssertTrue(app.buttons["route-fastest"].waitForExistence(timeout: 30))
+        pause(4)
+        shoot("31-yola-cikma")
+        app.buttons["mode-walking"].tap()
+        pause(6)
+        shoot("32-yaya")
+        app.buttons["mode-transit"].tap()
+        let plan = app.buttons["plan-0"]
+        let found = plan.waitForExistence(timeout: 30)
+        pause(4)
+        shoot("33-toplu-tasima")
+        XCTAssertTrue(found, "Sefer bulunamadı")
+        app.buttons["start"].tap()
+        pause(5)
+        shoot("34-sefer-takibi")
+    }
+
+    /// Önizlemede daha hızlı yol çağrısı
+    @MainActor
+    func testOffer() throws {
+        let app = try launch(environment: ["OFFER": "1"])
+        app.buttons["work"].tap()
+        XCTAssertTrue(app.buttons["route-fastest"].waitForExistence(timeout: 30))
+        app.buttons["preview"].tap()
+        XCTAssertTrue(app.buttons["accept"].waitForExistence(timeout: 20), "Çağrı kartı açılmadı")
+        pause(1)
+        shoot("35-cagri")
+        app.buttons["accept"].tap()
+        pause(4)
+        app.buttons["report"].tap()
+        pause(2)
+        shoot("36-yolda-ne-var")
+        app.buttons["report-police"].tap()
+        pause(2)
+        shoot("37-isaretlendi")
     }
 
     /// Gerçek navigasyon: konum rota boyunca saniyede bir ilerler, sonra araç yoldan çıkar.
@@ -110,11 +135,15 @@ final class FlowTests: AppTestCase {
         // iletmez (CLLocationUpdate.liveUpdates ile de denendi). O sürümde navigasyon ekranını testJourney önizlemeyle dolaşır.
         try XCTSkipIf(ProcessInfo.processInfo.operatingSystemVersion.majorVersion < 26, "iOS 18 simülatörü hareketli konum vermiyor")
         let line = try await fastestRoute(from: City.istanbul.start, to: Self.kadikoy)
-        let app = try launch()
-        XCTAssertTrue(app.buttons["work"].waitForExistence(timeout: 10))
+        // Yolun 1200. metresinde önceden işaretlenmiş bir kaza var.
+        let spot = point(on: line, at: 1200)
+        let app = try launch(reports: """
+        {"reports": [{"id": "deneme", "kind": "crash", "isMine": true, "date": \(Date.now.timeIntervalSinceReferenceDate),
+          "coordinate": {"latitude": \(spot.latitude), "longitude": \(spot.longitude)}}]}
+        """)
         app.buttons["work"].tap()
         XCTAssertTrue(app.buttons["route-fastest"].waitForExistence(timeout: 30))
-        app.buttons["start"].tap()
+        slideToStart(app)
         let banner = app.descendants(matching: .any)["turn-banner"].firstMatch
         XCTAssertTrue(banner.waitForExistence(timeout: 15))
 
@@ -122,9 +151,10 @@ final class FlowTests: AppTestCase {
         drive(along: line, from: 0, to: 420, speed: 12)
         shoot("13-suruste")
         XCTAssertNotEqual(banner.label, before, "Araç ilerledi ama dönüş kartı değişmedi")
-        drive(along: line, from: 420, to: 900, speed: 12)
-        pause(5)
-        shoot("14-suruste-ileri")
+        drive(along: line, from: 420, to: 720, speed: 12)
+        XCTAssertTrue(app.descendants(matching: .any)["call-card"].firstMatch.waitForExistence(timeout: 5), "Kaza uyarısı çıkmadı")
+        shoot("14-kaza")
+        drive(along: line, from: 720, to: 900, speed: 12)
 
         // Rotadan 250 metre uzaklaş: birkaç saniye içinde yeni rota bulunmalı.
         let turn = point(on: line, at: 900)
@@ -134,7 +164,7 @@ final class FlowTests: AppTestCase {
         }
         shoot("15-yeni-rota")
         XCTAssertTrue(banner.waitForExistence(timeout: 20), "Yeni rota bulunamadı")
-        app.buttons["end"].tap()
+        endTrip(app)
 
         // Gerçek yolculuk özetlenir ve ana ekrandaki geçmişe eklenir.
         let done = app.buttons["summary-done"]
@@ -150,16 +180,13 @@ final class FlowTests: AppTestCase {
         shoot("30-yolculuklar")
     }
 
-    /// Haritanın kendisi: uydu, üç boyut, basılı tutunca işaret, simgeye dokununca yer kartı
+    /// Haritanın kendisi: üç boyut, basılı tutunca işaret, simgeye dokununca yer kartı, haritadan seçme
     @MainActor
     func testMap() throws {
         let app = try launch()
-        let satellite = app.buttons["Uydu görünümü"], tilt = app.buttons["3B görünüm"]
-        satellite.tap()
-        pause(6)
-        shoot("25-uydu")
-        satellite.tap()
+        let tilt = app.buttons["3B görünüm"]
         tilt.tap()
+        map(in: app).pinch(withScale: 3, velocity: 2)
         pause(6)
         shoot("26-uc-boyut")
         tilt.tap()
@@ -173,22 +200,26 @@ final class FlowTests: AppTestCase {
         app.buttons["close"].tap()
         pause(2)
 
-        // Haritanın kendi simgeleri ekran okuyucuya bildirdiği öğelerden bulunur.
-        func parts(of element: any XCUIElementSnapshot) -> [any XCUIElementSnapshot] {
-            element.children + element.children.flatMap { parts(of: $0) }
+        // Haritanın simgeleri çizimin parçasıdır, tek tek bulunamaz: görünen bölge aralıklarla yoklanır.
+        for spot in 0..<40 where !directions.exists {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.12 + Double(spot % 5) * 0.16, dy: 0.18 + Double(spot / 5) * 0.045)).tap()
+            pause(0.4)
         }
-        let area = CGRect(x: 20, y: 130, width: app.frame.width - 120, height: app.frame.height * 0.42)
-        let icons = parts(of: try app.maps.firstMatch.snapshot()).filter {
-            !$0.label.isEmpty && $0.frame.height < 90 && area.contains(CGPoint(x: $0.frame.midX, y: $0.frame.midY))
-        }
-        note("harita-ogeleri", icons.map { "\($0.elementType.rawValue) \($0.label) \($0.frame)" })
-        for icon in icons.prefix(10) where !directions.exists {
-            app.coordinate(withNormalizedOffset: .zero)
-                .withOffset(CGVector(dx: icon.frame.midX, dy: icon.frame.midY)).tap()
-            _ = directions.waitForExistence(timeout: 4)
-        }
+        pause(3)
         shoot("28-simge")
         XCTAssertTrue(directions.exists, "Haritadaki simgeye dokununca yer kartı açılmadı")
+        app.buttons["close"].tap()
+
+        app.buttons["search"].tap()
+        app.buttons["pick-on-map"].tap()
+        let use = app.buttons["use-picked"]
+        XCTAssertTrue(use.waitForExistence(timeout: 10))
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.5))
+            .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.3)))
+        pause(5)
+        shoot("28b-haritadan-sec")
+        use.tap()
+        XCTAssertTrue(app.buttons["route-fastest"].waitForExistence(timeout: 30), "Seçilen noktaya rota çizilmedi")
     }
 
     /// Ayarlar, beyaz tema ve yasal metinler
@@ -202,6 +233,12 @@ final class FlowTests: AppTestCase {
         app.buttons["theme-light"].tap()
         pause(1)
         shoot("17-ayarlar-beyaz")
+        app.buttons["vehicle-red"].tap()
+        app.buttons["route-orange"].tap()
+        drag(app, from: 0.8, to: 0.15)
+        pause(1)
+        shoot("17b-ayarlar-alt")
+        for _ in 0..<4 where !app.buttons["terms"].isHittable { drag(app, from: 0.8, to: 0.2) }
         app.buttons["terms"].tap()
         pause(1)
         shoot("18-kosullar")

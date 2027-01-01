@@ -1,35 +1,69 @@
 import EnlemCore
 import SwiftUI
 
-/// Yolculuk bitince açılan özet: süre, yol, hız ve durarak geçen zaman.
+/// Yol sonu: kaç kilometre, ne kadar sürdü, bu ay toplam ne yapıldı.
 struct TripSummaryPanel: View {
     let trip: TripRecord
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// Sayılar sıfırdan gerçek değerlerine yuvarlanır, çubuk dolar.
+    /// Sayılar sıfırdan gerçek değerlerine yuvarlanır.
     @State private var isShown = false
 
     var body: some View {
-        let text = TripText.current
+        let text = TripText.current, month = model.trips.thisMonth, distance = text.distance(isShown ? trip.distance : 0)
         VStack(spacing: 0) {
-            PanelHeader(title: trip.destination, subtitle: times, symbol: trip.hasArrived ? "checkmark" : "flag.fill")
+            HStack(spacing: 14) {
+                Image(systemName: trip.hasArrived ? "checkmark" : "flag.fill")
+                    .font(.system(size: 21, weight: .bold)).foregroundStyle(Color.onAction)
+                    .frame(width: 54, height: 54).background(Color.action, in: .circle)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(trip.hasArrived ? "You made it" : "Trip ended").font(.heading).foregroundStyle(Color.ink)
+                    Text(verbatim: trip.destination + ", " + times).font(.detail).foregroundStyle(Color.inkSecondary).lineLimit(1)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, Metrics.edge)
+            .padding(.top, 26)
             ScrollView {
-                VStack(spacing: 14) {
-                    HStack(alignment: .center, spacing: 12) {
-                        MeasureText(parts: text.duration(isShown ? trip.duration : 0))
-                            .foregroundStyle(Color.ink)
+                VStack(spacing: 16) {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text(verbatim: distance.value).font(.system(size: 62, weight: .bold)).contentTransition(.numericText())
+                        Text(verbatim: distance.unit).font(.system(size: 26, weight: .bold))
                         Spacer(minLength: 0)
                         if let comparison { Text(verbatim: comparison).modifier(Pill(color: .inkSecondary)) }
                     }
+                    .monospacedDigit()
+                    .foregroundStyle(Color.ink)
                     HStack(spacing: 10) {
-                        stat("Distance", text.distance(isShown ? trip.distance : 0))
-                        stat("Average", text.speed(isShown ? trip.averageSpeed : 0))
-                        stat("Top speed", text.speed(isShown ? trip.topSpeed : 0))
+                        stat("Duration", text.durationText(trip.duration))
+                        stat("Average", text.speed(trip.averageSpeed).text)
+                        stat("Stopped", trip.stopped < 30 ? "0" : text.durationText(trip.stopped))
                     }
-                    movement
+                    Rectangle().fill(Color.hairline).frame(height: 1)
+                    HStack {
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text("This month").font(.button).foregroundStyle(Color.ink)
+                            Text("\(month.count) trips").font(.detail).foregroundStyle(Color.inkSecondary)
+                        }
+                        Spacer()
+                        Text(verbatim: text.distance(month.distance).text).font(.figure).foregroundStyle(Color.ink)
+                    }
+                    .accessibilityElement(children: .combine)
+                    if model.library.library.parked?.name == trip.destination {
+                        HStack(spacing: 14) {
+                            SymbolTile(symbol: "parkingsign", size: 48)
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text("Your car's spot is saved").font(.button).foregroundStyle(Color.ink)
+                                Text("I'll walk you back to it").font(.detail).foregroundStyle(Color.inkSecondary)
+                            }
+                            Spacer(minLength: 0)
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
                 }
                 .padding(.horizontal, Metrics.edge)
-                .padding(.bottom, 12)
+                .padding(.vertical, 10)
             }
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize)
@@ -57,47 +91,27 @@ struct TripSummaryPanel: View {
         return delay < 0 ? String(localized: "\(amount) faster than planned") : String(localized: "\(amount) longer than planned")
     }
 
-    private func stat(_ title: LocalizedStringKey, _ value: Measure) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.note).foregroundStyle(Color.inkSecondary).lineLimit(1).minimumScaleFactor(0.7)
-            MeasureText(parts: [value], font: .figure, unitFont: .note).foregroundStyle(Color.ink)
+    private func stat(_ title: LocalizedStringKey, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(.detail).foregroundStyle(Color.inkSecondary)
+            Text(verbatim: value).font(.button).monospacedDigit().foregroundStyle(Color.ink)
         }
-        .padding(14)
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .card()
         .accessibilityElement(children: .combine)
     }
-
-    /// Yolda ve durarak geçen sürenin payı
-    private var movement: some View {
-        let share = trip.duration > 0 ? 1 - trip.stopped / trip.duration : 1
-        return VStack(spacing: 10) {
-            GeometryReader { area in
-                Capsule().fill(Color.surfacePressed)
-                    .overlay(alignment: .leading) {
-                        Capsule().fill(Color.routeLine).frame(width: area.size.width * (isShown ? share : 0))
-                    }
-            }
-            .frame(height: 6)
-            .accessibilityHidden(true)
-            HStack {
-                Text("Moving \(TripText.current.durationText(trip.duration - trip.stopped))")
-                Spacer()
-                if trip.stopped >= 30 { Text("Stopped \(TripText.current.durationText(trip.stopped))") }
-            }
-            .font(.note).monospacedDigit().foregroundStyle(Color.inkSecondary)
-        }
-        .padding(14)
-        .card()
-    }
 }
 
-/// Ana ekrandaki geçmiş: bu haftanın toplamı ve son yolculuklar
+/// Ana ekrandaki geçmiş: bu ayın toplamı ve son yolculuklar
 struct TripHistory: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        let week = model.trips.thisWeek, text = TripText.current
+        let month = model.trips.thisMonth, text = TripText.current
         VStack(spacing: 6) {
             HStack {
                 SectionTitle("Trips")
@@ -107,11 +121,11 @@ struct TripHistory: View {
                 }
                 .buttonStyle(RowButtonStyle())
             }
-            if week.count > 0 {
+            if month.count > 0 {
                 HStack(alignment: .firstTextBaseline) {
-                    Text("This week").font(.detail).foregroundStyle(Color.inkSecondary)
+                    Text("This month").font(.detail).foregroundStyle(Color.inkSecondary)
                     Spacer()
-                    Text(verbatim: text.distance(week.distance).text + " · " + text.durationText(week.duration))
+                    Text(verbatim: text.distance(month.distance).text + " · " + text.durationText(month.duration))
                         .font(.row).monospacedDigit().foregroundStyle(Color.ink)
                 }
                 .padding(16)
@@ -121,7 +135,7 @@ struct TripHistory: View {
             ForEach(model.trips.log.trips.prefix(4)) { trip in
                 Button { model.showTrip(trip) } label: {
                     PlaceRow(
-                        symbol: "point.topleft.down.to.point.bottomright.curvepath", tone: .neutral, title: trip.destination,
+                        symbol: "point.topleft.down.to.point.bottomright.curvepath", title: trip.destination,
                         subtitle: trip.start.formatted(.dateTime.day().month().hour().minute()) + " · " + text.durationText(trip.duration),
                         trailing: text.distance(trip.distance).text
                     )

@@ -126,7 +126,7 @@ public struct RoutePath: Hashable, Sendable {
         }
     }
 
-    private func slice(from start: Double, to end: Double) -> [Coordinate] {
+    public func slice(from start: Double, to end: Double) -> [Coordinate] {
         let start = max(0, start), end = min(length, end)
         let first = segment(containing: start) + 1, last = segment(containing: end)
         return [coordinate(at: start)] + (first <= last ? coordinates[first...last] : []) + [coordinate(at: end)]

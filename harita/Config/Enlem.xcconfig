@@ -1,7 +1,7 @@
 // Uygulamanın kimliği tek yerde: ad, paket kimliği ve sürüm yalnızca buradan değişir.
 
 // Telefonda simgenin altında görünen ad
-APP_DISPLAY_NAME = Enlem
+APP_DISPLAY_NAME = Walt
 
 // App Store'daki benzersiz kimlik. İlk yüklemeden sonra BİR DAHA DEĞİŞTİRİLEMEZ.
 APP_BUNDLE_ID = com.hwl2k.enlem

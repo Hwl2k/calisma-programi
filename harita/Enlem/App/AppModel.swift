@@ -1,5 +1,4 @@
 import EnlemCore
-import MapKit
 import Observation
 import SwiftUI
 
@@ -21,27 +20,37 @@ final class AppModel {
         case search(SearchPurpose)
         case results(SearchResults)
         case place(Place)
+        /// Haritayı kaydırarak nokta seçme
+        case pick(SearchPurpose)
         case route
         case navigation
+        case transit
         case summary(TripRecord)
     }
 
-    let preferences = Preferences()
+    let preferences: Preferences
     let library = LibraryStore(file: AppModel.placesFile)
     let trips = TripStore(file: AppModel.placesFile.deletingPathExtension().appendingPathExtension("trips.json"))
     let location = LocationService()
     let search = PlaceSearch()
     let panel = PanelState()
     let commute: Commute
+    let alerts: AlertService
     @ObservationIgnored let map = MapController()
-    @ObservationIgnored private let directions = DirectionsService()
+    @ObservationIgnored private let directions: DirectionsService
 
     private(set) var screen = Screen.home
     private(set) var planner: RoutePlanner?
     private(set) var navigation: NavigationSession?
-    private(set) var tracking = MKUserTrackingMode.none
+    private(set) var transit: TransitSession?
+    private(set) var tracking = Tracking.none
     private(set) var isTilted = false
-    private(set) var isSatellite = false
+    /// Haritanın baktığı yön (derece); pusula için
+    private(set) var mapHeading = 0.0
+    private(set) var isNight = false
+    /// Haritadan seçerken ortadaki noktanın adresi
+    private(set) var picked: Place?
+    var showsSettings = false
     /// Haritadan seçilen yer ya da arama yüklenirken
     private(set) var isLoading = false
     var notice: String?
@@ -59,17 +68,56 @@ final class AppModel {
     }
 
     init() {
+        let preferences = Preferences()
+        self.preferences = preferences
+        directions = DirectionsService(preferences: preferences)
         commute = Commute(directions: directions)
+        alerts = AlertService(
+            file: AppModel.placesFile.deletingPathExtension().appendingPathExtension("reports.json"), preferences: preferences
+        )
         map.onGesture = { [weak self] in self?.navigation?.userMovedMap() }
         map.onTrackingChange = { [weak self] in self?.tracking = $0 }
         map.onSelectRoute = { [weak self] in self?.planner?.select($0) }
         map.onSelectPlace = { [weak self] in self?.show($0) }
         map.onSelectFeature = { [weak self] in self?.showFeature($0) }
         map.onLongPress = { [weak self] in self?.dropPin(at: $0) }
+        map.onRotate = { [weak self] heading in
+            guard let self, abs(heading - self.mapHeading) > 1 else { return }
+            self.mapHeading = heading
+        }
+        map.onSettle = { [weak self] in self?.mapDidSettle(at: $0) }
         location.onHeading = { [weak self] in self?.map.setUserHeading($0) }
+        location.onMove = { [weak self] in
+            self?.map.setUser($0)
+            self?.transit?.move(to: $0)
+        }
         panel.onSettle = { [weak self] in self?.map.panelHeight = $0 }
-        map.apply { $0.showsTraffic = preferences.showsTraffic }
+        updateNight()
+        applyLook()
         location.start()
+    }
+
+    /// Ayarlardaki renk, trafik ve araç haritaya işlenir.
+    func applyLook() {
+        map.apply {
+            $0.isDark = style == .dark
+            $0.showsTraffic = preferences.showsTraffic
+            $0.trafficKey = preferences.trafficKey
+            $0.routeColor = preferences.routeColor.hex
+        }
+    }
+
+    var style: UIUserInterfaceStyle {
+        switch preferences.theme {
+        case .auto: isNight ? .dark : .light
+        case .dark: .dark
+        case .light: .light
+        }
+    }
+
+    func updateNight() {
+        let night = Daylight.isNight(at: location.place ?? MapController.fallback, .now)
+        if night != isNight { isNight = night }
     }
 
     // MARK: Konum
@@ -83,6 +131,7 @@ final class AppModel {
 
     /// Ana ekrandaki süreler tazelenir; konum bulunmadan açılmış rota da konum gelince hesaplanır.
     func locationDidChange() {
+        updateNight()
         if screen == .home { refreshCommute() }
         if screen == .route, let planner, planner.phase == .needsOrigin { planner.load() }
     }
@@ -92,7 +141,7 @@ final class AppModel {
         switch location.access {
         case .undetermined: location.requestAccess()
         case .denied: notice = String(localized: "Location is off. You can turn it on in Settings.")
-        case .approximate, .precise: map.track(tracking == .follow ? .followWithHeading : .follow)
+        case .approximate, .precise: map.track(tracking == .follow ? .heading : .follow)
         }
     }
 
@@ -106,7 +155,7 @@ final class AppModel {
 
     func setTraffic(_ on: Bool) {
         preferences.showsTraffic = on
-        map.apply { $0.showsTraffic = on }
+        applyLook()
     }
 
     func setTilted(_ on: Bool) {
@@ -114,22 +163,12 @@ final class AppModel {
         map.apply { $0.isTilted = on }
     }
 
-    func setSatellite(_ on: Bool) {
-        isSatellite = on
-        map.apply { $0.isSatellite = on }
-    }
-
-    func setDark(_ on: Bool) {
-        guard map.look.isDark != on else { return }
-        map.apply { $0.isDark = on }
-        if let planner, screen == .route { planner.redraw() }
-    }
-
     // MARK: Ekranlar
 
     private func go(to next: Screen, remembering: Bool = true) {
         loading?.cancel()
         isLoading = false
+        showsSettings = false
         if remembering { history.append(screen) }
         withAnimation(.panel) {
             screen = next
@@ -149,38 +188,34 @@ final class AppModel {
         case .home:
             history = []
             map.clearPlaces()
+            if location.isAuthorized { map.track(.follow) }
         case let .results(results):
             showOnMap(results.places)
         case let .place(place):
             focus(on: place)
-        case .search, .route, .navigation, .summary:
+        case .search, .pick, .route, .navigation, .transit, .summary:
             break
         }
     }
 
     func openSearch(_ purpose: SearchPurpose = .destination) {
         search.query = ""
-        search.focus(on: map.visibleRegion)
+        search.center = map.center
         go(to: .search(purpose))
     }
 
     // MARK: Arama
 
-    func pick(_ suggestion: PlaceSearch.Suggestion, for purpose: SearchPurpose) {
-        let region = map.visibleRegion
-        load(title: suggestion.title, for: purpose) { [search] in try await search.places(for: suggestion, near: region) }
-    }
-
     func submitSearch(for purpose: SearchPurpose) {
         let text = search.query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
-        let region = map.visibleRegion
-        load(title: text, for: purpose) { [search] in try await search.places(matching: text, near: region) }
+        let center = map.center
+        load(title: text, for: purpose) { [search] in try await search.places(matching: text, near: center) }
     }
 
     func pick(_ category: PlaceCategory, for purpose: SearchPurpose = .destination) {
-        let region = map.visibleRegion
-        load(title: category.title, for: purpose) { [search] in try await search.places(in: category, near: region) }
+        let center = map.center
+        load(title: category.title, for: purpose) { [search] in try await search.places(in: category, near: center) }
     }
 
     private func load(title: String, for purpose: SearchPurpose, _ find: @escaping () async throws -> [Place]) {
@@ -196,7 +231,7 @@ final class AppModel {
                 } else if places.isEmpty {
                     notice = String(localized: "Nothing found here. Move the map or try another search.")
                 } else {
-                    let results = SearchResults(title: title, places: Array(sorted(places).prefix(25)))
+                    let results = SearchResults(title: title, places: Array(places.prefix(25)))
                     go(to: .results(results))
                     showOnMap(results.places)
                 }
@@ -206,11 +241,6 @@ final class AppModel {
                 }
             }
         }
-    }
-
-    private func sorted(_ places: [Place]) -> [Place] {
-        guard let origin = location.latest.map({ Coordinate($0.coordinate) }) else { return places }
-        return places.sorted { $0.coordinate.distance(to: origin) < $1.coordinate.distance(to: origin) }
     }
 
     /// Aramadan seçilen yerin nereye yazılacağı, aramanın neden açıldığına bağlıdır.
@@ -227,7 +257,35 @@ final class AppModel {
             history = []
             go(to: .home, remembering: false)
             refreshCommute()
+            if location.isAuthorized { map.track(.follow) }
         }
+    }
+
+    // MARK: Haritadan seçme
+
+    func openPicker(for purpose: SearchPurpose) {
+        history.removeAll { $0 == .search(purpose) }
+        go(to: .pick(purpose), remembering: false)
+        map.clearPlaces()
+        map.panelHeight = panel.height(of: screen)
+        picked = nil
+        mapDidSettle(at: map.center)
+    }
+
+    private func mapDidSettle(at center: Coordinate) {
+        guard case .pick = screen, picked?.coordinate != center else { return }
+        picked = nil
+        loading?.cancel()
+        loading = Task {
+            try? await Task.sleep(for: .milliseconds(250))
+            guard !Task.isCancelled else { return }
+            let place = await search.place(at: center)
+            if !Task.isCancelled { picked = place }
+        }
+    }
+
+    func usePicked(for purpose: SearchPurpose) {
+        if let picked { choose(picked, for: purpose) }
     }
 
     func useCurrentLocationAsOrigin() {
@@ -255,17 +313,25 @@ final class AppModel {
         map.fit(places.map(\.coordinate), padding: UIEdgeInsets(top: 120, left: 40, bottom: 40, right: 40))
     }
 
-    private func showFeature(_ feature: MKMapFeatureAnnotation) {
-        guard screen != .navigation, screen != .route else { return }
-        loading?.cancel()
+    private var acceptsNewPlace: Bool {
+        switch screen {
+        case .home, .results, .place, .summary: true
+        case .search, .pick, .route, .navigation, .transit: false
+        }
+    }
+
+    private func showFeature(_ place: Place) {
+        guard acceptsNewPlace else { return }
+        replacePlace(with: place)
         loading = Task {
-            guard let place = await search.place(for: feature), !Task.isCancelled else { return }
-            replacePlace(with: place)
+            let full = await search.addAddress(to: place)
+            guard !Task.isCancelled, screen == .place(place) else { return }
+            replacePlace(with: full)
         }
     }
 
     private func dropPin(at coordinate: Coordinate) {
-        guard screen != .navigation, screen != .route else { return }
+        guard acceptsNewPlace else { return }
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
         loading?.cancel()
         loading = Task {
@@ -285,28 +351,40 @@ final class AppModel {
         map.show(places: [place], selected: place.id)
     }
 
-    /// Yer kartındaki süre: şimdi ve yol boşken
+    /// Yer kartındaki süre
     func estimate(to place: Place) async -> TravelEstimate? {
         guard let here, here.coordinate.distance(to: place.coordinate) > 200 else { return nil }
-        let routing = preferences.routing
-        guard let now = try? await directions.travelTime(from: here, to: place, mode: .driving, preferences: routing) else { return nil }
-        let night = try? await directions.travelTime(
-            from: here, to: place, mode: .driving, preferences: routing, departure: TravelEstimate.freeFlowDate(after: .now)
-        )
-        return TravelEstimate(travelTime: now, freeFlowTime: night)
+        return try? await directions.estimate(from: here.coordinate, to: place.coordinate)
     }
 
     // MARK: Rota
 
-    func planRoute(to place: Place) {
+    func planRoute(to place: Place, mode: TravelMode? = nil) {
         let planner = RoutePlanner(
-            destination: place, preferences: preferences, map: map, directions: directions,
+            destination: place, mode: mode, map: map, directions: directions,
             here: { [weak self] in self?.here }
         )
         self.planner = planner
         go(to: .route)
         map.panelHeight = panel.height(of: .route)
         planner.load()
+    }
+
+    /// Park yerine yürüyerek gidilir.
+    func walkToCar() {
+        if let car = library.library.parked { planRoute(to: car, mode: .walking) }
+    }
+
+    /// Bulunduğumuz yer, adresi öğrenilince adıyla kaydedilir.
+    func parkHere() {
+        guard let here else {
+            notice = String(localized: "Location is off. You can turn it on in Settings.")
+            return
+        }
+        Task {
+            let place = await search.place(at: here.coordinate)
+            library.edit { $0.park(place) }
+        }
     }
 
     func startNavigation(preview: Bool) {
@@ -323,9 +401,10 @@ final class AppModel {
             library.edit { $0.addRecent(planner.destination) }
             planner.cancel()
             let session = NavigationSession(
-                route: route, destination: planner.destination, isPreview: preview, isMuted: !preferences.speaks,
-                routing: preferences.routing, map: map, location: location, directions: directions
+                route: route, destination: planner.destination, isPreview: preview, preferences: preferences,
+                map: map, panel: panel, location: location, directions: directions, alerts: alerts
             )
+            session.onFinish = { [weak self] in self?.endNavigation() }
             navigation = session
             go(to: .navigation)
             map.panelHeight = panel.height(of: .navigation)
@@ -338,6 +417,7 @@ final class AppModel {
         let hadArrived = navigation?.hasArrived ?? false
         let wasPreview = navigation?.isPreview ?? false
         let trip = navigation?.summary
+        let mode = navigation?.route.mode, destination = navigation?.destination.name ?? ""
         navigation = nil
         map.clearRoutes()
         if wasPreview, !hadArrived, planner != nil {
@@ -350,6 +430,11 @@ final class AppModel {
             planner = nil
             history = []
             map.clearPlaces()
+            if hadArrived, !wasPreview, mode == .driving, let place = here {
+                library.edit { $0.park(Place(name: destination, address: "", coordinate: place.coordinate)) }
+            } else if hadArrived, !wasPreview, mode == .walking, let car = library.library.parked, car.name == destination {
+                library.edit { $0.park(nil) }
+            }
             if let trip {
                 trips.edit { $0.add(trip) }
                 go(to: .summary(trip), remembering: false)
@@ -361,6 +446,33 @@ final class AppModel {
         }
     }
 
+    // MARK: Toplu taşıma
+
+    func startTransit() {
+        guard let planner, let plan = planner.selectedPlan else { return }
+        library.edit { $0.addRecent(planner.destination) }
+        planner.cancel()
+        transit = TransitSession(plan: plan, destination: planner.destination, isMuted: !preferences.speaks, name: preferences.callName)
+        location.setNavigating(true, driving: false)
+        transit?.start()
+        go(to: .transit)
+        map.panelHeight = panel.height(of: .transit)
+        map.track(.follow)
+    }
+
+    func endTransit() {
+        transit?.stop()
+        transit = nil
+        planner = nil
+        location.setNavigating(false)
+        history = []
+        map.clearRoutes()
+        map.clearPlaces()
+        go(to: .home, remembering: false)
+        map.panelHeight = panel.height(of: .home)
+        if location.isAuthorized { map.track(.follow) }
+    }
+
     func showTrip(_ trip: TripRecord) {
         go(to: .summary(trip))
     }
@@ -368,6 +480,6 @@ final class AppModel {
     // MARK: Ev ve İş
 
     func refreshCommute() {
-        commute.refresh(library.library, from: location.latest.map { Coordinate($0.coordinate) }, routing: preferences.routing)
+        commute.refresh(library.library, from: location.latest.map { Coordinate($0.coordinate) }, routing: preferences.routing, key: preferences.trafficKey)
     }
 }
