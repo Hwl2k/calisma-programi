@@ -8,18 +8,19 @@ struct RoutePanel: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            // Kaydırılan listenin dışında durur: liste nerede olursa olsun panel buradan tutulup indirilir.
+            endpoints
+                .padding(.horizontal, Metrics.edge)
+                .padding(.top, 22)
+                .padding(.bottom, 14)
             ScrollView {
-                VStack(spacing: 14) {
-                    endpoints
-                    RevealedByPanel {
-                        VStack(spacing: 14) {
-                            modes
-                            content
-                        }
+                RevealedByPanel {
+                    VStack(spacing: 14) {
+                        modes
+                        content
                     }
                 }
                 .padding(.horizontal, Metrics.edge)
-                .padding(.top, 22)
                 .padding(.bottom, 16)
             }
             .scrollIndicators(.hidden)
