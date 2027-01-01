@@ -33,13 +33,16 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { deneme: FlowTests, cihaz: iPhone 17 Pro, ios: 26 }
-          # En küçük ekran ve desteklenen en eski sistem
-          - { deneme: FlowTests, cihaz: iPhone SE (3rd generation), ios: 18, makine: macos-15, xcode: Xcode_26.3 }
-          - { deneme: AccessibilityTests, cihaz: iPhone 17 Pro, ios: 26 }
-          - { deneme: StoreTests/testTurkish, cihaz: iPhone 17 Pro Max, ios: 26 }
-          - { deneme: StoreTests/testEnglish, cihaz: iPhone 17 Pro Max, ios: 26, saat: America/New_York, dil: en_US }
+        # Her gönderimde tek telefon denenir. Commit iletisinde [tam] geçerse küçük ekran ve en eski sistem,
+        # erişilebilirlik, Türkçe ve İngilizce mağaza turları da çalışır; yayından önce hepsi geçmelidir.
+        include: >-
+          ${{ fromJSON(contains(github.event.head_commit.message, '[tam]') && '[
+            {"deneme":"FlowTests","cihaz":"iPhone 17 Pro","ios":"26"},
+            {"deneme":"FlowTests","cihaz":"iPhone SE (3rd generation)","ios":"18","makine":"macos-15","xcode":"Xcode_26.3"},
+            {"deneme":"AccessibilityTests","cihaz":"iPhone 17 Pro","ios":"26"},
+            {"deneme":"StoreTests/testTurkish","cihaz":"iPhone 17 Pro Max","ios":"26"},
+            {"deneme":"StoreTests/testEnglish","cihaz":"iPhone 17 Pro Max","ios":"26","saat":"America/New_York","dil":"en_US"}
+          ]' || '[{"deneme":"FlowTests","cihaz":"iPhone 17 Pro","ios":"26"}]') }}
     defaults:
       run:
         working-directory: harita
