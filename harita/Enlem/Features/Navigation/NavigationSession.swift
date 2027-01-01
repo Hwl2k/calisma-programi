@@ -375,8 +375,8 @@ final class NavigationSession {
 
     private func ring(_ kind: Call.Kind, for duration: TimeInterval) {
         callEnd?.cancel()
+        // Kart ölçülünce panel o boya çıkar (PanelState.fitCard).
         call = Call(kind: kind, start: .now, duration: duration)
-        panel.setDrive(.card)
         callEnd = Task { [weak self] in
             try? await Task.sleep(for: .seconds(duration))
             if !Task.isCancelled { self?.endCall() }

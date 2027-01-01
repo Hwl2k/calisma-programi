@@ -77,8 +77,6 @@ final class FlowTests: AppTestCase {
         app.buttons["steps"].tap()
         pause(2)
         shoot("12-adimlar")
-        app.buttons["done"].tap()
-        pause(1)
         app.buttons["options"].tap()
         pause(2)
         shoot("12b-yolculuk-ayarlari")
@@ -151,10 +149,10 @@ final class FlowTests: AppTestCase {
         drive(along: line, from: 0, to: 420, speed: 12)
         shoot("13-suruste")
         XCTAssertNotEqual(banner.label, before, "Araç ilerledi ama dönüş kartı değişmedi")
-        drive(along: line, from: 420, to: 720, speed: 12)
+        drive(along: line, from: 420, to: 860, speed: 12)
         XCTAssertTrue(app.descendants(matching: .any)["call-card"].firstMatch.waitForExistence(timeout: 5), "Kaza uyarısı çıkmadı")
         shoot("14-kaza")
-        drive(along: line, from: 720, to: 900, speed: 12)
+        drive(along: line, from: 860, to: 900, speed: 12)
 
         // Rotadan 250 metre uzaklaş: birkaç saniye içinde yeni rota bulunmalı.
         let turn = point(on: line, at: 900)

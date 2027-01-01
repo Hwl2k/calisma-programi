@@ -13,6 +13,7 @@ struct NavigationPanel: View {
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { model.panel.fitCard($0) }
                 .transition(.opacity.combined(with: .offset(y: 30)))
                 .id(call.start)
+                .frame(minHeight: 0, maxHeight: .infinity, alignment: .top)
         } else {
             VStack(spacing: 0) {
                 // Kapalı panel dar olsa da yazı küçülmez.
@@ -26,6 +27,8 @@ struct NavigationPanel: View {
                     }
                 }
             }
+            // Kapalıyken alttan taşar; içerik hep üst kenardan başlar.
+            .frame(minHeight: 0, maxHeight: .infinity, alignment: .top)
         }
     }
 
@@ -148,7 +151,12 @@ struct NavigationPanel: View {
                 ForEach(Array(session.route.steps.enumerated().dropFirst(session.stepIndex)), id: \.offset) { index, step in
                     HStack(spacing: 16) {
                         ManeuverGlyph(maneuver: step.maneuver, size: 28).foregroundStyle(Color.ink)
-                        Text(step.instruction).font(.body).foregroundStyle(Color.ink)
+                        let sign = SignText(step.instruction)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(verbatim: sign.primary).font(.button).foregroundStyle(Color.ink)
+                            if let toward = sign.toward { Text(verbatim: toward).font(.detail).foregroundStyle(Color.inkSecondary) }
+                        }
+                        .lineLimit(2)
                         Spacer(minLength: 8)
                         Text(TripText.current.distance(length(of: index)).text)
                             .font(.note).monospacedDigit().foregroundStyle(Color.inkSecondary)

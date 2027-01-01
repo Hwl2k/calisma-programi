@@ -39,7 +39,7 @@ final class PanelState {
     @ObservationIgnored var onSettle: (CGFloat) -> Void = { _ in }
     @ObservationIgnored private var settle: Task<Void, Never>?
 
-    private static let homeCompact: CGFloat = 352
+    private static let homeCompact: CGFloat = 334
 
     private func scaled(_ height: CGFloat) -> CGFloat {
         (height * (0.8 + 0.2 * textScale)).rounded()
@@ -54,7 +54,7 @@ final class PanelState {
         case .results: [scaled(190), min(400, limit)]
         case .place: [min(placeHeight, containerHeight * 0.62)]
         case .pick: [scaled(196)]
-        case .route: [190, min(scaled(480), limit)]
+        case .route: [190, min(scaled(424), limit)]
         case .navigation: drive == .card ? [min(cardHeight, limit)] : [Self.bar, min(440, limit)]
         case .transit: [min(scaled(440), limit), containerHeight * 0.8]
         case .summary: [min(scaled(560), containerHeight * 0.72)]
@@ -92,8 +92,8 @@ final class PanelState {
 
     /// Kart içeriği kadar yükselir.
     func fitCard(_ content: CGFloat) {
-        guard drive == .card, abs(content - cardHeight) > 1 else { return }
         cardHeight = content
+        guard drive == .card else { return setDrive(.card) }
         withAnimation(.panel) { detent = .height(detents(for: .navigation)[0]) }
     }
 

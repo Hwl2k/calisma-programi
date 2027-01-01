@@ -1,5 +1,6 @@
 import EnlemCore
 import Foundation
+import OSLog
 import Security
 
 /// Açık servislere giden istekler. Hesap, çerez ve kimlik gönderilmez.
@@ -34,7 +35,9 @@ enum Web {
 
     static func data(from url: URL) async throws -> Data {
         let (data, response) = try await session.data(from: url)
-        switch (response as? HTTPURLResponse)?.statusCode ?? 0 {
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        if status != 200 { Logger(subsystem: "Enlem", category: "servis").info("SERVİS \(url.host() ?? "", privacy: .public) \(status)") }
+        switch status {
         case 200..<300: return data
         case 400, 404: throw Failure.noRoute
         case 401, 403: throw Failure.badKey

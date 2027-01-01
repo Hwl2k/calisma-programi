@@ -24,6 +24,17 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
+      # Açık servisler çalışıyor mu? Düşmeleri denemeyi bozmaz; yanıtın özeti günlükte kalır.
+      - name: Servisler
+        continue-on-error: true
+        run: |
+          YARIN=$(date -u -d '+1 day' +%F)
+          for surum in 5 6; do for saat in "$(date -u +%FT%TZ)" "${YARIN}T07:00:00Z"; do
+            echo "== toplu taşıma v$surum $saat"
+            curl -sS -m 40 -w '\n%{http_code}\n' "https://api.transitous.org/api/v$surum/plan?fromPlace=41.0790,29.0110&toPlace=40.9903,29.0290&time=$saat&numItineraries=4&language=tr" -o yanit.json || true
+            head -c 600 yanit.json; echo
+            jq -c '.itineraries[]? | [.startTime, .endTime, ([.legs[] | .mode + ":" + (.displayName // .routeShortName // "")] | join(" > "))]' yanit.json || true
+          done; done
       - run: swift test --package-path harita/EnlemCore
 
   dene:

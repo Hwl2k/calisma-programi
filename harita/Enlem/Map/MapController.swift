@@ -1,5 +1,6 @@
 import EnlemCore
 @preconcurrency import MapLibre
+import OSLog
 import SwiftUI
 
 /// Haritanın görünüm seçenekleri.
@@ -19,7 +20,7 @@ enum Tracking { case none, follow, heading }
 /// komutları çağırır. Böylece kaydırırken arayüz tarafında yapılacak iş kalmaz.
 final class MapController: NSObject {
     /// Harita ve üstündeki işaretler
-    let canvas = UIView()
+    let canvas = Canvas()
     private let view: MLNMapView
     private let board = PinBoard()
 
@@ -59,8 +60,12 @@ final class MapController: NSObject {
     private var userHeading: Double?
     private var user: Coordinate?
     private var tracking = Tracking.none { didSet { if tracking != oldValue { onTrackingChange(tracking) } } }
-    /// Kamera konuma uçarken imleç kamerayı çekmez.
-    private var isFlying = false
+    /// Yarıda kesilirse (panel boyu değişti, harita yeni yerleşti) baştan başlatılan kamera hareketi
+    private var flight: (() -> Void)?
+    private var flightID = 0
+    /// Kamera yoldayken imleç onu çekmez.
+    private var isFlying: Bool { flight != nil }
+    private let log = Logger(subsystem: "Enlem", category: "harita")
     private var turnedHeading = HeadingSmoother()
 
     private var margins = UIEdgeInsets.zero
@@ -74,9 +79,9 @@ final class MapController: NSObject {
         canvas.frame = view.frame
         for layer in [view, board] {
             layer.frame = canvas.bounds
-            layer.autoresizingMask = [.flexibleWidth, .flexibleHeight]
             canvas.addSubview(layer)
         }
+        canvas.onResize = { [weak self] in self?.flight?() }
         view.delegate = self
         view.automaticallyAdjustsContentInset = false
         view.preferredFramesPerSecond = MLNMapViewPreferredFramesPerSecond(rawValue: 60)
@@ -87,6 +92,7 @@ final class MapController: NSObject {
         view.showsCompassView = false
         view.showsScale = false
         view.maximumPitch = 60
+        view.minimumZoomLevel = 3
         view.camera = Self.camera(CameraPose(center: Self.fallback, distance: 15_000, pitch: 0, heading: 0))
         board.point = { [view] in view.convert(CLLocationCoordinate2D($0), toPointTo: view) }
         canvas.accessibilityLabel = String(localized: "Map")
@@ -151,7 +157,11 @@ final class MapController: NSObject {
         guard margins != next else { return }
         margins = next
         // Takipte kenarlar kare kare kayar; kart açılınca imleç zıplamaz.
-        if !isFollowing { view.contentInset = next }
+        // Kenar değişince MapLibre süren hareketi keser; hareket yeni kenarlarla baştan başlar.
+        if !isFollowing {
+            view.contentInset = next
+            flight?()
+        }
     }
 
     private func easeMargins() {
@@ -171,12 +181,36 @@ final class MapController: NSObject {
 
     var center: Coordinate { Coordinate(view.centerCoordinate) }
 
-    private func move(to pose: CameraPose, duration: TimeInterval = 0.7, then finish: (() -> Void)? = nil) {
-        let isStill = UIAccessibility.isReduceMotionEnabled
-        view.setCamera(
-            Self.camera(pose), withDuration: isStill ? 0 : duration,
-            animationTimingFunction: CAMediaTimingFunction(controlPoints: 0.22, 0.8, 0.24, 1)
-        ) { finish?() }
+    private func move(to pose: CameraPose, duration: TimeInterval = 0.7) {
+        fly { [view] done in
+            view.setCamera(
+                Self.camera(pose), withDuration: UIAccessibility.isReduceMotionEnabled ? 0 : duration,
+                animationTimingFunction: CAMediaTimingFunction(controlPoints: 0.22, 0.8, 0.24, 1), completionHandler: done
+            )
+        }
+    }
+
+    /// Kamera hareketini başlatır. Yalnızca son başlatılanın bitişi hareketi bitirir.
+    private func fly(_ move: @escaping (@escaping () -> Void) -> Void) {
+        flight = { [weak self] in
+            guard let self else { return }
+            flightID += 1
+            let id = flightID
+            move { [weak self] in
+                MainActor.assumeIsolated {
+                    guard let self, self.flightID == id else { return }
+                    self.flight = nil
+                    let c = self.view.camera
+                    self.log.info("KAMERA \(c.centerCoordinate.latitude) \(c.centerCoordinate.longitude) \(c.viewingDistance) yakınlık \(self.view.zoomLevel)")
+                }
+            }
+        }
+        flight?()
+    }
+
+    private func stopFlight() {
+        flight = nil
+        flightID += 1
     }
 
     func show(_ coordinate: Coordinate, distance: Double = 1500) {
@@ -219,11 +253,13 @@ final class MapController: NSObject {
             CLLocationCoordinate2D(latitude: south, longitude: west), CLLocationCoordinate2D(latitude: north, longitude: west),
             CLLocationCoordinate2D(latitude: north, longitude: east), CLLocationCoordinate2D(latitude: south, longitude: east)
         ]
-        view.setVisibleCoordinates(
-            corners, count: UInt(corners.count), edgePadding: padding, direction: 0,
-            duration: UIAccessibility.isReduceMotionEnabled ? 0 : 0.7,
-            animationTimingFunction: CAMediaTimingFunction(controlPoints: 0.22, 0.8, 0.24, 1), completionHandler: nil
-        )
+        fly { [view] done in
+            view.setVisibleCoordinates(
+                corners, count: UInt(corners.count), edgePadding: padding, direction: 0,
+                duration: UIAccessibility.isReduceMotionEnabled ? 0 : 0.7,
+                animationTimingFunction: CAMediaTimingFunction(controlPoints: 0.22, 0.8, 0.24, 1), completionHandler: done
+            )
+        }
     }
 
     // MARK: Konum
@@ -241,8 +277,7 @@ final class MapController: NSObject {
         next.heading = tracking == .heading ? userHeading ?? next.heading : 0
         next.pitch = tracking == .heading ? 45 : look.isTilted ? 50 : 0
         turnedHeading = HeadingSmoother(value: next.heading)
-        isFlying = true
-        move(to: next) { [weak self] in self?.isFlying = false }
+        move(to: next)
     }
 
     /// Yeni ölçüm: nokta eski yerinden yenisine süzülür, izleniyorsa harita da onunla gelir.
@@ -300,6 +335,7 @@ final class MapController: NSObject {
         puck = nil
         if let coordinate {
             tracking = .none
+            stopFlight()
             glideClock.stop()
             dot.removeFromSuperview()
             let puck = PuckPin(style: style)
@@ -601,6 +637,7 @@ final class MapController: NSObject {
         guard recognizer.state == .began else { return }
         tracking = .none
         isFollowing = false
+        stopFlight()
         onGesture()
     }
 
@@ -634,6 +671,18 @@ final class MapController: NSObject {
         if let selected, lateral(selected) <= reach { return }
         let nearest = routes.map { ($0.route.id, lateral($0)) }.min { $0.1 < $1.1 }
         if let nearest, nearest.1 <= reach { onSelectRoute(nearest.0) }
+    }
+}
+
+/// Harita ve işaretler. SwiftUI ilk anda sıfır boy verir; harita o boyda yakınlık hesaplayamaz, bu yüzden beklenir.
+final class Canvas: UIView {
+    var onResize: () -> Void = {}
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard bounds.width > 0, bounds.height > 0, subviews.first?.frame != bounds else { return }
+        for view in subviews { view.frame = bounds }
+        onResize()
     }
 }
 
