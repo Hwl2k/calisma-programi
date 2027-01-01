@@ -1,3 +1,4 @@
+import EnlemCore
 import SwiftUI
 
 /// Tema, ses, rota tercihleri ve yasal metinler.
