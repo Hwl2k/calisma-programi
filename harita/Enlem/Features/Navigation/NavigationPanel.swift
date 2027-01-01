@@ -8,7 +8,9 @@ struct NavigationPanel: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if session.hasArrived { arrival } else { summary }
+            // Kapalı panel dar olsa da kalan süre küçülmez.
+            Group { if session.hasArrived { arrival } else { summary } }
+                .fixedSize(horizontal: false, vertical: true)
             RevealedByPanel { steps }
         }
     }

@@ -44,7 +44,9 @@ final class StoreTests: AppTestCase {
         app.buttons["search"].tap()
         XCTAssertTrue(app.buttons["category-coffee"].waitForExistence(timeout: 10))
         app.buttons["category-coffee"].tap()
-        XCTAssertTrue(app.buttons["result-0"].waitForExistence(timeout: 20))
+        let found = app.buttons["result-0"].waitForExistence(timeout: 20)
+        if !found { shoot(prefix + "-5-sonuc-yok") }
+        XCTAssertTrue(found)
         pause(6)
         shoot(prefix + "-5-yakinda")
         app.terminate()
