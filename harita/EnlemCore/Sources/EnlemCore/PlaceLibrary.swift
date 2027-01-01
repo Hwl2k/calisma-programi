@@ -2,7 +2,7 @@ import Foundation
 
 /// Haritadaki bir yer.
 public struct Place: Codable, Hashable, Sendable, Identifiable {
-    /// Apple Haritalar'ın yer kimliği; yoksa koordinattan türetilir.
+    /// OpenStreetMap kimliği; yoksa koordinattan türetilir.
     public var id: String
     public var name: String
     public var address: String
@@ -34,7 +34,7 @@ public struct Place: Codable, Hashable, Sendable, Identifiable {
         id == other.id || (name == other.name && coordinate.distance(to: other.coordinate) < 25)
     }
 
-    /// Diske yazılan hâli. Telefon ve site saklanmaz; Apple harita verisinin kalıcı kopyası tutulmaz.
+    /// Diske yazılan hâli. Telefon ve site saklanmaz.
     var stored: Place {
         var copy = self
         copy.phone = nil
@@ -53,6 +53,8 @@ public struct PlaceLibrary: Codable, Hashable, Sendable {
     public private(set) var work: Place?
     public private(set) var favorites: [Place] = []
     public private(set) var recents: [Place] = []
+    /// Arabanın bırakıldığı yer
+    public private(set) var parked: Place?
 
     public static let recentLimit = 20
 
@@ -70,6 +72,8 @@ public struct PlaceLibrary: Codable, Hashable, Sendable {
         case .work: work = place?.stored
         }
     }
+
+    public mutating func park(_ place: Place?) { parked = place?.stored }
 
     public func isFavorite(_ place: Place) -> Bool {
         favorites.contains { $0.isSamePlace(as: place) }

@@ -1,7 +1,7 @@
 import Foundation
 
 public enum TravelMode: String, Codable, Sendable, CaseIterable {
-    case driving, walking, cycling
+    case driving, transit, walking, cycling
 }
 
 /// Rotadaki bir dönüş ya da yön değişikliği.
@@ -45,12 +45,18 @@ public struct RouteStep: Hashable, Sendable {
     /// Manevranın rota başından uzaklığı (metre)
     public var offset: Double
     public var maneuver: Maneuver
+    /// Dönüşten sonra girilen yol
+    public var road: String?
+    /// Sesli anlatım; yoksa `instruction` okunur
+    public var spoken: String?
 
-    public init(instruction: String, notice: String? = nil, offset: Double, maneuver: Maneuver) {
+    public init(instruction: String, notice: String? = nil, offset: Double, maneuver: Maneuver, road: String? = nil, spoken: String? = nil) {
         self.instruction = instruction
         self.notice = notice
         self.offset = offset
         self.maneuver = maneuver
+        self.road = road
+        self.spoken = spoken
     }
 }
 
@@ -65,12 +71,18 @@ public struct Route: Hashable, Sendable, Identifiable {
     public var distance: Double
     public var hasTolls: Bool
     public var notices: [String]
+    /// Yol boşken sürecek süre; trafik bilinmiyorsa nil
+    public var freeFlowTime: TimeInterval?
+    public var congestion: [Congestion]
+    /// Yola çıkılan cadde
+    public var startRoad: String?
     public var path: RoutePath
     public var steps: [RouteStep]
 
     public init(
         id: UUID = UUID(), name: String, mode: TravelMode, travelTime: TimeInterval, distance: Double,
-        hasTolls: Bool = false, notices: [String] = [], path: RoutePath, steps: [RouteStep]
+        hasTolls: Bool = false, notices: [String] = [], freeFlowTime: TimeInterval? = nil, congestion: [Congestion] = [],
+        startRoad: String? = nil, path: RoutePath, steps: [RouteStep]
     ) {
         self.id = id
         self.name = name
@@ -79,8 +91,16 @@ public struct Route: Hashable, Sendable, Identifiable {
         self.distance = distance
         self.hasTolls = hasTolls
         self.notices = notices
+        self.freeFlowTime = freeFlowTime
+        self.congestion = congestion
+        self.startRoad = startRoad
         self.path = path
         self.steps = steps
+    }
+
+    /// `stepIndex` sıradaki dönüşken üzerinde olduğumuz cadde
+    public func road(before stepIndex: Int) -> String? {
+        stepIndex == 0 ? startRoad : steps.indices.contains(stepIndex - 1) ? steps[stepIndex - 1].road : nil
     }
 
     public static func == (a: Route, b: Route) -> Bool { a.id == b.id }
