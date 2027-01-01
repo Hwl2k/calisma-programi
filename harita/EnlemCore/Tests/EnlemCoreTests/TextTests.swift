@@ -32,7 +32,7 @@ import Testing
 
     @Test func konusma() {
         #expect(tr.spokenDistance(340) == "300 metre")
-        #expect(tr.spokenDistance(1480) == "1,5 kilometre")
+        #expect(tr.spokenDistance(1480) == "1 buçuk kilometre")
         #expect(tr.spokenDistance(2040) == "2 kilometre")
         #expect(en.spokenDistance(1609) == "1 mile")
     }

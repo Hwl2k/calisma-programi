@@ -112,16 +112,17 @@ struct RoutePanel: View {
             .accessibilityLabel("Finding routes")
         case .ready:
             VStack(spacing: 10) {
-                ForEach(planner.routes) { route in
+                ForEach(Array(planner.routes.enumerated()), id: \.element.id) { index, route in
                     RouteOption(
                         route: route, estimate: planner.estimate(for: route), isSelected: route.id == planner.selectedID,
                         isFastest: route.id == planner.routes.first?.id, hasRivals: planner.routes.count > 1
                     ) { planner.select(route.id) }
+                        .rises(index)
                 }
             }
             .sensoryFeedback(.selection, trigger: planner.selectedID)
             if let plan = planner.departures {
-                DepartureChart(plan: plan).transition(.opacity)
+                DepartureChart(plan: plan).rises(1)
             } else if planner.isPlanningDepartures {
                 RoundedRectangle(cornerRadius: Metrics.cardRadius, style: .continuous)
                     .fill(Color.surfaceRaised)

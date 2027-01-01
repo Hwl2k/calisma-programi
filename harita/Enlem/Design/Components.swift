@@ -48,8 +48,8 @@ struct RowButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .contentShape(.rect)
-            .opacity(configuration.isPressed ? 0.55 : 1)
-            .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
+            .opacity(configuration.isPressed ? 0.7 : 1)
+            .pressEffect(configuration.isPressed)
     }
 }
 
@@ -59,8 +59,8 @@ private struct PressEffect: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .scaleEffect(isPressed && !reduceMotion ? 0.975 : 1)
-            .animation(.snappy(duration: 0.18), value: isPressed)
+            .scaleEffect(isPressed && !reduceMotion ? 0.96 : 1)
+            .animation(.spring(duration: 0.25, bounce: 0.3), value: isPressed)
     }
 }
 

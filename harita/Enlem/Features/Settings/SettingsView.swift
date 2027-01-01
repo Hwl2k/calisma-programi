@@ -5,6 +5,9 @@ struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var voice: VoiceChoice?
+    @State private var sampler = VoiceGuide(languageCode: TripText.voiceLanguage)
 
     var body: some View {
         @Bindable var preferences = model.preferences
@@ -23,6 +26,8 @@ struct SettingsView: View {
                     group("Driving") {
                         VStack(spacing: 0) {
                             toggle("Voice guidance", "speaker.wave.2.fill", .green, $preferences.speaks)
+                            separator
+                            voiceSample
                             separator
                             toggle("Avoid tolls", "creditcard.fill", .blue, $preferences.avoidsTolls)
                             separator
@@ -68,6 +73,34 @@ struct SettingsView: View {
             }
         }
         .tint(Color.action)
+        // Ayarlar'dan ses indirip dönünce yenilenir.
+        .task(id: scenePhase) { voice = await VoiceChoice.current(for: TripText.voiceLanguage) }
+        .onDisappear { sampler.stop() }
+    }
+
+    /// Seçilen sesi dinletir; telefonda yalnızca temel ses varsa daha doğalının nereden ineceğini söyler.
+    private var voiceSample: some View {
+        Button {
+            sampler.say(TripText.current.announcement(String(localized: "Turn right"), stage: .prepare, distance: 300))
+        } label: {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    label("Listen to the voice", "play.fill", .green)
+                    Spacer()
+                    if let voice { Text(verbatim: voice.name).font(.detail).foregroundStyle(Color.inkSecondary).lineLimit(1) }
+                }
+                if voice?.isNatural == false {
+                    Text("For a more natural voice, open the iPhone's Settings, search for “Voices” and download an Enhanced or Premium one. Enlem switches to it by itself.")
+                        .font(.note).foregroundStyle(Color.inkSecondary).multilineTextAlignment(.leading)
+                        .padding(.leading, 48)
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 13)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .buttonStyle(RowButtonStyle())
+        .accessibilityIdentifier("voice-sample")
     }
 
     private static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""

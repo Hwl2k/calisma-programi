@@ -164,6 +164,7 @@ struct ResultsPanel: View {
                         }
                         .buttonStyle(RowButtonStyle())
                         .accessibilityIdentifier("result-\(index)")
+                        .rises(index)
                     }
                 }
                 .padding(.horizontal, Metrics.edge)

@@ -49,6 +49,7 @@ final class PanelState {
         case .place: [min(placeHeight, containerHeight * 0.62)]
         case .route: [190, min(470, limit)]
         case .navigation: [104, min(420, limit)]
+        case .summary: [min(scaled(408), containerHeight * 0.62)]
         }
     }
 
@@ -56,7 +57,7 @@ final class PanelState {
         var all = Set(detents(for: screen).map(PresentationDetent.height))
         switch screen {
         case .home, .search, .results, .route: all.insert(.large)
-        case .place, .navigation: break
+        case .place, .navigation, .summary: break
         }
         return all
     }

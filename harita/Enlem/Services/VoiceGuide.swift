@@ -12,13 +12,33 @@ final class VoiceGuide {
         speaker = Speaker(languageCode: languageCode)
     }
 
-    func say(_ text: String) {
+    /// `calmly`: sırasını bekler ve yarıda kesilmez; karşılama ve öneri cümleleri içindir.
+    func say(_ text: String, calmly: Bool = false) {
         guard !isMuted, !text.isEmpty else { return }
-        speaker.say(text)
+        speaker.say(text, calmly: calmly)
     }
 
     func stop() {
         speaker.stop()
+    }
+}
+
+/// Telefonda yüklü seslerin en doğalı. Kullanıcı Ayarlar'dan gelişmiş bir ses indirince kendiliğinden o kullanılır.
+nonisolated struct VoiceChoice: Equatable, Sendable {
+    let name: String
+    let isNatural: Bool
+
+    static func best(for language: String) -> AVSpeechSynthesisVoice? {
+        let natural = AVSpeechSynthesisVoice.speechVoices()
+            .filter { $0.language == language && $0.quality != .default && !$0.voiceTraits.contains(.isNoveltyVoice) }
+            .max { $0.quality.rawValue < $1.quality.rawValue }
+        return natural ?? AVSpeechSynthesisVoice(language: language)
+    }
+
+    /// Ses listesi ilk istenişinde yavaş gelebilir; arka planda okunur.
+    @concurrent
+    static func current(for language: String) async -> VoiceChoice? {
+        best(for: language).map { VoiceChoice(name: $0.name, isNatural: $0.quality != .default) }
     }
 }
 
@@ -29,7 +49,9 @@ private actor Speaker {
     nonisolated var unownedExecutor: UnownedSerialExecutor { queue.asUnownedSerialExecutor() }
 
     private let languageCode: String
-    private lazy var voice = AVSpeechSynthesisVoice(language: languageCode)
+    private lazy var voice = VoiceChoice.best(for: languageCode)
+    /// Söylenen cümle yarıda kesilmez.
+    private var isCalm = false
     private lazy var observer = SpeechObserver { [weak self] in self?.didFinish() }
     private lazy var synthesizer = {
         let synthesizer = AVSpeechSynthesizer()
@@ -43,8 +65,8 @@ private actor Speaker {
 
     // Sıraya koymak, uyarıların söylendiği düzeni korur.
 
-    nonisolated func say(_ text: String) {
-        queue.async { self.assumeIsolated { $0.speak(text) } }
+    nonisolated func say(_ text: String, calmly: Bool) {
+        queue.async { self.assumeIsolated { $0.speak(text, calmly: calmly) } }
     }
 
     nonisolated func stop() {
@@ -55,13 +77,16 @@ private actor Speaker {
         queue.async { self.assumeIsolated { $0.releaseIfIdle() } }
     }
 
-    private func speak(_ text: String) {
-        // Yeni uyarı eskisinden önemlidir; kuyrukta bekletme.
-        if synthesizer.isSpeaking { synthesizer.stopSpeaking(at: .word) }
+    private func speak(_ text: String, calmly: Bool) {
+        // Yeni dönüş uyarısı eskisinden önemlidir; kuyrukta bekletme.
+        if synthesizer.isSpeaking, !calmly, !isCalm { synthesizer.stopSpeaking(at: .word) }
         let session = AVAudioSession.sharedInstance()
         try? session.setCategory(.playback, mode: .voicePrompt, options: [.duckOthers, .interruptSpokenAudioAndMixWithOthers])
         try? session.setActive(true)
+        isCalm = calmly
         let utterance = AVSpeechUtterance(string: text)
+        // Müzik kısılırken ilk hece yutulmasın.
+        utterance.preUtteranceDelay = 0.12
         utterance.voice = voice
         utterance.prefersAssistiveTechnologySettings = true
         synthesizer.speak(utterance)

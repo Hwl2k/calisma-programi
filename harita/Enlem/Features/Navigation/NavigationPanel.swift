@@ -45,6 +45,8 @@ struct NavigationPanel: View {
         .padding(.top, 24)
         .padding(.bottom, 14)
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        .animation(.value, value: session.remainingTime)
+        .animation(.value, value: session.remaining)
     }
 
     private var arrival: some View {

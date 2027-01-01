@@ -23,10 +23,12 @@ final class AppModel {
         case place(Place)
         case route
         case navigation
+        case summary(TripRecord)
     }
 
     let preferences = Preferences()
     let library = LibraryStore(file: AppModel.placesFile)
+    let trips = TripStore(file: AppModel.placesFile.deletingPathExtension().appendingPathExtension("trips.json"))
     let location = LocationService()
     let search = PlaceSearch()
     let panel = PanelState()
@@ -151,7 +153,7 @@ final class AppModel {
             showOnMap(results.places)
         case let .place(place):
             focus(on: place)
-        case .search, .route, .navigation:
+        case .search, .route, .navigation, .summary:
             break
         }
     }
@@ -335,6 +337,7 @@ final class AppModel {
         navigation?.stop()
         let hadArrived = navigation?.hasArrived ?? false
         let wasPreview = navigation?.isPreview ?? false
+        let trip = navigation?.summary
         navigation = nil
         map.clearRoutes()
         if wasPreview, !hadArrived, planner != nil {
@@ -347,10 +350,19 @@ final class AppModel {
             planner = nil
             history = []
             map.clearPlaces()
-            go(to: .home, remembering: false)
-            map.panelHeight = panel.height(of: .home)
+            if let trip {
+                trips.edit { $0.add(trip) }
+                go(to: .summary(trip), remembering: false)
+            } else {
+                go(to: .home, remembering: false)
+            }
+            map.panelHeight = panel.height(of: screen)
             if location.isAuthorized { map.track(.follow) }
         }
+    }
+
+    func showTrip(_ trip: TripRecord) {
+        go(to: .summary(trip))
     }
 
     // MARK: Ev ve İş

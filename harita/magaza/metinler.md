@@ -50,7 +50,7 @@ TASARIM
 • Siyah, beyaz ve telefonunuza uyan otomatik tema
 
 GİZLİLİK
-Hesap yok, reklam yok, takip yok. Ev, İş ve son yerleriniz yalnızca telefonunuzda durur.
+Hesap yok, reklam yok, takip yok. Ev, İş, son yerleriniz ve yolculuk özetleriniz yalnızca telefonunuzda durur.
 
 Trafik ve yol tarifinin kapsamı bölgeye göre değişir ve internet bağlantısı gerektirir. Arka planda GPS kullanmak pil ömrünü belirgin biçimde kısaltabilir. Rotanızı yola çıkmadan ayarlayın; trafik işaretleri her zaman uygulamadan önce gelir.
 ```
@@ -109,7 +109,7 @@ DESIGN
 • Black, white and automatic themes
 
 PRIVACY
-No account, no ads, no tracking. Home, Work and recent places stay on your phone.
+No account, no ads, no tracking. Home, Work, recent places and trip summaries stay on your phone.
 
 Traffic and directions coverage varies by region and needs an internet connection. Continued use of GPS in the background can dramatically decrease battery life. Set your route before you drive; road signs always come before the app.
 ```

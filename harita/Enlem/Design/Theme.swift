@@ -60,6 +60,8 @@ extension Font {
 extension Animation {
     /// Paneller ve düğmeler
     static let panel = Animation.snappy(duration: 0.34, extraBounce: 0)
+    /// Art arda beliren kart ve satırlar
+    static let reveal = Animation.spring(duration: 0.45, bounce: 0.12)
     /// Sayı ve renk değişimleri
     static let value = Animation.smooth(duration: 0.4)
 }
@@ -73,8 +75,24 @@ extension View {
         .overlay { shape.strokeBorder(Color.hairline, lineWidth: 1) }
     }
 
+    /// Listedeki sırasına göre hafif gecikmeyle yerine oturur.
+    func rises(_ index: Int) -> some View { modifier(Rise(index: index)) }
+
     /// Panelin içindeki yumuşak kart
     func card() -> some View {
         background(Color.surfaceRaised, in: .rect(cornerRadius: Metrics.cardRadius, style: .continuous))
+    }
+}
+
+private struct Rise: ViewModifier {
+    let index: Int
+    @State private var isShown = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(isShown ? 1 : 0)
+            .offset(y: isShown || reduceMotion ? 0 : 22)
+            .onAppear { withAnimation(.reveal.delay(Double(min(index, 6)) * 0.05)) { isShown = true } }
     }
 }

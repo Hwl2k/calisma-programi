@@ -47,7 +47,7 @@ struct LegalView: View {
             ),
             Paragraph(
                 title: "Saved places",
-                text: "Home, Work, favorites and recent places are kept only in the app's storage on this iPhone and in your own device backup. Deleting the app deletes them."
+                text: "Home, Work, favorites, recent places and trip summaries are kept only in the app's storage on this iPhone and in your own device backup. A summary holds the destination, time, distance and speed, never the path you took. Deleting the app deletes them."
             )
         ]
         case .terms: [

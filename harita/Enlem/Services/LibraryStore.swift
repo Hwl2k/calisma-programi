@@ -29,18 +29,21 @@ final class LibraryStore {
         let file = file
         saving = Task {
             await previous?.value
-            await Self.write(library, to: file)
+            await DiskFile.write(library, to: file)
         }
     }
+}
 
+/// Küçük kayıtları arka planda, kilitliyken korunan dosyaya yazar.
+enum DiskFile {
     @concurrent
-    private static func write(_ library: PlaceLibrary, to file: URL) async {
+    static func write<Value: Encodable & Sendable>(_ value: Value, to file: URL) async {
         do {
             try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-            let data = try JSONEncoder().encode(library)
+            let data = try JSONEncoder().encode(value)
             try data.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
         } catch {
-            assertionFailure("Yerler kaydedilemedi: \(error)")
+            assertionFailure("Kaydedilemedi: \(error)")
         }
     }
 }

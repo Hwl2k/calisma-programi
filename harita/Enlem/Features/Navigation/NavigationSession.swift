@@ -50,6 +50,8 @@ final class NavigationSession {
     @ObservationIgnored private let clock = FrameClock()
 
     @ObservationIgnored private var engine: GuidanceEngine
+    @ObservationIgnored private var recorder: TripRecorder
+    @ObservationIgnored private var arrivedAt: Date?
     @ObservationIgnored private var interpolator = ProgressInterpolator()
     @ObservationIgnored private var heading = HeadingSmoother()
     @ObservationIgnored private var altitude = ValueSmoother(value: 700, response: 1.6)
@@ -74,6 +76,7 @@ final class NavigationSession {
         self.location = location
         self.directions = directions
         engine = GuidanceEngine(route: route)
+        recorder = TripRecorder(start: .now, planned: route.travelTime)
         wander = CoordinateSmoother(value: route.path.coordinate(at: 0))
         remaining = text.distance(route.path.length)
         remainingTime = text.duration(route.travelTime)
@@ -92,6 +95,7 @@ final class NavigationSession {
         map.looksAhead = true
         flight = (map.pose, nil)
         publish(speed: nil)
+        voice.say(text.departure(distance: route.distance, duration: route.travelTime), calmly: true)
         clock.onFrame = { [weak self] now in self?.frame(at: now) }
         clock.start()
 
@@ -117,6 +121,11 @@ final class NavigationSession {
         map.apply { $0.isNavigating = false }
     }
 
+    /// Gerçek yolculuğun özeti; önizlemede ve birkaç yüz metrelik yolda yoktur.
+    var summary: TripRecord? {
+        isPreview ? nil : recorder.record(to: destination.name, at: arrivedAt ?? .now, hasArrived: hasArrived)
+    }
+
     private func drawRoute() {
         trimmed = 0
         map.showGuidance(along: route.path)
@@ -128,6 +137,7 @@ final class NavigationSession {
     private func receive(_ sample: LocationSample, age: TimeInterval = 0) {
         guard !hasArrived else { return }
         lastSample = sample
+        recorder.ingest(sample)
         let events = engine.update(with: sample)
         interpolator.ingest(engine.progress.traveled, speed: sample.speed ?? 0, at: CACurrentMediaTime() - min(max(age, 0), 1))
         publish(speed: sample.speed)
@@ -138,13 +148,17 @@ final class NavigationSession {
         switch event {
         case let .approach(step, stage, distance):
             guard !isRerouting else { return }
-            voice.say(text.announcement(route.steps[step].instruction, stage: stage, distance: distance))
+            // Dönüşün hemen ardından ikincisi geliyorsa ikisi tek cümlede söylenir.
+            let next = route.steps.dropFirst(step + 1).first
+            let follows = stage == .now && next.map { $0.offset - route.steps[step].offset < 150 && $0.maneuver.kind != .arrive } == true
+            voice.say(text.announcement(route.steps[step].instruction, stage: stage, distance: distance, then: follows ? next?.instruction : nil))
         case .offRoute:
             startReroute()
         case .arrived:
             hasArrived = true
+            arrivedAt = .now
             offer = nil
-            voice.say(route.steps.last?.instruction ?? String(localized: "You have arrived"))
+            voice.say(text.spoken(route.steps.last?.instruction ?? String(localized: "You have arrived")))
             UIApplication.shared.isIdleTimerDisabled = false
         }
     }
@@ -304,6 +318,9 @@ final class NavigationSession {
             }
             if let best = found.first, shared[0] < 0.85,
                let saving = RerouteAdvice.saving(remaining: engine.progress.remainingTime, alternative: best.travelTime) {
+                if offer == nil {
+                    voice.say(String(localized: "A faster route is open. It saves \(text.spokenDuration(saving))."), calmly: true)
+                }
                 offer = Offer(route: best, saving: saving)
             } else {
                 offer = nil

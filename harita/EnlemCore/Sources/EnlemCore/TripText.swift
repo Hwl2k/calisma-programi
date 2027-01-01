@@ -50,6 +50,14 @@ public struct TripText: Hashable, Sendable {
         return "\(tenths / 10)" + (language == .turkish ? "," : ".") + "\(tenths % 10)"
     }
 
+    /// Hız: "90 km/sa"
+    public func speed(_ metersPerSecond: Double) -> Measure {
+        Measure(
+            value: String(Int((metersPerSecond * (usesMiles ? 2.23694 : 3.6)).rounded())),
+            unit: usesMiles ? "mph" : language == .turkish ? "km/sa" : "km/h"
+        )
+    }
+
     // MARK: Süre
 
     public func duration(_ seconds: TimeInterval) -> [Measure] {
@@ -100,15 +108,49 @@ public struct TripText: Hashable, Sendable {
         }
         // Konuşurken yarım kilometreden ince ayrıntı gereksiz.
         let halves = Int((meters / 500).rounded())
-        let value = halves % 2 == 0 ? "\(halves / 2)" : "\(halves / 2)" + (language == .turkish ? ",5" : ".5")
+        let value = halves % 2 == 0 ? "\(halves / 2)" : "\(halves / 2)" + (language == .turkish ? " buçuk" : ".5")
         return value + " " + (language == .turkish ? "kilometre" : value == "1" ? "kilometer" : "kilometers")
     }
 
-    public func announcement(_ instruction: String, stage: GuidanceEngine.Stage, distance: Double) -> String {
-        guard stage != .now else { return instruction }
-        let ahead = spokenDistance(distance)
-        return language == .turkish ? "\(ahead) sonra, \(lowercasedStart(instruction))" : "In \(ahead), \(lowercasedStart(instruction))"
+    /// `then`: hemen ardından gelen ikinci dönüş
+    public func announcement(_ instruction: String, stage: GuidanceEngine.Stage, distance: Double, then next: String? = nil) -> String {
+        var sentence = instruction
+        if stage != .now {
+            let ahead = spokenDistance(distance)
+            sentence = language == .turkish ? "\(ahead) sonra, \(lowercasedStart(instruction))" : "In \(ahead), \(lowercasedStart(instruction))"
+        }
+        if let next { sentence += (language == .turkish ? ", ardından " : ", then ") + lowercasedStart(next) }
+        return spoken(sentence)
     }
+
+    public func spokenDuration(_ seconds: TimeInterval) -> String {
+        let minutes = Self.minutes(seconds), hours = minutes / 60, rest = minutes % 60
+        func part(_ value: Int, _ turkish: String, _ english: String) -> String {
+            "\(value) " + (language == .turkish ? turkish : value == 1 ? english : english + "s")
+        }
+        return [hours > 0 ? part(hours, "saat", "hour") : nil, rest > 0 ? part(rest, "dakika", "minute") : nil]
+            .compactMap { $0 }.joined(separator: " ")
+    }
+
+    /// Yola çıkarken söylenen cümle
+    public func departure(distance: Double, duration: TimeInterval) -> String {
+        language == .turkish
+            ? "Yolumuz \(spokenDistance(distance)), yaklaşık \(spokenDuration(duration)) sürecek. İyi yolculuklar."
+            : "It's \(spokenDistance(distance)), about \(spokenDuration(duration)). Have a good trip."
+    }
+
+    /// Apple'ın tariflerinde yol adları kısaltılır ("Barbaros Blv."); ses bunları harf harf okumasın.
+    public func spoken(_ text: String) -> String {
+        guard language == .turkish else { return text }
+        return Self.expansions.reduce(text) { $0.replacingOccurrences(of: $1.0, with: $1.1, options: .regularExpression) }
+    }
+
+    private static let expansions: [(String, String)] = [
+        (#"(\d\.\s*)(?:Sk|Sok)\b\.?"#, "$1Sokak"), (#"(\d\.\s*)(?:Cd|Cad)\b\.?"#, "$1Cadde"),
+        (#"\b(?:Sk\b\.?|Sok\.)"#, "Sokağı"), (#"\b(?:Cd|Cad)\b\.?"#, "Caddesi"),
+        (#"\b(?:Blv|Bulv)\b\.?"#, "Bulvarı"), (#"\b(?:Mh|Mah)\b\.?"#, "Mahallesi"),
+        (#"\b([DEO])-(\d)"#, "$1 $2"), (#"\s*/\s*"#, ", ")
+    ]
 
     /// Cümle ortasında ilk harf küçülür; "D100", "E5" gibi yol adları olduğu gibi kalır.
     private func lowercasedStart(_ text: String) -> String {

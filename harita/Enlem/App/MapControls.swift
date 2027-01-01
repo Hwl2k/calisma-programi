@@ -2,29 +2,16 @@ import EnlemCore
 import MapKit
 import SwiftUI
 
-/// Haritanın üstündeki düğmeler: trafik, hızlı aramalar, görünüm, eğim, konum.
+/// Haritanın üstündeki düğmeler: trafik, görünüm, eğim, konum.
 struct MapControls: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
         VStack(alignment: .trailing, spacing: 6) {
-            if model.screen == .home {
-                ScrollView(.horizontal) {
-                    HStack(spacing: 8) {
-                        TrafficPill()
-                        ForEach(PlaceCategory.allCases, id: \.self) { CategoryPill(category: $0) }
-                    }
-                    .padding(.horizontal, Metrics.edge)
-                    .padding(.vertical, 6)
-                }
-                .scrollIndicators(.hidden)
-                .scrollClipDisabled()
-            } else {
-                TrafficPill()
-                    .padding(.horizontal, Metrics.edge)
-                    .padding(.vertical, 6)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
+            TrafficPill()
+                .padding(.horizontal, Metrics.edge)
+                .padding(.vertical, 6)
+                .frame(maxWidth: .infinity, alignment: .leading)
             Compass(map: model.map.view).padding(.trailing, Metrics.edge)
             Spacer()
         }
@@ -112,27 +99,7 @@ struct TrafficPill: View {
     }
 }
 
-/// Tek dokunuşla yakındaki yerler
-private struct CategoryPill: View {
-    let category: PlaceCategory
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        Button { model.pick(category) } label: {
-            HStack(spacing: 7) {
-                Image(systemName: category.symbol).font(.system(.footnote, weight: .semibold)).foregroundStyle(category.tone.content)
-                Text(category.title).foregroundStyle(Color.ink)
-            }
-            .modifier(MapPill())
-        }
-        .buttonStyle(RowButtonStyle())
-        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("pill-\(category.rawValue)")
-    }
-}
-
-/// Harita üstündeki hap biçimli düğmelerin ortak kalıbı
+/// Harita üstündeki hap biçimli düğme
 private struct MapPill: ViewModifier {
     func body(content: Content) -> some View {
         content

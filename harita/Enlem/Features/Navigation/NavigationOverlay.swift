@@ -11,6 +11,7 @@ struct NavigationOverlay: View {
                 RerouteBanner()
             } else if let banner = session.banner, !session.hasArrived {
                 TurnBanner(banner: banner)
+                    .transition(.move(edge: .top).combined(with: .opacity))
             }
             if let offer = session.offer {
                 OfferBanner(offer: offer, accept: session.acceptOffer, dismiss: session.dismissOffer)
@@ -22,6 +23,8 @@ struct NavigationOverlay: View {
         .padding(.top, 4)
         .animation(.panel, value: session.offer)
         .animation(.panel, value: session.isRerouting)
+        .animation(.panel, value: session.hasArrived)
+        .sensoryFeedback(.success, trigger: session.hasArrived)
         .overlay(alignment: .bottom) {
             FollowingPanel {
                 HStack(alignment: .bottom) {
@@ -59,8 +62,13 @@ private struct TurnBanner: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(alignment: .center, spacing: 18) {
-                ManeuverGlyph(maneuver: banner.maneuver, size: 62, exit: banner.sign.exit)
-                    .foregroundStyle(Color.white)
+                // Dönüş değişince yeni ok büyüyerek gelir.
+                ZStack {
+                    ManeuverGlyph(maneuver: banner.maneuver, size: 62, exit: banner.sign.exit)
+                        .foregroundStyle(Color.white)
+                        .id(banner.maneuver)
+                        .transition(.asymmetric(insertion: .scale(scale: 0.5).combined(with: .opacity), removal: .opacity))
+                }
                 VStack(alignment: .leading, spacing: 2) {
                     MeasureText(
                         parts: [banner.distance], font: .system(size: 40, weight: .bold).monospacedDigit(),
@@ -160,7 +168,9 @@ private struct SpeedBadge: View {
             Text(verbatim: "\(speed)")
                 .font(.system(size: 27, weight: .bold))
                 .monospacedDigit()
+                .contentTransition(.numericText())
                 .foregroundStyle(Color.ink)
+                .animation(.value, value: speed)
             Text(verbatim: TripText.current.usesMiles ? "mph" : TripText.current.language == .turkish ? "km/sa" : "km/h")
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(Color.inkSecondary)

@@ -135,7 +135,19 @@ final class FlowTests: AppTestCase {
         shoot("15-yeni-rota")
         XCTAssertTrue(banner.waitForExistence(timeout: 20), "Yeni rota bulunamadı")
         app.buttons["end"].tap()
+
+        // Gerçek yolculuk özetlenir ve ana ekrandaki geçmişe eklenir.
+        let done = app.buttons["summary-done"]
+        XCTAssertTrue(done.waitForExistence(timeout: 10), "Yolculuk özeti açılmadı")
+        pause(2)
+        shoot("29-ozet")
+        done.tap()
         XCTAssertTrue(app.buttons["search"].waitForExistence(timeout: 10))
+        drag(app, from: 0.8, to: 0.1)
+        pause(1)
+        drag(app, from: 0.8, to: 0.2)
+        pause(2)
+        shoot("30-yolculuklar")
     }
 
     /// Haritanın kendisi: uydu, üç boyut, basılı tutunca işaret, simgeye dokununca yer kartı

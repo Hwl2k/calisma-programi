@@ -22,6 +22,7 @@ struct HomePanel: View {
                         nearby
                         if !favorites.isEmpty { section("Favorites", favorites, symbol: "star.fill") }
                         if !model.library.library.recents.isEmpty { recents }
+                        if !model.trips.log.trips.isEmpty { TripHistory() }
                     }
                 }
             }
@@ -40,7 +41,7 @@ struct HomePanel: View {
             Button { model.openSearch() } label: {
                 HStack(spacing: 12) {
                     Image(systemName: "magnifyingglass").font(.system(size: 19, weight: .bold)).foregroundStyle(Color.action)
-                    Text("Where to?").font(.figure).foregroundStyle(Color.ink)
+                    Text("Where to?").font(.heading).foregroundStyle(Color.ink)
                     Spacer()
                 }
                 .padding(.leading, 20)

@@ -67,12 +67,26 @@ private struct WindowTheme: UIViewRepresentable {
 /// Panel küçükken altta yarım kalacak satırları gizler; panel yukarı çekilince belirirler.
 struct RevealedByPanel<Content: View>: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ViewBuilder let content: Content
 
     var body: some View {
         content
             .opacity(model.panel.isCompact ? 0 : 1)
-            .animation(.easeOut(duration: 0.2), value: model.panel.isCompact)
+            .offset(y: model.panel.isCompact && !reduceMotion ? 28 : 0)
+            .animation(.reveal, value: model.panel.isCompact)
+    }
+}
+
+/// Yeni ekranın içeriği aşağıdan süzülerek gelir; eskisi hemen çekilir.
+private struct ScreenEntrance: ViewModifier {
+    let screen: AppModel.Screen
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content
+            .id(screen)
+            .transition(.asymmetric(insertion: .opacity.combined(with: .offset(y: reduceMotion ? 0 : 26)), removal: .identity))
     }
 }
 
@@ -92,13 +106,16 @@ struct PanelView: View {
             case let .results(results):
                 ResultsPanel(results: results)
             case let .place(place):
-                PlacePanel(place: place).id(place.id)
+                PlacePanel(place: place)
             case .route:
                 if let planner = model.planner { RoutePanel(planner: planner) }
             case .navigation:
                 if let session = model.navigation { NavigationPanel(session: session) }
+            case let .summary(trip):
+                TripSummaryPanel(trip: trip)
             }
         }
+        .modifier(ScreenEntrance(screen: model.screen))
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .modifier(DragReleasesButtons())
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)

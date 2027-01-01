@@ -1,6 +1,26 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ faster than planned" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tahminden %@ erken"
+          }
+        }
+      }
+    },
+    "%@ longer than planned" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tahminden %@ geç"
+          }
+        }
+      }
+    },
     "+%lld min" : {
       "localizations" : {
         "tr" : {
@@ -27,6 +47,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "3B görünüm"
+          }
+        }
+      }
+    },
+    "A faster route is open. It saves %@." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daha hızlı bir yol açıldı. %@ kazandırıyor."
           }
         }
       }
@@ -107,6 +137,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Otomatik"
+          }
+        }
+      }
+    },
+    "Average" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ortalama"
           }
         }
       }
@@ -291,6 +331,16 @@
         }
       }
     },
+    "Distance" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mesafe"
+          }
+        }
+      }
+    },
     "Done" : {
       "localizations" : {
         "tr" : {
@@ -431,6 +481,16 @@
         }
       }
     },
+    "For a more natural voice, open the iPhone's Settings, search for “Voices” and download an Enhanced or Premium one. Enlem switches to it by itself." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daha doğal bir ses için iPhone’un Ayarlar’ında “Sesler” diye arayın ve Türkçe için geliştirilmiş bir ses indirin. Enlem ona kendiliğinden geçer."
+          }
+        }
+      }
+    },
     "From %@" : {
       "localizations" : {
         "tr" : {
@@ -471,12 +531,12 @@
         }
       }
     },
-    "Home, Work, favorites and recent places are kept only in the app's storage on this iPhone and in your own device backup. Deleting the app deletes them." : {
+    "Home, Work, favorites, recent places and trip summaries are kept only in the app's storage on this iPhone and in your own device backup. A summary holds the destination, time, distance and speed, never the path you took. Deleting the app deletes them." : {
       "localizations" : {
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ev, İş, favoriler ve son yerler yalnızca bu iPhone’da, uygulamanın kendi alanında ve sizin cihaz yedeğinizde durur. Uygulamayı silince onlar da silinir."
+            "value" : "Ev, İş, favoriler, son yerler ve yolculuk özetleri yalnızca bu iPhone’da, uygulamanın kendi alanında ve sizin cihaz yedeğinizde durur. Özette varış yeri, saat, mesafe ve hız bulunur; geçtiğiniz yol tutulmaz. Uygulamayı silince onlar da silinir."
           }
         }
       }
@@ -527,6 +587,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Beyaz"
+          }
+        }
+      }
+    },
+    "Listen to the voice" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesi dinle"
           }
         }
       }
@@ -617,6 +687,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Market"
+          }
+        }
+      }
+    },
+    "Moving %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yolda %@"
           }
         }
       }
@@ -821,6 +901,16 @@
         }
       }
     },
+    "Right on time" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tam vaktinde"
+          }
+        }
+      }
+    },
     "Route overview" : {
       "localizations" : {
         "tr" : {
@@ -951,6 +1041,16 @@
         }
       }
     },
+    "Stopped %@" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Durarak %@"
+          }
+        }
+      }
+    },
     "Switch" : {
       "localizations" : {
         "tr" : {
@@ -1001,6 +1101,16 @@
         }
       }
     },
+    "This week" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu hafta"
+          }
+        }
+      }
+    },
     "To %@" : {
       "localizations" : {
         "tr" : {
@@ -1027,6 +1137,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Çok fazla istek yapıldı. Bir dakika sonra yeniden deneyin."
+          }
+        }
+      }
+    },
+    "Top speed" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En yüksek"
           }
         }
       }
@@ -1059,6 +1179,16 @@
         }
       }
     },
+    "Trips" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yolculuklar"
+          }
+        }
+      }
+    },
     "Try again" : {
       "localizations" : {
         "tr" : {
@@ -1075,6 +1205,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Konumu açın ya da bir başlangıç noktası seçin."
+          }
+        }
+      }
+    },
+    "Turn right" : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sağa dönün"
           }
         }
       }
