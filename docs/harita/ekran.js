@@ -50,7 +50,7 @@ function panel(html, isler, tam) {
 }
 function olc() {
   const h = $('#panel').classList.contains('tam') ? 0 : $('#panel').offsetHeight;
-  $('#yan').style.bottom = h + 16 + 'px';
+  $('#yan').style.bottom = h + 46 + 'px';
   document.documentElement.style.setProperty('--alt', h + 'px');
 }
 new ResizeObserver(olc).observe($('#panel'));

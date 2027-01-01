@@ -31,14 +31,30 @@ function trafikKatmani() {
   }, harita.getLayer('rota-kenar') ? 'rota-kenar' : undefined);
 }
 
+/** Hazır koyu harita simsiyahtır; arayüzle aynı yumuşak koyu tona çekilir. */
+function geceRengi(katmanlar) {
+  const dolgu = { water: '#17303f', park: '#23352e', landcover: '#23302c', landuse: '#242d30', building: '#2b3539', transportation: '#323d41' };
+  katmanlar.forEach(l => {
+    const k = l['source-layer'];
+    if (l.type === 'background') harita.setPaintProperty(l.id, 'background-color', '#20282b');
+    else if (l.type === 'fill' && dolgu[k]) harita.setPaintProperty(l.id, 'fill-color', dolgu[k]);
+    else if (l.type === 'line' && k === 'transportation') harita.setPaintProperty(l.id, 'line-color', /motorway|trunk|major|primary/.test(l.id) ? '#56666b' : '#3b484c');
+    else if (l.type === 'line' && k === 'waterway') harita.setPaintProperty(l.id, 'line-color', '#17303f');
+    else if (l.type === 'symbol') { harita.setPaintProperty(l.id, 'text-color', '#b9c6c1'); harita.setPaintProperty(l.id, 'text-halo-color', '#20282b'); }
+  });
+}
+
 /** Stil her yüklendiğinde (açılış, tema değişimi) kendi katmanlarımız yeniden eklenir. */
 harita.on('style.load', () => {
-  const yazilar = harita.getStyle().layers.filter(l => l.type === 'symbol');
+  const katmanlar = harita.getStyle().layers, yazilar = katmanlar.filter(l => l.type === 'symbol');
+  if (koyuMu()) geceRengi(katmanlar);
   yazilar.forEach(l => {
     if (JSON.stringify((l.layout || {})['text-field'] || '').indexOf('name') > 0)
       harita.setLayoutProperty(l.id, 'text-field', ['coalesce', ['get', 'name:tr'], ['get', 'name:latin'], ['get', 'name']]);
   });
-  const alt = (yazilar[0] || {}).id;
+  // Rota bütün yolların (köprüler dahil) üstünde, yazıların altında durur.
+  const sonYol = katmanlar.map(l => l.type).lastIndexOf('line');
+  const alt = (katmanlar.find((l, i) => i > sonYol && l.type === 'symbol') || {}).id;
   harita.addSource('rota', { type: 'geojson', data: BOS });
   const w = x => ['interpolate', ['linear'], ['zoom'], 9, x * .55, 16, x], on = { 'line-cap': 'round', 'line-join': 'round' };
   [
