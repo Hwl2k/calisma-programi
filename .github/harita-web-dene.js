@@ -35,7 +35,7 @@ function yanit(u) {
     const y = yanit(u)
     return y ? r.fulfill({ json: y, headers: { 'access-control-allow-origin': '*' } }) : r.fulfill({ status: 204, body: '' })
   })
-  const cek = async (ad, ms) => { await p.waitForTimeout(ms || 2500); await p.screenshot({ path: path.join(cikti, ad + '.png') }) }
+  const cek = async (ad, ms) => { await p.waitForTimeout(ms || 2500); await p.screenshot({ path: path.join(cikti, ad + '.jpg'), type: 'jpeg', quality: 70, scale: 'css' }) }
   const bas = s => p.locator(s).first().click({ timeout: 20000 })
   try {
     await p.goto('https://enlem.test/'); await cek('1-ana', sahte ? 2000 : 8000)

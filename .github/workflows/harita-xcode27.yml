@@ -15,8 +15,7 @@ jobs:
       - run: NODE_PATH=/tmp/p/node_modules node .github/harita-web-dene.js docs/harita ekranlar
       - if: always()
         run: |
-          for f in ekranlar/*.png; do
-            convert "$f" -resize 585x -quality 78 /tmp/k.jpg
-            echo "EKRAN>$(basename "$f" .png)"
-            base64 -w 8000 /tmp/k.jpg | sed 's/^/EKRAN:/'
+          for f in ekranlar/*.jpg; do
+            echo "EKRAN>$(basename "$f" .jpg)"
+            base64 -w 8000 "$f" | sed 's/^/EKRAN:/'
           done
