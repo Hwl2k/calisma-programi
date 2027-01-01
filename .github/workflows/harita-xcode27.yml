@@ -1,189 +1,22 @@
-# Geçici: tanıtım filmi ve ücretsiz kurulum dosyaları.
-name: Harita (Xcode 27)
-
+# Geçici: web sürümünü gerçek harita servisleriyle dener.
+name: Harita (web denemesi)
 on:
   push:
-    paths:
-      - '.github/workflows/harita-xcode27.yml'
-
+    paths: ['.github/workflows/harita-xcode27.yml']
 permissions:
   contents: read
-
 jobs:
-  akis:
-    name: ${{ matrix.ad }}
-    runs-on: ${{ matrix.makine }}
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { ad: "Film", deneme: FilmTests, cihaz: iPhone 17 Pro, ios: 26, makine: macos-26, xcode: Xcode, film: 1 }
-    defaults:
-      run:
-        working-directory: harita
-    env:
-      CIHAZ: ${{ matrix.cihaz }}
-      DENEME: ${{ matrix.deneme }}
-      IOS: ${{ matrix.ios }}
-      DIL: tr_TR
-      TEST_RUNNER_THEME: ${{ matrix.tema || 'light' }}
-      FILM: ${{ matrix.film }}
-      DEVELOPER_DIR: /Applications/${{ matrix.xcode }}.app/Contents/Developer
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v5
-
-      - name: Derle
-        run: |
-          set -o pipefail
-          xcodebuild -version
-          xcodebuild build-for-testing -project Enlem.xcodeproj -scheme Enlem \
-            -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 \
-            | xcbeautify --renderer github-actions
-
-      # Ekrandaki varış saatleri durum çubuğundaki saatle tutsun diye makine, haritadaki şehrin saatine alınır.
-      - name: Simülatörü aç
-        run: |
-          sudo systemsetup -settimezone "Europe/Istanbul" || true
-          date
-          SURUM=$(xcrun simctl list runtimes -j | python3 -c "
-          import json, os, sys
-          ios = [r for r in json.load(sys.stdin)['runtimes']
-                 if r['isAvailable'] and r['platform'] == 'iOS' and r['version'].startswith(os.environ['IOS'] + '.')
-                 and os.environ['CIHAZ'] in [d['name'] for d in r['supportedDeviceTypes']]]
-          print(max(ios, key=lambda r: [int(x) for x in r['version'].split('.')])['identifier'])")
-          KIMLIK=$(xcrun simctl create "$CIHAZ" "$CIHAZ" "$SURUM")
-          echo "KIMLIK=$KIMLIK" >> "$GITHUB_ENV"
-          # Telefonun dili: durum çubuğundaki saat ve izin penceresi uygulamayla aynı yazılsın.
-          AYAR=~/Library/Developer/CoreSimulator/Devices/$KIMLIK/data/Library/Preferences/.GlobalPreferences.plist
-          mkdir -p "$(dirname "$AYAR")"
-          plutil -create binary1 "$AYAR"
-          plutil -insert AppleLocale -string "$DIL" "$AYAR"
-          plutil -insert AppleLanguages -json "[\"${DIL/_/-}\"]" "$AYAR"
-          xcrun simctl bootstatus "$KIMLIK" -b
-          # Klavyenin tanıtım kartı ekran görüntülerine girmesin.
-          xcrun simctl spawn "$KIMLIK" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
-          xcrun simctl status_bar "$KIMLIK" override --dataNetwork 5g --cellularBars 4 --batteryState charged --batteryLevel 100
-
-      - name: Dene
-        run: |
-          set -o pipefail
-          if [ -n "$FILM" ]; then
-            xcrun simctl io "$KIMLIK" recordVideo --codec h264 --force build/film.mov &
-            KAYIT=$!
-            sleep 3
-            echo "SAHNE kayit $(python3 -c 'import time; print(time.time() - 3)')"
-          fi
-          xcodebuild test-without-building -project Enlem.xcodeproj -scheme Enlem \
-            -destination "platform=iOS Simulator,id=$KIMLIK" -derivedDataPath build \
-            -only-testing:"EnlemUITests/$DENEME" -resultBundlePath build/sonuc.xcresult \
-            -testLanguage tr -testRegion TR | tee build/deneme.log | xcbeautify --renderer github-actions
-          if [ -n "$FILM" ]; then kill -INT $KAYIT; wait $KAYIT || true; fi
-
-      - name: Film
-        if: always() && matrix.film
-        run: |
-          grep -h "SAHNE" build/deneme.log || true
-          ls -la build/film.mov
-          python3 -m venv build/v && build/v/bin/pip -q install imageio-ffmpeg
-          FF=$(build/v/bin/python -c "import imageio_ffmpeg as f; print(f.get_ffmpeg_exe())")
-          $FF -hide_banner -i build/film.mov -map 0:v -c copy -f null - 2>&1 | grep -E "Duration|Stream|frame=" || true
-          mkdir -p kurulum
-          $FF -hide_banner -loglevel error -y -i build/film.mov -vf "scale=720:-2,fps=30,format=yuv420p" -c:v libx264 -preset medium -crf 26 -movflags +faststart kurulum/film.mp4
-          ls -la kurulum
-          for f in kurulum/*; do
-            echo "DOSYA>$(basename "$f") $(shasum -a 256 "$f" | cut -d' ' -f1)"
-            base64 -i "$f" | fold -w 8000 | sed 's/^/DOSYA:/'
-          done
-
-      # Uygulama çöktüyse nedeni ve çöktüğü yer günlüğe yazılır.
-      - name: Çökme kayıtları
-        if: failure()
-        run: |
-          python3 - <<'PY'
-          import glob, json, os
-          for yol in sorted(glob.glob(os.path.expanduser('~/Library/Logs/DiagnosticReports/Enlem*.ips'))):
-              kayit = json.loads(open(yol).read().split('\n', 1)[1])
-              print('ÇÖKME', os.path.basename(yol))
-              for alan in ['exception', 'termination', 'asi']:
-                  print(' ', alan, json.dumps(kayit.get(alan), ensure_ascii=False))
-              adlar = [i.get('name', '?') for i in kayit['usedImages']]
-              def yaz(kareler):
-                  for k in kareler[:45]:
-                      print('   ', adlar[k['imageIndex']], k.get('symbol', hex(k['imageOffset'])), k.get('sourceFile', ''), k.get('sourceLine', ''))
-              if kayit.get('lastExceptionBacktrace'):
-                  print('  istisna'); yaz(kayit['lastExceptionBacktrace'])
-              print('  iş parçacığı', kayit['threads'][kayit['faultingThread']].get('queue')); yaz(kayit['threads'][kayit['faultingThread']]['frames'])
-          PY
-
-      # Kare başına kendi işimizin süresi: 60 fps için bütçe 16,6 ms'dir.
-      - name: Akıcılık günlüğü
-        if: always()
-        run: xcrun simctl spawn "$KIMLIK" log show --last 40m --style compact --predicate 'subsystem == "Enlem"' || true
-
-      - name: Ekran görüntülerini çıkar
-        if: always()
-        run: |
-          xcrun xcresulttool export attachments --path build/sonuc.xcresult --output-path ekranlar || true
-          python3 - <<'PY'
-          import json, os, re
-          for test in json.load(open('ekranlar/manifest.json')):
-              for a in test['attachments']:
-                  ad = re.sub(r'_\d+_[0-9A-F-]{36}(?=\.)', '', a['suggestedHumanReadableName'])
-                  ad = re.sub(r'[^\w. -]', '', ad)
-                  os.replace('ekranlar/' + a['exportedFileName'], 'ekranlar/' + ad)
-          PY
-          ls -la ekranlar
-          cat ekranlar/*.txt 2>/dev/null || true
-
-      # Çıktı deposuna erişemeyen ortamlardan da bakılabilsin diye küçültülmüş hâlleri günlüğe yazılır.
-      - name: Ekran görüntülerini günlüğe yaz
-        if: always()
+      - run: npm i --prefix /tmp/p playwright && npx --prefix /tmp/p playwright install --with-deps chromium
+      - run: NODE_PATH=/tmp/p/node_modules node .github/harita-web-dene.js docs/harita ekranlar
+      - if: always()
         run: |
           for f in ekranlar/*.png; do
-            # Mağaza görselleri tam boy kalır.
-            case "$f" in *magaza-*) AYAR="-s formatOptions 88" ;; *) AYAR="-Z 1434 -s formatOptions 60" ;; esac
-            sips $AYAR -s format jpeg "$f" --out build/kucuk.jpg > /dev/null
+            convert "$f" -resize 585x -quality 78 /tmp/k.jpg
             echo "EKRAN>$(basename "$f" .png)"
-            base64 -i build/kucuk.jpg | fold -w 8000 | sed 's/^/EKRAN:/'
-          done
-
-      # Görüntüler günlükte de durur; GitHub'ın dosya deposu yanıt vermezse testler başarısız sayılmaz.
-      - uses: actions/upload-artifact@v5
-        if: always()
-        continue-on-error: true
-        with:
-          name: ekranlar-deneme-${{ strategy.job-index }}
-          path: harita/ekranlar
-          if-no-files-found: ignore
-
-  kurulum:
-    name: Kurulum dosyaları
-    runs-on: macos-26
-    timeout-minutes: 30
-    defaults:
-      run:
-        working-directory: harita
-    steps:
-      - uses: actions/checkout@v5
-      - name: Derle
-        run: |
-          set -o pipefail
-          xcodebuild build -project Enlem.xcodeproj -scheme Enlem -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath build ARCHS=arm64 | xcbeautify --renderer github-actions
-          xcodebuild archive -project Enlem.xcodeproj -scheme Enlem -destination 'generic/platform=iOS' \
-            -archivePath build/Enlem.xcarchive -derivedDataPath build CODE_SIGNING_ALLOWED=NO \
-            | xcbeautify --renderer github-actions
-      - name: Kurulum dosyaları
-        run: |
-          mkdir -p build/Payload kurulum
-          cp -R build/Enlem.xcarchive/Products/Applications/Enlem.app build/Payload/
-          (cd build && zip -qry ../kurulum/Enlem.ipa Payload)
-          (cd build/Build/Products/Debug-iphonesimulator && zip -qry "$GITHUB_WORKSPACE/harita/kurulum/Enlem-simulator.zip" Enlem.app)
-          lipo -archs build/Payload/Enlem.app/Enlem
-          lipo -archs build/Build/Products/Debug-iphonesimulator/Enlem.app/Enlem
-          ls -la kurulum
-          for f in kurulum/*; do
-            echo "DOSYA>$(basename "$f") $(shasum -a 256 "$f" | cut -d' ' -f1)"
-            base64 -i "$f" | fold -w 8000 | sed 's/^/DOSYA:/'
+            base64 -w 8000 /tmp/k.jpg | sed 's/^/EKRAN:/'
           done
