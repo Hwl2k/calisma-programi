@@ -153,7 +153,7 @@ final class FlowTests: AppTestCase {
         shoot("13-suruste")
         XCTAssertNotEqual(banner.label, before, "Araç ilerledi ama dönüş kartı değişmedi")
         drive(along: line, from: 420, to: 860, speed: 12)
-        XCTAssertTrue(app.descendants(matching: .any)["call-card"].firstMatch.waitForExistence(timeout: 5), "Kaza uyarısı çıkmadı")
+        XCTAssertTrue(app.buttons["detour"].waitForExistence(timeout: 5), "Kaza uyarısı çıkmadı")
         shoot("14-kaza")
         drive(along: line, from: 860, to: 900, speed: 12)
 

@@ -285,7 +285,9 @@ final class AppModel {
     }
 
     func usePicked(for purpose: SearchPurpose) {
-        if let picked { choose(picked, for: purpose) }
+        guard let picked else { return }
+        // "Buraya git" yer kartına uğramadan yolu açar.
+        if purpose == .destination { planRoute(to: picked) } else { choose(picked, for: purpose) }
     }
 
     func useCurrentLocationAsOrigin() {
