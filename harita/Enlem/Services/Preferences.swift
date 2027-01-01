@@ -39,7 +39,7 @@ final class Preferences {
     init(store: UserDefaults = .standard) {
         self.store = store
         store.register(defaults: ["traffic": true, "voice": true])
-        theme = store.string(forKey: "theme").flatMap(Theme.init) ?? .system
+        theme = store.string(forKey: "theme").flatMap(Theme.init) ?? .dark
         showsTraffic = store.bool(forKey: "traffic")
         speaks = store.bool(forKey: "voice")
         avoidsTolls = store.bool(forKey: "avoidTolls")

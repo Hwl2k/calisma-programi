@@ -276,7 +276,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Koyu"
+            "value" : "Siyah"
           }
         }
       }
@@ -526,7 +526,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Açık"
+            "value" : "Beyaz"
           }
         }
       }

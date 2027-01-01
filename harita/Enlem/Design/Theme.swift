@@ -1,17 +1,17 @@
 import EnlemCore
 import SwiftUI
 
-/// Görsel dilin ölçüleri. Yeşil yapılacak işi, mavi konumu ve rotayı, turuncu ile kırmızı trafiği anlatır.
+/// Görsel dilin ölçüleri. Arayüz siyah ve beyazdır; mavi yalnızca konumu ve rotayı, yeşil, turuncu ve kırmızı yalnızca trafiği anlatır.
 /// Yüzeyler mattır: hareketli haritanın üstünde canlı bulanıklık, her karede yeniden
 /// hesaplandığı için akıcılığın en büyük düşmanıdır.
 enum Metrics {
     static let edge: CGFloat = 16
-    static let cardRadius: CGFloat = 22
-    static let controlRadius: CGFloat = 18
+    static let cardRadius: CGFloat = 16
+    static let controlRadius: CGFloat = 12
     static let controlSize: CGFloat = 50
 }
 
-/// Simge dairelerinin ve yumuşak dolguların tonu
+/// Simge dairelerinin tonu
 enum Tone {
     case green, blue, neutral
 
@@ -47,14 +47,14 @@ extension Place {
 }
 
 extension Font {
-    /// Süre ve uzaklık gibi en önemli sayılar. Yuvarlak kesim göze yumuşak gelir.
-    static let display = Font.system(.largeTitle, design: .rounded, weight: .bold).monospacedDigit()
-    static let heading = Font.system(.title2, design: .rounded, weight: .bold)
-    static let figure = Font.system(.title3, design: .rounded, weight: .semibold).monospacedDigit()
-    static let button = Font.system(.headline, design: .rounded, weight: .semibold)
-    static let row = Font.system(.body, weight: .semibold)
+    /// Süre ve uzaklık gibi en önemli sayılar.
+    static let display = Font.system(.largeTitle, weight: .semibold).monospacedDigit()
+    static let heading = Font.system(.title2, weight: .semibold)
+    static let figure = Font.system(.title3, weight: .semibold).monospacedDigit()
+    static let button = Font.system(.headline, weight: .semibold)
+    static let row = Font.system(.body, weight: .medium)
     static let detail = Font.system(.subheadline)
-    static let note = Font.system(.footnote, weight: .medium)
+    static let note = Font.system(.footnote)
 }
 
 extension Animation {

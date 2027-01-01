@@ -136,7 +136,7 @@ private struct CategoryPill: View {
 private struct MapPill: ViewModifier {
     func body(content: Content) -> some View {
         content
-            .font(.system(.subheadline, design: .rounded, weight: .semibold))
+            .font(.system(.subheadline, weight: .semibold))
             .padding(.horizontal, 14)
             .frame(minHeight: 40)
             .floatingSurface(.capsule)
@@ -156,7 +156,7 @@ private struct LiveDot: UIViewRepresentable {
     }
 
     func updateUIView(_ dot: UIView, context: Context) {
-        dot.backgroundColor = isOn ? .action : .inkTertiary
+        dot.backgroundColor = isOn ? .trafficFree : .inkTertiary
         dot.layer.removeAllAnimations()
         guard isOn, !reduceMotion else { return }
         let pulse = CABasicAnimation(keyPath: "opacity")

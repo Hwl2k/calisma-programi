@@ -14,7 +14,7 @@ struct SearchPanel: View {
                 HStack(spacing: 12) {
                     Image(systemName: "magnifyingglass").font(.system(size: 17, weight: .bold)).foregroundStyle(Color.action)
                     TextField(prompt, text: $search.query)
-                        .font(.system(.title3, design: .rounded, weight: .medium))
+                        .font(.system(.title3, weight: .medium))
                         .focused($isFocused)
                         .submitLabel(.search)
                         .autocorrectionDisabled()
@@ -117,7 +117,7 @@ struct SearchPanel: View {
                     ForEach(PlaceCategory.allCases, id: \.self) { category in
                         Button { model.pick(category) } label: {
                             Label(category.title, systemImage: category.symbol)
-                                .font(.system(.subheadline, design: .rounded, weight: .semibold))
+                                .font(.system(.subheadline, weight: .semibold))
                                 .foregroundStyle(category.tone.content)
                                 .padding(.horizontal, 14)
                                 .frame(minHeight: 42)

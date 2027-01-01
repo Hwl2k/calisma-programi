@@ -15,7 +15,7 @@ const SIMGE = {
   bisiklet: '<circle cx="6" cy="16" r="3.500"/><circle cx="18" cy="16" r="3.500"/><path d="M6 16 9.500 9h5l3.500 7M9.500 9l3 7H6M14.500 9l-.700-2.500H16M8 9h3"/>', sesli: '<path d="M4 10v4h3l4.500 4V6L7 10ZM15 9.500a4 4 0 0 1 0 5M17.500 7a7.500 7.500 0 0 1 0 10"/>',
   sessiz: '<path d="M4 10v4h3l4.500 4V6L7 10ZM15.500 10l4 4M19.500 10l-4 4"/>', trafik: '<rect x="8" y="3" width="8" height="18" rx="4"/><path d="M12 7.500h.010M12 12h.010M12 16.500h.010"/>'
 };
-const sim = (ad, b) => '<svg viewBox="0 0 24 24" width="' + (b || 22) + '" height="' + (b || 22) + '" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + SIMGE[ad] + '</svg>';
+const sim = (ad, b) => '<svg viewBox="0 0 24 24" width="' + (b || 22) + '" height="' + (b || 22) + '" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + SIMGE[ad] + '</svg>';
 const kutucuk = (ad, ton) => '<span class="simge ' + (ton || '') + '">' + sim(ad) + '</span>';
 function okCiz(aci, b) {
   if (aci == null) return '<svg viewBox="0 0 24 24" width="' + b + '" height="' + b + '" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linejoin="round" aria-hidden="true">' + SIMGE.igne + '</svg>';
@@ -160,7 +160,7 @@ async function rota(y, kip) {
   if (no !== sira) return;
   l.sort((a, b) => a.sure - b.sure);
   H.rotalar = l; H.s = 0; H.oynadi = false;
-  const trafik = r => !r.trafikli ? '' : r.gecikme >= 60 ? '<span class="etiket ' + (r.gecikme > r.sure * .25 ? 'agir' : 'orta') + '">trafik +' + dk(r.gecikme) + '</span>' : '<span class="etiket">yol açık</span>';
+  const trafik = r => !r.trafikli ? '' : r.gecikme >= 60 ? '<span class="etiket ' + (r.gecikme > r.sure * .25 ? 'agir' : 'orta') + '">trafik +' + dk(r.gecikme) + '</span>' : '<span class="etiket bos">yol açık</span>';
   const sec = n => {
     H.secili = n; rotaCiz();
     document.querySelectorAll('.rota').forEach((b, i) => { b.classList.toggle('sec', i === n); b.setAttribute('aria-pressed', i === n); });
@@ -222,7 +222,7 @@ harita.on('dragstart', () => { Nav.bagli = false; H.oynadi = true; });
 /* --- Ayarlar --- */
 function ayarlar() {
   $('#ust').innerHTML = '';
-  const temalar = [['oto', 'Otomatik'], ['acik', 'Açık'], ['koyu', 'Koyu']];
+  const temalar = [['oto', 'Otomatik'], ['acik', 'Beyaz'], ['koyu', 'Siyah']];
   panel('<div class="bas"><div><h1>Ayarlar</h1></div><button class="kucuk" data-is="kapat" aria-label="Kapat">' + sim('kapat') + '</button></div><h2>Görünüm</h2><div class="kipler">' +
     temalar.map((t, n) => '<button data-is="tema" data-n="' + n + '" class="' + (AYAR.tema === t[0] ? 'sec' : '') + '">' + t[1] + '</button>').join('') + '</div><h2>Canlı trafik</h2>' +
     (TT ? '<p class="not">Açık. Veriler TomTom’dan gelir ve iki dakikada bir yenilenir.</p><button class="dugme yumusak" data-is="sil">Anahtarı kaldır</button>' :

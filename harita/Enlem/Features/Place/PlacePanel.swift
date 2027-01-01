@@ -80,7 +80,7 @@ struct PlacePanel: View {
     private func action(_ title: LocalizedStringKey, _ symbol: String) -> some View {
         VStack(spacing: 5) {
             Image(systemName: symbol).font(.system(size: 16, weight: .semibold))
-            Text(title).font(.system(.caption, design: .rounded, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
+            Text(title).font(.system(.caption, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.8)
         }
     }
 

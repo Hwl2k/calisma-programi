@@ -1,0 +1,21 @@
+# Geçici (3): web sürümünün siyah görünüşü.
+name: Harita (web denemesi)
+on:
+  push:
+    paths: ['.github/workflows/harita-xcode27.yml']
+permissions:
+  contents: read
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+      - run: npm i --prefix /tmp/p playwright && npx --prefix /tmp/p playwright install --with-deps chromium
+      - run: NODE_PATH=/tmp/p/node_modules node .github/harita-web-dene.js docs/harita ekranlar
+      - if: always()
+        run: |
+          for f in ekranlar/*.jpg; do
+            echo "EKRAN>$(basename "$f" .jpg)"
+            base64 -w 8000 "$f" | sed 's/^/EKRAN:/'
+          done

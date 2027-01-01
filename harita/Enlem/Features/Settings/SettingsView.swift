@@ -141,7 +141,7 @@ private struct ThemeOption: View {
                         .strokeBorder(isSelected ? Color.action : Color.hairline, lineWidth: isSelected ? 2.5 : 1)
                 }
                 Text(theme.title)
-                    .font(.system(.footnote, design: .rounded, weight: isSelected ? .bold : .medium))
+                    .font(.system(.footnote, weight: isSelected ? .bold : .medium))
                     .foregroundStyle(isSelected ? Color.actionInk : Color.inkSecondary)
             }
             .frame(maxWidth: .infinity)

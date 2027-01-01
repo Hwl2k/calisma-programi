@@ -78,7 +78,7 @@ struct RoutePanel: View {
                 Button { planner.setMode(mode) } label: {
                     HStack(spacing: 7) {
                         Image(systemName: mode.symbol).font(.system(size: 15, weight: .semibold))
-                        Text(mode.title).font(.system(.subheadline, design: .rounded, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
+                        Text(mode.title).font(.system(.subheadline, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
                     }
                     .foregroundStyle(isSelected ? Color.actionInk : Color.inkSecondary)
                     .padding(.horizontal, 6)
@@ -92,7 +92,7 @@ struct RoutePanel: View {
             }
         }
         .padding(4)
-        .background(Color.surfaceRaised, in: .rect(cornerRadius: 26, style: .continuous))
+        .background(Color.surfaceRaised, in: .rect(cornerRadius: 16, style: .continuous))
         .sensoryFeedback(.selection, trigger: planner.mode)
     }
 
@@ -193,7 +193,7 @@ private struct RouteOption: View {
                     MeasureText(parts: TripText.current.duration(route.travelTime))
                         .foregroundStyle(Color.ink)
                     HStack(spacing: 6) {
-                        if isFastest, hasRivals { Text("Fastest").modifier(Pill(color: .action)) }
+                        if isFastest, hasRivals { Text("Fastest").modifier(Pill(color: .inkSecondary)) }
                         if let estimate {
                             TrafficTag(estimate: estimate)
                         } else {

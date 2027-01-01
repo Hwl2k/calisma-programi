@@ -45,9 +45,9 @@ ADIM ADIM YOL TARİFİ
 • Yola çıkmadan rotayı baştan sona izleme
 
 TASARIM
-• Yumuşak renkli, düzenli bir ekran: yeşil düğmeler, mavi rota
+• Siyah beyaz, sade bir ekran; renk yalnızca rota ve trafikte
 • Üç boyutlu harita ve uydu görünümü
-• Açık, koyu ve telefonunuza uyan otomatik tema
+• Siyah, beyaz ve telefonunuza uyan otomatik tema
 
 GİZLİLİK
 Hesap yok, reklam yok, takip yok. Ev, İş ve son yerleriniz yalnızca telefonunuzda durur.
@@ -104,9 +104,9 @@ TURN-BY-TURN DIRECTIONS
 • Watch the whole route before you set off
 
 DESIGN
-• A soft, tidy interface: green buttons, a blue route
+• A minimal black and white interface; color only for route and traffic
 • 3D map and satellite view
-• Light, dark and automatic themes
+• Black, white and automatic themes
 
 PRIVACY
 No account, no ads, no tracking. Home, Work and recent places stay on your phone.

@@ -44,7 +44,6 @@ final class PlaceMarkerView: MKAnnotationView {
 
     private func configure() {
         guard let marker = annotation as? PlaceAnnotation else { return }
-        let tone: UIColor = marker.role != .destination && marker.place.tone == .blue ? .routeLine : .action
         switch marker.role {
         case .origin:
             draw(ring: 10, fill: .white, border: .routeLine, width: 5)
@@ -54,10 +53,10 @@ final class PlaceMarkerView: MKAnnotationView {
             icon.image = symbol("flag.checkered", size: 14)
         case .result, .selected:
             let isSelected = marker.role == .selected
-            draw(drop: isSelected ? 22 : 16, fill: tone)
+            draw(drop: isSelected ? 22 : 16, fill: .action)
             icon.image = symbol(marker.place.symbol, size: isSelected ? 18 : 13)
         }
-        icon.tintColor = .white
+        icon.tintColor = .onAction
         zPriority = marker.role == .result ? .defaultUnselected : .defaultSelected
         displayPriority = marker.role == .result ? .defaultHigh : .required
         collisionMode = .rectangle
@@ -79,7 +78,7 @@ final class PlaceMarkerView: MKAnnotationView {
         )
         path.addLine(to: CGPoint(x: center.x, y: center.y + reach))
         path.close()
-        apply(path, fill: fill, border: .white, width: border)
+        apply(path, fill: fill, border: .onAction, width: border)
         bounds = CGRect(x: 0, y: 0, width: center.x * 2, height: center.y + reach + border)
         icon.frame = CGRect(x: 0, y: 0, width: center.x * 2, height: center.y * 2)
         centerOffset = CGPoint(x: 0, y: -bounds.height / 2)
@@ -148,8 +147,7 @@ final class RouteBalloonView: MKAnnotationView {
     }
 
     private static func font(isSelected: Bool) -> UIFont {
-        let font = UIFont.systemFont(ofSize: isSelected ? 18 : 15, weight: .bold)
-        return font.fontDescriptor.withDesign(.rounded).map { UIFont(descriptor: $0, size: 0) } ?? font
+        UIFont.systemFont(ofSize: isSelected ? 18 : 15, weight: .semibold)
     }
 
     static func size(_ text: String, isSelected: Bool) -> CGSize {

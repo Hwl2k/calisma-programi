@@ -46,7 +46,7 @@ struct DepartureChart: View {
                     // Her sütuna sayı yazılmaz; yalnızca bakılan sütun konuşur.
                     label(
                         "\(TripText.minutes(slot.travelTime))", height: 16,
-                        font: .system(.footnote, design: .rounded, weight: .bold), color: .ink
+                        font: .system(.footnote, weight: .bold), color: .ink
                     )
                     .opacity(isFocused ? 1 : 0)
                     UnevenRoundedRectangle(topLeadingRadius: 7, topTrailingRadius: 7, style: .continuous)

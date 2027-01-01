@@ -2,7 +2,7 @@
 const ISTANBUL = [29.0100, 41.0430];
 const oku = (k, y) => { try { return JSON.parse(localStorage.getItem('enlem-' + k)) || y; } catch (e) { return y; } };
 const yaz = (k, v) => { try { localStorage.setItem('enlem-' + k, JSON.stringify(v)); } catch (e) {} };
-const AYAR = Object.assign({ tema: 'oto', trafik: true, ses: true }, oku('ayar', {}));
+const AYAR = Object.assign({ tema: 'koyu', trafik: true, ses: true }, oku('ayar', {}));
 const koyuMu = () => AYAR.tema === 'koyu' || (AYAR.tema === 'oto' && matchMedia('(prefers-color-scheme: dark)').matches);
 const stilAdresi = () => 'https://tiles.openfreemap.org/styles/' + (koyuMu() ? 'dark' : 'liberty');
 document.documentElement.dataset.tema = koyuMu() ? 'koyu' : 'acik';
@@ -31,16 +31,16 @@ function trafikKatmani() {
   }, harita.getLayer('rota-kenar') ? 'rota-kenar' : undefined);
 }
 
-/** Hazır koyu harita simsiyahtır; arayüzle aynı yumuşak koyu tona çekilir. */
+/** Hazır koyu harita simsiyahtır; yollar seçilsin diye arayüzle aynı siyah ve grilere çekilir. */
 function geceRengi(katmanlar) {
-  const dolgu = { water: '#17303f', park: '#23352e', landcover: '#23302c', landuse: '#242d30', building: '#2b3539', transportation: '#323d41' };
+  const dolgu = { water: '#1a2029', park: '#161a17', landcover: '#151816', landuse: '#141415', building: '#1d1d1f', transportation: '#2a2a2d' };
   katmanlar.forEach(l => {
     const k = l['source-layer'];
-    if (l.type === 'background') harita.setPaintProperty(l.id, 'background-color', '#20282b');
+    if (l.type === 'background') harita.setPaintProperty(l.id, 'background-color', '#111112');
     else if (l.type === 'fill' && dolgu[k]) harita.setPaintProperty(l.id, 'fill-color', dolgu[k]);
-    else if (l.type === 'line' && k === 'transportation') harita.setPaintProperty(l.id, 'line-color', /motorway|trunk|major|primary/.test(l.id) ? '#56666b' : '#3b484c');
-    else if (l.type === 'line' && k === 'waterway') harita.setPaintProperty(l.id, 'line-color', '#17303f');
-    else if (l.type === 'symbol') { harita.setPaintProperty(l.id, 'text-color', '#b9c6c1'); harita.setPaintProperty(l.id, 'text-halo-color', '#20282b'); }
+    else if (l.type === 'line' && k === 'transportation') harita.setPaintProperty(l.id, 'line-color', /motorway|trunk|major|primary/.test(l.id) ? '#4d4d52' : '#2e2e31');
+    else if (l.type === 'line' && k === 'waterway') harita.setPaintProperty(l.id, 'line-color', '#1a2029');
+    else if (l.type === 'symbol') { harita.setPaintProperty(l.id, 'text-color', '#a9a9ae'); harita.setPaintProperty(l.id, 'text-halo-color', '#111112'); }
   });
 }
 
@@ -58,7 +58,7 @@ harita.on('style.load', () => {
   harita.addSource('rota', { type: 'geojson', data: BOS });
   const w = x => ['interpolate', ['linear'], ['zoom'], 9, x * .55, 16, x], on = { 'line-cap': 'round', 'line-join': 'round' };
   [
-    ['diger-kenar', 'diger', koyuMu() ? '#22314f' : '#6c8fd6', 10], ['diger', 'diger', koyuMu() ? '#5f7ab4' : '#9fbbf2', 7],
+    ['diger-kenar', 'diger', koyuMu() ? '#2a3140' : '#7386a8', 10], ['diger', 'diger', koyuMu() ? '#59657d' : '#a3b4d1', 7],
     ['rota-kenar', 'secili', koyuMu() ? '#17367e' : '#1546b0', 14], ['rota-ic', 'secili', koyuMu() ? '#5e97ff' : '#2468f2', 10],
     ['rota-orta', 'orta', koyuMu() ? '#ffb02e' : '#e8890c', 7], ['rota-agir', 'agir', koyuMu() ? '#ff5a4e' : '#c81e2b', 7]
   ].forEach(k => harita.addLayer({ id: k[0], type: 'line', source: 'rota', filter: ['==', ['get', 'tur'], k[1]], layout: on, paint: { 'line-color': k[2], 'line-width': w(k[3]) } }, alt));

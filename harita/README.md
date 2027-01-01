@@ -1,6 +1,6 @@
 # Enlem – canlı trafikli harita (iPhone)
 
-Sade, yumuşak renkli bir harita üzerinde canlı trafiği gösteren, adım adım yol tarif eden iPhone uygulaması. Harita, arama, trafik ve yol tarifi Apple'ın MapKit çatısından gelir; anahtar, sunucu ya da aylık ücret gerekmez.
+Sade, siyah bir harita üzerinde canlı trafiği gösteren, adım adım yol tarif eden iPhone uygulaması. Harita, arama, trafik ve yol tarifi Apple'ın MapKit çatısından gelir; anahtar, sunucu ya da aylık ücret gerekmez.
 
 ## Neler yapar
 
@@ -63,11 +63,11 @@ Bilinmesi gerekenler:
 
 ## Tasarım kuralları
 
-- Her rengin tek bir işi vardır: **yeşil** yapılacak iş (düğmeler, dönüş tabelası), **mavi** konum ve rota, **turuncu ve kırmızı** yalnızca trafik. Yoğunluk ayrıca çubuk sayısıyla da gösterilir.
+- Her rengin tek bir işi vardır: arayüz **siyah ve beyaz**, **mavi** yalnızca konum ve rota, **yeşil, turuncu ve kırmızı** yalnızca trafik. İlk açılışta siyah tema gelir. Yoğunluk ayrıca çubuk sayısıyla da gösterilir.
 - Renkler `Assets.xcassets/Renkler` içinde, açık ve koyu tema için ayrı ayrı durur; yazıların zemine karşıtlığı en az 4,5'tir.
-- Başlıklar, sayılar ve düğmeler yuvarlak yazı tipiyle; düğmeler hap ya da daire biçimindedir.
+- Yazı tipi iPhone'un kendi sade yazısıdır (San Francisco); kalın yazı az kullanılır.
 - Harita kendi renkleriyle çizilir; üstüne örtü konmaz.
-- Başlangıç mavi halka, varış yeşil iğnedir. Seçili rota koyu mavi, öteki seçenekler soluk mavidir. MapKit trafiği rotanın üstüne çizer; sıkışık yerler çizginin üzerinde kendiliğinden turuncu ve kırmızı görünür.
+- Başlangıç mavi halka, varış siyah iğnedir (koyu temada beyaz). Seçili rota koyu mavi, öteki seçenekler soluk mavidir. MapKit trafiği rotanın üstüne çizer; sıkışık yerler çizginin üzerinde kendiliğinden turuncu ve kırmızı görünür.
 - Süre balonunun sivri köşesi anlattığı yola değer; balon işaretleri, düğmeleri ve diğer balonları örtmez, harita kaydırılınca görünen yola taşınır.
 - Dükkân ve lokanta simgeleri haritada gösterilmez, çünkü renkleri trafikle karışır; bunlar aramada çıkar.
 - Haritanın üstünde canlı bulanıklık kullanılmaz; her karede yeniden hesaplandığı için akıcılığı bozar.

@@ -64,7 +64,7 @@ struct HomePanel: View {
             .accessibilityIdentifier("settings")
         }
         .fixedSize(horizontal: false, vertical: true)
-        .background(Color.surfaceRaised, in: .rect(cornerRadius: 30, style: .continuous))
+        .background(Color.surfaceRaised, in: .rect(cornerRadius: 16, style: .continuous))
     }
 
     private var shortcuts: some View {
@@ -154,7 +154,7 @@ struct ShortcutCard: View {
                         SymbolTile(symbol: "briefcase.fill", tone: .blue, size: 30)
                     }
                     Text(shortcut == .home ? "Home" : "Work")
-                        .font(.system(.subheadline, design: .rounded, weight: .semibold))
+                        .font(.system(.subheadline, weight: .semibold))
                         .foregroundStyle(Color.inkSecondary)
                 }
                 Spacer(minLength: 0)
@@ -186,7 +186,7 @@ struct ShortcutCard: View {
                 HStack(alignment: .lastTextBaseline) {
                     MeasureText(
                         parts: TripText.current.duration(estimate.travelTime), font: .heading.monospacedDigit(),
-                        unitFont: .system(.footnote, design: .rounded, weight: .bold)
+                        unitFont: .system(.footnote, weight: .bold)
                     )
                     .foregroundStyle(Color.ink)
                     Spacer(minLength: 4)

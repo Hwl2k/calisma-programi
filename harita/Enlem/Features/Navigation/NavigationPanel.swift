@@ -17,7 +17,7 @@ struct NavigationPanel: View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 1) {
                 MeasureText(
-                    parts: session.remainingTime, font: .system(.title, design: .rounded, weight: .bold).monospacedDigit(),
+                    parts: session.remainingTime, font: .system(.title, weight: .bold).monospacedDigit(),
                     unitFont: .button
                 )
                 .foregroundStyle(Color.actionInk)

@@ -63,12 +63,12 @@ private struct TurnBanner: View {
                     .foregroundStyle(Color.white)
                 VStack(alignment: .leading, spacing: 2) {
                     MeasureText(
-                        parts: [banner.distance], font: .system(size: 40, weight: .bold, design: .rounded).monospacedDigit(),
-                        unitFont: .system(size: 23, weight: .bold, design: .rounded)
+                        parts: [banner.distance], font: .system(size: 40, weight: .bold).monospacedDigit(),
+                        unitFont: .system(size: 23, weight: .bold)
                     )
                     .foregroundStyle(Color.white)
                     Text(banner.sign.primary)
-                        .font(.system(size: 21, weight: .semibold, design: .rounded))
+                        .font(.system(size: 21, weight: .semibold))
                         .foregroundStyle(Color.white)
                         .lineLimit(2)
                         .minimumScaleFactor(0.75)
@@ -87,7 +87,7 @@ private struct TurnBanner: View {
 
             if let following = banner.following {
                 HStack(spacing: 10) {
-                    Text("Then").font(.system(.subheadline, design: .rounded, weight: .semibold))
+                    Text("Then").font(.system(.subheadline, weight: .semibold))
                     ManeuverGlyph(maneuver: following, size: 22)
                     Spacer()
                 }
@@ -111,7 +111,7 @@ private struct RerouteBanner: View {
     var body: some View {
         HStack(spacing: 14) {
             ProgressView().tint(.white)
-            Text("Finding a new route").font(.system(.title3, design: .rounded, weight: .bold)).foregroundStyle(Color.white)
+            Text("Finding a new route").font(.system(.title3, weight: .bold)).foregroundStyle(Color.white)
             Spacer()
         }
         .padding(20)
@@ -119,12 +119,13 @@ private struct RerouteBanner: View {
     }
 }
 
-/// Otoyol tabelası yeşili: iki temada da aynıdır, beyaz yazı güneşte de okunur.
+/// Dönüş tabelası iki temada da siyahtır; beyaz yazı güneşte de okunur.
 private struct RoadSign: ViewModifier {
     func body(content: Content) -> some View {
         content
             .background(Color.sign)
-            .clipShape(.rect(cornerRadius: 28, style: .continuous))
+            .clipShape(.rect(cornerRadius: 20, style: .continuous))
+            .overlay { RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(.white.opacity(0.12), lineWidth: 1) }
             .shadow(color: .black.opacity(0.22), radius: 14, y: 6)
     }
 }
@@ -157,7 +158,7 @@ private struct SpeedBadge: View {
     var body: some View {
         VStack(spacing: -2) {
             Text(verbatim: "\(speed)")
-                .font(.system(size: 27, weight: .bold, design: .rounded))
+                .font(.system(size: 27, weight: .bold))
                 .monospacedDigit()
                 .foregroundStyle(Color.ink)
             Text(verbatim: TripText.current.usesMiles ? "mph" : TripText.current.language == .turkish ? "km/sa" : "km/h")

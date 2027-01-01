@@ -1,7 +1,7 @@
 import EnlemCore
 import SwiftUI
 
-/// Ana eylem: yeşil, dolu; ekranda en fazla bir tane bulunur.
+/// Ana eylem: dolu siyah (koyu temada beyaz); ekranda en fazla bir tane bulunur.
 struct PrimaryButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
 
@@ -10,7 +10,7 @@ struct PrimaryButtonStyle: ButtonStyle {
             .font(.button)
             .foregroundStyle(Color.onAction)
             .frame(maxWidth: .infinity, minHeight: 56)
-            .background(Color.action, in: .capsule)
+            .background(Color.action, in: .rect(cornerRadius: Metrics.controlRadius, style: .continuous))
             .opacity(isEnabled ? 1 : 0.35)
             .pressEffect(configuration.isPressed)
     }
@@ -22,7 +22,7 @@ struct CompactButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(.subheadline, design: .rounded, weight: .bold))
+            .font(.system(.subheadline, weight: .bold))
             .foregroundStyle(isStop ? Color.stopInk : Color.onAction)
             .padding(.horizontal, 20)
             .frame(minHeight: 46)
@@ -31,11 +31,11 @@ struct CompactButtonStyle: ButtonStyle {
     }
 }
 
-/// İkincil eylem: açık yeşil zemin.
+/// İkincil eylem: gri zemin.
 struct SecondaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(.subheadline, design: .rounded, weight: .semibold))
+            .font(.system(.subheadline, weight: .semibold))
             .foregroundStyle(Color.actionInk)
             .frame(maxWidth: .infinity, minHeight: 54)
             .background(Color.actionSoft, in: .rect(cornerRadius: Metrics.controlRadius, style: .continuous))
@@ -229,7 +229,7 @@ struct TrafficBars: View {
 extension TrafficLevel {
     var color: Color {
         switch self {
-        case .flowing: .action
+        case .flowing: .trafficFree
         case .slow: .trafficSlow
         case .heavy: .trafficHeavy
         }
