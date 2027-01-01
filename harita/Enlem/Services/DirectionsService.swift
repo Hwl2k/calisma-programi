@@ -89,7 +89,9 @@ final class DirectionsService {
             return try await Web.load(OpenTransit.url(from: origin, to: destination, departure: .now)) { try OpenTransit.plans(from: $0) }
         } catch {
             try Task.checkCancellation()
-            throw Web.Failure(error)
+            let failure = Web.Failure(error)
+            if case .noRoute = failure { throw Web.Failure.noTransit }
+            throw failure
         }
     }
 

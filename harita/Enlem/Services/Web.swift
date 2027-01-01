@@ -6,7 +6,7 @@ import Security
 /// Açık servislere giden istekler. Hesap, çerez ve kimlik gönderilmez.
 enum Web {
     enum Failure: LocalizedError {
-        case noRoute, offline, busy, badKey
+        case noRoute, noTransit, offline, busy, badKey
 
         init(_ error: any Error) {
             self = switch error {
@@ -19,6 +19,7 @@ enum Web {
         var errorDescription: String? {
             switch self {
             case .noRoute: String(localized: "No route found between these points.")
+            case .noTransit: String(localized: "There are no timetables for this trip right now. Try driving, walking or cycling.")
             case .offline: String(localized: "Can't reach the directions service. Check your connection and try again.")
             case .busy: String(localized: "Too many requests. Try again in a minute.")
             case .badKey: String(localized: "TomTom didn't accept this key.")

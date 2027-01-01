@@ -1787,6 +1787,16 @@
         }
       }
     },
+    "There are no timetables for this trip right now. Try driving, walking or cycling." : {
+      "localizations" : {
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu yolculuk için şu an sefer saati yok. Araba, yürüyüş ya da bisikleti dene."
+          }
+        }
+      }
+    },
     "There's no better way around. Staying on this route." : {
       "localizations" : {
         "tr" : {

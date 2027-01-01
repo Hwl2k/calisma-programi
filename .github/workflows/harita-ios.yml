@@ -29,12 +29,18 @@ jobs:
         continue-on-error: true
         run: |
           YARIN=$(date -u -d '+1 day' +%F)
-          for surum in 5 6; do for saat in "$(date -u +%FT%TZ)" "${YARIN}T07:00:00Z"; do
-            echo "== toplu taşıma v$surum $saat"
-            curl -sS -m 40 -w '\n%{http_code}\n' "https://api.transitous.org/api/v$surum/plan?fromPlace=41.0790,29.0110&toPlace=40.9903,29.0290&time=$saat&numItineraries=4&language=tr" -o yanit.json || true
-            head -c 600 yanit.json; echo
-            jq -c '.itineraries[]? | [.startTime, .endTime, ([.legs[] | .mode + ":" + (.displayName // .routeShortName // "")] | join(" > "))]' yanit.json || true
-          done; done
+          dene() {
+            curl -sS -m 30 "https://api.transitous.org/api/v5/plan?fromPlace=$2&toPlace=$3&time=${YARIN}T07:00:00Z&numItineraries=4&language=tr" -o "$1.json" || true
+            echo "toplu taşıma $1: $(jq '.itineraries | length' "$1.json")"
+            jq -c '.itineraries[:3][] | [.startTime, .endTime, ([.legs[] | .mode + ":" + (.displayName // "")] | join(" > "))]' "$1.json" || true
+          }
+          dene istanbul 41.0370,28.9850 41.0782,29.0110 &
+          dene marmaray 40.9915,29.0220 41.0030,28.9490 &
+          dene ankara 39.9208,32.8541 39.9410,32.7000 &
+          dene izmir 38.4237,27.1428 38.4560,27.2000 &
+          dene bursa 40.1826,29.0660 40.2200,28.9500 &
+          dene berlin 52.5200,13.4050 52.4750,13.4000 &
+          wait
       - run: swift test --package-path harita/EnlemCore
 
   dene:
