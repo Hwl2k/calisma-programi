@@ -74,6 +74,11 @@ final class FlowTests: AppTestCase {
         pause(2)
         shoot("09-cikis-saati")
 
+        // Apple üç rota verince grafik küçük ekranda altta kalır.
+        for _ in 0..<3 where chart.frame.maxY > app.frame.height * 0.86 {
+            drag(app, from: 0.7, to: 0.4)
+            pause(1)
+        }
         // Grafikte parmak gezdirince seçilen saatin varışı yazılır.
         chart.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.7))
             .press(forDuration: 0.1, thenDragTo: chart.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.7)))

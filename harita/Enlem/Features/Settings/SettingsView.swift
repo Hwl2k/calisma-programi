@@ -90,6 +90,7 @@ struct SettingsView: View {
 
     private func toggle(_ title: LocalizedStringKey, _ symbol: String, _ tone: Tone, _ value: Binding<Bool>) -> some View {
         Toggle(isOn: value) { label(title, symbol, tone) }
+            .tint(.switchOn)
             .padding(.horizontal, 16)
             .frame(minHeight: 60)
     }
