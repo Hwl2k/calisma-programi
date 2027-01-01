@@ -15,7 +15,7 @@ final class StoreTests: AppTestCase {
 
     @MainActor
     private func tour(_ city: City, prefix: String, arguments: [String]) throws {
-        var app = try launch(in: city, theme: "light", arguments: arguments)
+        var app = try launch(in: city, theme: "dark", arguments: arguments)
         showCity(app)
         shoot(prefix + "-1-trafik")
 
@@ -40,7 +40,7 @@ final class StoreTests: AppTestCase {
         }
         app.terminate()
 
-        app = try launch(in: city, theme: "light", arguments: arguments)
+        app = try launch(in: city, theme: "dark", arguments: arguments)
         app.buttons["search"].tap()
         XCTAssertTrue(app.buttons["category-coffee"].waitForExistence(timeout: 10))
         app.buttons["category-coffee"].tap()
@@ -51,9 +51,9 @@ final class StoreTests: AppTestCase {
         shoot(prefix + "-5-yakinda")
         app.terminate()
 
-        app = try launch(in: city, theme: "dark", arguments: arguments)
+        app = try launch(in: city, theme: "light", arguments: arguments)
         showCity(app)
-        shoot(prefix + "-6-koyu")
+        shoot(prefix + "-6-beyaz")
     }
 
     /// Haritayı şehrin trafiği görünecek kadar uzaklaştırır.

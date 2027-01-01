@@ -44,8 +44,8 @@ struct City {
 
 /// Arayüz testlerinin ortak adımları.
 class AppTestCase: XCTestCase {
-    /// Görünüm komut satırından değiştirilebilir: TEST_RUNNER_THEME=dark
-    static let theme = ProcessInfo.processInfo.environment["THEME"] ?? "light"
+    /// Görünüm komut satırından değiştirilebilir: TEST_RUNNER_THEME=light
+    static let theme = ProcessInfo.processInfo.environment["THEME"] ?? "dark"
 
     override func setUp() {
         continueAfterFailure = false
