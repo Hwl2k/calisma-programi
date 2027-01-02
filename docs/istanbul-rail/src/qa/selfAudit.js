@@ -9,7 +9,7 @@ import { RIBS } from '../models/bellows.js';
 import { tracksAt } from '../world/proceduralScatter.js';
 import { fmt } from '../core/util.js';
 
-export const BUDGET = { Yüksek: { calls: 420, tris: 5.2e6, inst: 22000 }, Orta: { calls: 360, tris: 3.6e6, inst: 16000 }, Düşük: { calls: 300, tris: 2.0e6, inst: 10000 } };
+export const BUDGET = { Ultra: { calls: 560, tris: 8e6, inst: 36000 }, Yüksek: { calls: 420, tris: 5.2e6, inst: 22000 }, Orta: { calls: 360, tris: 3.6e6, inst: 16000 }, Düşük: { calls: 300, tris: 2.0e6, inst: 10000 } };
 const R4 = (n, d = 2) => fmt(n, d), V = new THREE.Vector3();
 /** Tam denetim. app: çalışan oyun. */
 export function selfAudit(app) {
