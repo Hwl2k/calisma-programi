@@ -136,6 +136,12 @@ Harita, hat ve binalar © OpenStreetMap katkıcıları (ODbL). Uydu: EOX Sentine
 
 Marmaray hattının üstünden geçen 61 karayolu köprüsü `data/ustyol.json` dosyasındadır; `araclar/ustyol.mjs` bunları OpenStreetMap karolarından çıkarır. Köprünün yeri, genişliği ve yol sınıfı haritadandır. Harita köprü yüksekliği vermediği için tabliye kotu **hesaptır**: ray üstünden 7,45 m yol yüzeyi, %6 rampa (`"kot": "hesap"`). Kod: `src/geo/overpasses.js` (veri, sorgular), `src/world/crossings.js` (geometri).
 
+## İşlemci çekirdekleri ve otomatik kalite
+
+Sürüş ve çizim ana çekirdektedir. Şehir ve arazi karoları `src/is/isci.js` işçilerinde hesaplanır (telefonda en çok 2, bilgisayarda 3); `src/is/isciler.js` işleri önem sırasıyla dağıtır. Hesap kodu (`src/world/cityTile.js`, `groundTile.js`, `cityGeometry.js`) çizim nesnesi üretmez, three'yi yalnız `src/core/threeCore.js` üzerinden alır. Tarayıcı işçiye izin vermezse ya da işçi durursa aynı kod ana çekirdekte dilim dilim koşar; sonuç aynıdır.
+
+Otomatik kalite: kare hızı düşerse önce çözünürlük, sonra parlama, en son basamak iner. 25 saniye tam çözünürlükte 60 kare sürerse durakta bir üst basamak denenir; 45 saniye dayanırsa kalır, dayanmazsa geri iner ve o gün yeniden denenmez. Telefonda en çok Yüksek, bilgisayarda Ultra seçilir.
+
 ## Duyurular
 
 Her güncellemede `src/config/duyurular.js` listesinin başına `no` değeri bir büyük yeni kayıt eklenir, sonra `node araclar/paketle.mjs` çalıştırılır. Açılış ekranında görülmemiş duyuru "Yeni" satırı olarak çıkar; menüde bütün liste vardır. Oyun açıkken yeni sürüm yayınlanırsa (10 dakikada bir ve ekrana dönünce bakılır) "Yeni güncelleme" duyurusu geçer, "Şimdi geç" yeni sürümü indirip açar. Tek dosyalık oyunda ağ denetimi yapılmaz.

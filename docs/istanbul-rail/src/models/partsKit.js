@@ -1,5 +1,6 @@
 // Geometri kurucu: bütün parametrik modellerin ve koridor yüzeylerinin ortak aracı. Dönüş yönü her yüzde normalle denetlenir.
 import { THREE, RoundedBoxGeometry, mergeGeometries } from '../core/jsmRegistry.js';
+import { triangulate } from '../core/threeCore.js';
 
 export class Geo {
   constructor(extra = 0) { this.p = []; this.n = []; this.t = []; this.c = []; this.x = []; this.i = []; this.ex = extra; this.m = null; this.col = [1, 1, 1]; this.exv = new Array(extra).fill(0); this.nv = 0; }
@@ -51,6 +52,6 @@ export function frameMatrix(out, x, y, z, h, pitch = 0, roll = 0) { // yerel eks
 }
 export { _M as tmpM };
 /** Poligon üçgenleme (ShapeUtils): kontur [x,z][] → üçgen dizinleri. */
-export const triangulate = o => THREE.ShapeUtils.triangulateShape(o.map(p => new THREE.Vector2(p[0], p[1])), []);
+export { triangulate };
 /** Yuvarlak köşeli dikdörtgen halka, saat yönünün tersine; n köşe başına nokta. */
 export function rrect(x0, y0, x1, y1, r, n = 4) { const o = [], c = [[x1 - r, y0 + r, -Math.PI / 2], [x1 - r, y1 - r, 0], [x0 + r, y1 - r, Math.PI / 2], [x0 + r, y0 + r, Math.PI]]; for (const [cx, cy, a] of c) for (let i = 0; i <= n; i++) { const q = a + i / n * Math.PI / 2; o.push([cx + Math.cos(q) * r, cy + Math.sin(q) * r]); } o.push(o[0].slice()); return o; }

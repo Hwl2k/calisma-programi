@@ -1,5 +1,5 @@
 // Örnek havuzları: her nesne türü için tek InstancedMesh. Hücreler (128 m) kameraya yakınlığa göre toplanır; uzak tür için ayrı ayrıntı düzeyi.
-import { THREE } from '../core/jsmRegistry.js';
+import { THREE } from '../core/threeCore.js';
 
 export const CELL = 128;
 export class Pools {
@@ -23,5 +23,7 @@ export class Pools {
 export class Scatter {
   constructor() { this.cells = new Map(); this.m = new THREE.Matrix4(); this.p = new THREE.Vector3(); this.q = new THREE.Quaternion(); this.e = new THREE.Euler(); this.s = new THREE.Vector3(); this.n = 0; }
   add(type, x, y, z, { ry = 0, rx = 0, rz = 0, s = 1, sx, sy, sz, c = null } = {}) { const i = Math.floor(x / CELL), j = Math.floor(z / CELL), k = i + '_' + j; let C = this.cells.get(k); if (!C) this.cells.set(k, C = { x: i * CELL, z: j * CELL, L: {} }); const L = C.L[type] || (C.L[type] = { m: [], c: [] }); this.m.compose(this.p.set(x - C.x, y, z - C.z), this.q.setFromEuler(this.e.set(rx, ry, rz, 'YXZ')), this.s.set(sx ?? s, sy ?? s, sz ?? s)); for (let t = 0; t < 16; t++) L.m.push(this.m.elements[t]); if (c) L.c.push(c[0], c[1], c[2]); this.n++; }
-  commit(pools, prefix) { for (const [k, C] of this.cells) { const o = {}; for (const t in C.L) o[t] = { m: new Float32Array(C.L[t].m), c: C.L[t].c.length ? new Float32Array(C.L[t].c) : null }; pools.put(prefix + k, C.x, C.z, o); } }
+  /** Hücreler düz dizilere çevrilmiş olarak; işçi çekirdekten ana çekirdeğe bu biçimde geçer. */
+  lists() { return [...this.cells].map(([k, C]) => { const o = {}; for (const t in C.L) o[t] = { m: new Float32Array(C.L[t].m), c: C.L[t].c.length ? new Float32Array(C.L[t].c) : null }; return { k, x: C.x, z: C.z, o }; }); }
+  commit(pools, prefix) { for (const c of this.lists()) pools.put(prefix + c.k, c.x, c.z, c.o); }
 }

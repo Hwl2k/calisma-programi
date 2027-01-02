@@ -2,10 +2,14 @@
 // Plan, genişlik ve sınıf OSM'dendir. OSM köprü kotu vermediği için tabliye kotu hesaplanmıştır: ray üstünden 7,45 m yol yüzeyi, %6 rampa.
 import { clamp, smooth } from '../core/util.js';
 export const DECK = { thick: 1.0, walk: .9, edge: .28 };
-const C = 24; let L = [], G = new Map(), SP = [];
+const C = 24; let RAW = null, L = [], G = new Map(), SP = [];
 export async function loadOverpasses(base) {
-  const r = await fetch(base + 'ustyol.json'); if (!r.ok) throw new Error('Üst yol verisi okunamadı (' + r.status + ')'); const j = await r.json(); G = new Map();
-  L = j.yol.map((q, i) => { const P = []; for (let k = 0; k < q.p.length; k += 3) P.push([q.p[k], q.p[k + 1], q.p[k + 2]]); const o = { i, k: q.k, w: q.w, one: !!q.one, a: q.a, b: q.b, s: q.s, p: P, h: q.w / 2 + (q.k <= 5 ? DECK.walk : .2) + DECK.edge }; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const c of P) { x0 = Math.min(x0, c[0]); x1 = Math.max(x1, c[0]); z0 = Math.min(z0, c[2]); z1 = Math.max(z1, c[2]); } o.x = (x0 + x1) / 2; o.z = (z0 + z1) / 2; o.r = Math.hypot(x1 - x0, z1 - z0) / 2;
+  const r = await fetch(base + 'ustyol.json'); if (!r.ok) throw new Error('Üst yol verisi okunamadı (' + r.status + ')'); RAW = await r.json(); return setOverpasses(RAW);
+}
+/** Ham veri; işçi çekirdeğe olduğu gibi verilir. */
+export const overpassData = () => RAW;
+export function setOverpasses(j) {
+  G = new Map(); L = j.yol.map((q, i) => { const P = []; for (let k = 0; k < q.p.length; k += 3) P.push([q.p[k], q.p[k + 1], q.p[k + 2]]); const o = { i, k: q.k, w: q.w, one: !!q.one, a: q.a, b: q.b, s: q.s, p: P, h: q.w / 2 + (q.k <= 5 ? DECK.walk : .2) + DECK.edge }; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const c of P) { x0 = Math.min(x0, c[0]); x1 = Math.max(x1, c[0]); z0 = Math.min(z0, c[2]); z1 = Math.max(z1, c[2]); } o.x = (x0 + x1) / 2; o.z = (z0 + z1) / 2; o.r = Math.hypot(x1 - x0, z1 - z0) / 2;
     for (let n = 0; n + 1 < P.length; n++) { const a = P[n], b = P[n + 1]; for (let u = Math.floor((Math.min(a[0], b[0]) - o.h) / C); u <= Math.floor((Math.max(a[0], b[0]) + o.h) / C); u++) for (let v = Math.floor((Math.min(a[2], b[2]) - o.h) / C); v <= Math.floor((Math.max(a[2], b[2]) + o.h) / C); v++) { const k = u + '_' + v, e = G.get(k); e ? e.push(o, n) : G.set(k, [o, n]); } } return o; }); return L;
 }
 export const overpasses = () => L;

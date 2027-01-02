@@ -11,6 +11,15 @@ const DEF = { quality: 'oto', time: 'gunduz', line: 'MR', livery: 'mavi', cars: 
 export const settings = (() => { try { return Object.assign({}, DEF, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { return { ...DEF }; } })();
 let timer = 0;
 export function saveSettings() { clearTimeout(timer); timer = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch { /* özel pencere */ } }, 250); }
-export const auto = { level: phone ? 'orta' : 'yuksek' }; // 'oto' seçiliyken geçerli basamak; kare hızı düşerse iner
+// 'oto' seçiliyken geçerli basamak: kare hızı düşerse iner, cihaz rahatsa durakta bir basamak çıkar. Kanıtlanan basamak cihazda saklanır.
+const OTO = 'istanbul-rail:oto:v1', SIRA = ['dusuk', 'orta', 'yuksek', 'ultra'], TEPE = phone ? 'yuksek' : 'ultra', sira = l => SIRA.indexOf(l);
+export const auto = { level: phone ? 'orta' : 'yuksek', top: TEPE, trial: null };
+try { const o = JSON.parse(localStorage.getItem(OTO) || 'null'); if (o && sira(o.level) >= 0) { auto.level = SIRA[Math.min(sira(o.level), sira(TEPE))]; if (sira(o.top) >= 0 && Date.now() - o.t < 864e5) auto.top = SIRA[Math.min(sira(o.top), sira(TEPE))]; if (o.trial) { auto.level = auto.top = SIRA[Math.max(0, sira(o.trial) - 1)]; saveAuto(); } /* deneme sırasında sayfa kapandıysa o basamak bir gün denenmez */ } } catch { /* özel pencere */ }
+function saveAuto() { try { localStorage.setItem(OTO, JSON.stringify({ level: auto.level, top: auto.top, trial: auto.trial, t: Date.now() })); } catch { /* özel pencere */ } }
+/** Bir basamak yukarıyı denemeye başlar; çıkılacak yer yoksa false. */
+export function autoRaise() { if (settings.quality !== 'oto' || auto.trial || sira(auto.level) >= sira(auto.top)) return false; auto.level = auto.trial = SIRA[sira(auto.level) + 1]; saveAuto(); return true; }
+/** Bir basamak iner; o günün sınırı orası olur. */
+export function autoLower() { auto.level = auto.top = SIRA[Math.max(0, sira(auto.level) - 1)]; auto.trial = null; saveAuto(); }
+export function autoProven() { auto.trial = null; saveAuto(); }
 export const quality = () => QUALITY[settings.quality === 'oto' ? auto.level : settings.quality] || QUALITY.orta;
 export const isPhone = phone;

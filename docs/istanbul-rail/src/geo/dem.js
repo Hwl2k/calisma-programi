@@ -12,6 +12,9 @@ export async function loadTerrain(base) {
   const [b, w] = await Promise.all([get('arazi.bin'), get('su.bin')]), { nx, ny } = D, n = nx * ny, h = new Float32Array(n);
   for (let i = 0; i < n; i++) h[i] = ((b[i] | b[n + i] << 8) << 16 >> 16) + (i % nx ? h[i - 1] : i >= nx ? h[i - nx] : 0); for (let i = 0; i < n; i++) h[i] /= 4; D.h = h; D.w = w;
 }
+/** İşçi çekirdeğe giden arazi verisi ve orada kurulması. */
+export const terrainData = () => ({ h: D.h, w: D.w });
+export function setTerrain(d) { D.h = d.h; D.w = d.w; }
 const wat = (i, j) => { i = clamp(i, 0, D.ww - 1); j = clamp(j, 0, D.wh - 1); const k = j * D.ww + i; return D.w[k >> 3] >> (k & 7) & 1; };
 /** Kaba deniz maskesi (4×4 hücrenin en büyüğü): deniz yüzeyi yalnız gerçek suyun olduğu yerde çizilir, deniz seviyesinin altındaki yarma suyla dolmaz. */
 export function seaMask() { const w = D.ww >> 2, h = D.wh + 3 >> 2, a = new Uint8Array(w * h); for (let j = 0; j < D.wh; j++) for (let i = 0; i < D.ww; i++) { const k = j * D.ww + i; if (D.w[k >> 3] >> (k & 7) & 1) a[(j >> 2) * w + (i >> 2)] = 255; } return { a, w, h }; }

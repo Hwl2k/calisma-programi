@@ -4,9 +4,10 @@ import { THREE, SimplexNoise } from '../core/jsmRegistry.js';
 import { mulberry32 } from '../core/rng.js';
 import { clamp, lerp, smooth } from '../core/util.js';
 import { stoneField } from './stoneShapes.js';
+import { canvas } from '../core/canvas.js';
+import { FACADE } from './facadeLayers.js';
 
 const SEED = 34032;
-export const canvas = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d', { willReadFrequently: true })]; };
 export const TEX = {};        // ad → { map, orm, bump, … }
 export const ALL = [];        // denetim için: { name, role, tex }
 let ANISO = 4;
@@ -75,7 +76,7 @@ step('Peron, tünel ve duvar dokuları', q => {
 });
 
 // ——— cephe dizisi: tek çizimle bütün şehir. Alfa: 0 boyanır sıva, 0,5 boyanmaz doğrama, 1 cam ———
-export const FACADE = { apt: 0, aptBalcony: 1, brick: 2, panel: 3, office: 4, curtain: 5, industrial: 6, tower: 7, shop: 8, entrance: 9, shutter: 10, blank: 11, tile: 12, tar: 13, membrane: 14, metal: 15, count: 16 };
+export { canvas, FACADE };
 const FS = 256;
 step('Bina cepheleri ve çatılar', q => {
   const S = q.ground >= 512 ? 512 : FS, L = FACADE.count, col = new Uint8Array(S * S * 4 * L), orm = new Uint8Array(S * S * 4 * L), r = mulberry32(SEED + 2);

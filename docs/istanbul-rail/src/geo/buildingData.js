@@ -3,9 +3,11 @@
 import { inflate } from './dem.js';
 import { latLonToENU, tileX, tileY } from './enu.js';
 
-let index = null, BASE = ''; const cache = new Map();
+let index = null, BASE = ''; let KEEP = 26; const cache = new Map();
 export async function loadIndex(base) { BASE = base + 'bina/'; const r = await fetch(BASE + 'dizin.json'); if (!r.ok) throw new Error('Bina dizini okunamadı'); index = await r.json(); return index; }
 export const tileIndex = () => index;
+/** İşçi çekirdek dizini ana çekirdekten hazır alır; daha az karo saklar (en çok `n`). */
+export function setIndex(d, base, n) { index = d; BASE = base + 'bina/'; KEEP = n; }
 
 function parse(u, x0, n0) {
   let i = 0, px = 0, py = 0; const vi = () => { let n = 0, s = 1, b; do { b = u[i++]; n += (b & 127) * s; s *= 128; } while (b > 127); return n; }, zz = () => { const n = vi(); return n & 1 ? -(n + 1) / 2 : n / 2; }, path = n => { const o = new Array(n); for (let k = 0; k < n; k++) { px += zz(); py += zz(); o[k] = [x0 + px / 10, -(n0 + py / 10)]; } return o; };
@@ -15,7 +17,7 @@ function parse(u, x0, n0) {
 /** Gömülü karo ("9500_6150" gibi). Bulunamazsa null. */
 export async function loadTile(key) {
   if (!index || !index[key]) return null; if (cache.has(key)) return cache.get(key);
-  const job = (async () => { const r = await fetch(BASE + key + '.bin'); if (!r.ok) throw new Error('Karo okunamadı: ' + key); return parse(await inflate(await r.arrayBuffer()), index[key][0], index[key][1]); })(); cache.set(key, job); if (cache.size > 26) cache.delete(cache.keys().next().value); try { return await job; } catch (e) { cache.delete(key); throw e; }
+  const job = (async () => { const r = await fetch(BASE + key + '.bin'); if (!r.ok) throw new Error('Karo okunamadı: ' + key); return parse(await inflate(await r.arrayBuffer()), index[key][0], index[key][1]); })(); cache.set(key, job); if (cache.size > KEEP) cache.delete(cache.keys().next().value); try { return await job; } catch (e) { cache.delete(key); throw e; }
 }
 export const keyAt = (lat, lon) => Math.floor(tileX(lon)) + '_' + Math.floor(tileY(lat));
 

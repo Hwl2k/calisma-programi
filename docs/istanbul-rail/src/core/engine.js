@@ -1,6 +1,6 @@
 // Çizim motoru: WebGL2, kayan başlangıç noktası, ACES ton eşleme, jsm son işleme (bloom), kalite basamakları ve kare hızı bekçisi.
 import { THREE, EffectComposer, RenderPass, UnrealBloomPass, OutputPass, WebGL } from './jsmRegistry.js';
-import { quality, settings, auto } from '../config/settings.js';
+import { quality, settings, auto, autoLower, autoProven } from '../config/settings.js';
 import { U } from './materials.js';
 import { clamp } from './util.js';
 
@@ -8,7 +8,7 @@ export class Engine {
   constructor(canvas) {
     if (!WebGL.isWebGL2Available()) throw new Error('Bu tarayıcıda WebGL2 yok. Safari 15 ya da daha yeni bir tarayıcı gerekli.');
     const r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false }); r.toneMapping = THREE.ACESFilmicToneMapping; r.outputColorSpace = THREE.SRGBColorSpace; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.info.autoReset = false; r.setClearColor('#9fb4c8');
-    this.scene = new THREE.Scene(); this.root = new THREE.Group(); this.root.name = 'dünya'; this.scene.add(this.root); this.camera = new THREE.PerspectiveCamera(66, 1, .08, 42000); this.root.add(this.camera); this.origin = new THREE.Vector3(); this.q = quality(); this.fps = 60; this.ft = []; this.low = 0; this.onDowngrade = null; this.postOn = false; this.lost = false; this.scale = 1;
+    this.scene = new THREE.Scene(); this.root = new THREE.Group(); this.root.name = 'dünya'; this.scene.add(this.root); this.camera = new THREE.PerspectiveCamera(66, 1, .08, 42000); this.root.add(this.camera); this.origin = new THREE.Vector3(); this.q = quality(); this.fps = 60; this.ft = []; this.low = 0; this.onDowngrade = null; this.postOn = false; this.lost = false; this.scale = 1; this.calm = 0; this.mute = 0; this.trial = 0;
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = true; }); canvas.addEventListener('webglcontextrestored', () => location.reload()); this.applyQuality(); addEventListener('resize', () => this.resize());
   }
   /** Bütün dünya koordinatları ENU metresidir; kök grup kameraya göre kaydırılır, GPU'da küçük sayılar kalır. */
@@ -30,13 +30,18 @@ export class Engine {
    * Uzun süre rahat giderse çözünürlük geri çıkar; yeniden takılırsa o sınır akılda tutulur. Ekranın kendisi 30'a kilitliyse (Düşük Güç Modu) görüntü boşuna bozulmaz.
    */
   watch(dt) {
+    if (this.mute > 0) { this.mute -= dt; this.ft.length = 0; this.low = this.calm = 0; return; } // basamak yeni değişti: geçiş takılması sayılmaz
     const f = this.ft; f.push(dt); if (f.length > 40) f.shift(); let a = 0; for (const v of f) a += v; a /= f.length; this.fps = 1 / Math.max(a, 1e-3); if (f.length < 40 || document.hidden) return; const H = this.hold = this.hold || { top: 1, good: 0, base: 0, tries: 0, target: 60 };
+    this.calm = this.fps > 57.9 && this.scale === 1 && H.top === 1 && this.q.bloom === quality().bloom ? this.calm + dt : 0; if (auto.trial && (this.trial += dt) > 45) autoProven();
     if (this.fps < H.target * .9) { this.low += dt; H.good = 0; } else { this.low = Math.max(0, this.low - dt * 2); H.good += dt; }
     if (H.good > 9 && this.scale < H.top - .001 && this.fps > H.target * .965) { H.good = 0; H.up = this.scale; this.setScale(this.scale + .08); return; }
-    if (this.low < 1.3) return; this.low = 0; f.length = 0; if (H.up) { H.top = H.up; H.up = 0; this.setScale(H.top); return; }
+    if (this.low < 1.3) return; this.low = 0; f.length = 0; if (auto.trial && settings.quality === 'oto') return this.down(); if (H.up) { H.top = H.up; H.up = 0; this.setScale(H.top); return; }
     // üç adımda hiçbir kazanç yok ve hız 30'a yapışık: sınır ekranda, çizimde değil
     if (H.tries === 0) H.base = this.fps; if (H.target === 60 && ++H.tries >= 3 && this.fps > 27.5 && this.fps < 31.5 && Math.abs(this.fps - H.base) < 1.2) { H.target = 30; H.tries = 0; H.top = 1; this.setScale(1); this.note = 'Ekran 30 kare/sn ile sınırlı. Telefonda Düşük Güç Modu açık olabilir.'; return; }
-    if (this.scale > .66) this.setScale(this.scale - .08); else if (this.q.bloom) { this.q = { ...this.q, bloom: false }; this.disposePost(); this.note = 'Parlama kapatıldı (60 kare için)'; } else if (settings.quality === 'oto' && auto.level !== 'dusuk') { auto.level = auto.level === 'yuksek' ? 'orta' : 'dusuk'; this.scale = 1; this.hold = null; this.note = 'Kalite ' + quality().name + ' yapıldı (60 kare için)'; if (this.onDowngrade) this.onDowngrade(); }
+    if (this.scale > .66) this.setScale(this.scale - .08); else if (this.q.bloom) { this.q = { ...this.q, bloom: false }; this.disposePost(); this.note = 'Parlama kapatıldı (60 kare için)'; } else if (settings.quality === 'oto' && auto.level !== 'dusuk') this.down();
   }
+  down() { autoLower(); this.scale = 1; this.hold = null; this.mute = 3; if (this.onDowngrade) this.onDowngrade(); this.note = 'Kalite ' + quality().name + ' yapıldı (60 kare için)'; }
+  /** 25 saniyedir tam çözünürlükte 60 kare: bir üst kalite denenebilir. */
+  roomy() { return this.calm > 25 && settings.quality === 'oto' && !auto.trial; }
   setScale(v) { this.scale = clamp(v, .6, 1); this.resize(); }
 }

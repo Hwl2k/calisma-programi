@@ -29,11 +29,12 @@ export class WorkQueue {
   /** @param {Generator} gen @param {number} prio küçük olan önce */
   add(gen, prio = 0) { return new Promise((ok, no) => this.put({ gen, prio, ok, no })); }
   put(j) { let i = this.jobs.length; while (i > 0 && this.jobs[i - 1].prio > j.prio) i--; this.jobs.splice(i, 0, j); }
-  run(ms = this.budget) {
-    const t0 = performance.now();
-    while (this.jobs.length && performance.now() - t0 < ms) {
+  /** @param {number} ms süre bütçesi @param {number} bytes ekran kartına bir karede verilecek en çok veri: iş, yüklediği bayt sayısını yield eder */
+  run(ms = this.budget, bytes = Infinity) {
+    const t0 = performance.now(); let sent = 0;
+    while (this.jobs.length && performance.now() - t0 < ms && sent < bytes) {
       const j = this.jobs[0];
-      try { const r = j.gen.next(); if (r.done) { this.jobs.splice(this.jobs.indexOf(j), 1); j.ok(r.value); } else if (r.value && r.value.then) { this.jobs.splice(this.jobs.indexOf(j), 1); this.waiting++; const go = () => { this.waiting--; this.put(j); }; r.value.then(go, go); } } // dosya bekleyen iş kenara alınır, sıra boşa dönmez
+      try { const r = j.gen.next(); if (r.done) { this.jobs.splice(this.jobs.indexOf(j), 1); j.ok(r.value); } else if (typeof r.value === 'number') sent += r.value; else if (r.value && r.value.then) { this.jobs.splice(this.jobs.indexOf(j), 1); this.waiting++; const go = () => { this.waiting--; this.put(j); }; r.value.then(go, go); } } // dosya bekleyen iş kenara alınır, sıra boşa dönmez
       catch (e) { this.jobs.splice(this.jobs.indexOf(j), 1); this.errors.push(String(e && e.stack || e).slice(0, 400)); console.error(e); j.no(e); }
     }
   }
