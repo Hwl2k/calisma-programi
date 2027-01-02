@@ -1,0 +1,118 @@
+// Dizi: eski Peron 34 araç modellerinden kurulan tren. Yeni olan: gerçek boji kinematiği, yaylı gövde salınımı, telin yüksekliğini izleyen pantograf,
+// kaburgaları sürekli körük, canlı LED levhalar ve güzergâh şeridi, yangın tüpü dolabı, sallanan tutamaklar, kapı başına hareket, araç başına eleme ve ayrıntı basamakları.
+import { Wipers } from '../fx/wipers.js';
+import { THREE } from '../core/jsmRegistry.js';
+import { mat, glass } from '../core/materials.js';
+import { canvas, canvasTex } from '../world/pbrTextureAtlas.js';
+import { ASSET, atlas, atlasNow, tinted, leafTravel } from './trainAssets.js';
+import { trainMat, trainGlass, depthMat, setDetail } from './trainMaterials.js';
+import { Bellows, BELLOWS, BELLOWS_DEPTH } from './bellows.js';
+import { PANTO, solvePanto } from './pantograph.js';
+import { bayOf, fireBayGeos, firePlate } from './fireBay.js';
+import { E32000 } from './e32000.js';
+import { M4 } from './m4.js';
+import { Kinematics } from '../kinematics/bogie.js';
+import { LIVERIES } from '../config/lines.js';
+import { Spring, clamp, lerp } from '../core/util.js';
+import { wireHeight } from '../world/track.js';
+
+export const SPEC = { MR: E32000, M4 };
+const KITS = new Map(), MOTOR = [0, 1, 1, 0, 1, 1, 0, 1, 1, 0];
+const liveryOf = (line, id) => LIVERIES[line.id].find(l => l.id === id) || LIVERIES[line.id][0];
+const noseAtlas = (line, liv) => line.id === 'MR' ? 'e32000-burun' : 'm4-burun-' + liv.id;
+/** Boyanın burun dokusu dosyadan gelir; tren kurulmadan önce beklenir. */
+export const prepareLivery = (line, id) => atlas(noseAtlas(line, liveryOf(line, id)));
+let SHADOW = null, DEPTH = null;
+/** Aynı hat + boya + kalite için geometri ve malzemeler bir kez üretilir; karşıdan gelen tren de bunları kullanır. */
+export function trainKit(line, livId, q) {
+  const key = line.id + '|' + livId + '|' + q.name; if (KITS.has(key)) return KITS.get(key);
+  const A = ASSET[line.id], liv = liveryOf(line, livId), li = LIVERIES[line.id].indexOf(liv), sp = SPEC[line.id], m = {}, coat = q.name === 'Yüksek', sign = atlasNow(line.id === 'MR' ? 'e32000-levha' : 'm4-levha'), nose = atlasNow(noseAtlas(line, liv)) || atlasNow('m4-burun-mavi');
+  setDetail(A.meta.ayrinti); const g = (p, k) => A.parts[p] && A.parts[p][k] ? tinted(A.parts[p][k], li) : null, o = (p, k = 'dg') => ASSET.ortak.parts[p][k];
+  m.dg = trainMat('g', 'tren', { coat, name: 'gövde' }); m.vg = trainMat('g', 'vagon', { name: 'iç-mekân' }); m.kg = trainMat('g', 'kabin', { name: 'kabin-içi' }); m.da = trainMat('a', 'tren', { map: sign.tex, name: 'levha-dış' }); m.va = trainMat('a', 'vagon', { map: sign.tex, name: 'levha-iç' }); m.noD = trainMat('a', 'tren', { map: sign.tex, no: true, name: 'araç-no' }); m.noV = trainMat('a', 'vagon', { map: sign.tex, no: true, name: 'araç-no-iç' }); m.bd = trainMat('a', 'tren', { map: nose.tex, coat, name: 'burun-boyası' }); m.bk = trainMat('a', 'kabin', { map: nose.tex, name: 'kabin-duvarı' }); m.far = trainMat('f', 'tren', { lens: line.id === 'MR' ? .72 : .2, name: 'far' });
+  const [cv, cx] = canvas(1024, 512); cx.fillStyle = '#04070b'; cx.fillRect(0, 0, 1024, 512); const scr = { c: cv, x: cx, tex: canvasTex(cv, { color: true, repeat: false, name: 'kabin-ekranı-' + line.id }) }; scr.tex.flipY = false; m.ekran = trainMat('e', 'kabin', { map: scr.tex, name: 'ekran' });
+  m.cam = trainGlass({ opacity: .42, name: 'yan-cam' }); m.camIc = trainGlass({ opacity: .18, dom: 'vagon', name: 'iç-cam' }); m.onCam = trainGlass(line.id === 'MR' ? { opacity: .13, out: .40, color: '#2b2824', env: .8, name: 'ön-cam' } : { opacity: .2, env: .9, name: 'ön-cam' }); m.korukD = trainMat('g', 'tren', { ...BELLOWS, side: THREE.DoubleSide, name: 'körük-lastik' }); m.korukV = trainMat('g', 'vagon', { ...BELLOWS, side: THREE.DoubleSide, name: 'körük-iç' });
+  SHADOW = SHADOW || Object.assign(new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), { name: 'yalnız-gölge' }); DEPTH = DEPTH || depthMat(BELLOWS_DEPTH);
+  m.dolap = mat({ dom: 'vagon', train: true, vc: true, rough: .5, metal: .1, name: 'yangın-dolabı' }); m.dolapLevha = mat({ dom: 'vagon', train: true, map: firePlate(), rough: .5, name: 'yangın-levhası' }); m.dolapCam = glass({ dom: 'vagon', train: true, opacity: .16, name: 'dolap-camı', side: THREE.DoubleSide });
+  const kit = { key, line, liv, sp, hb: line.bodyLen / 2, g, o, m, sign, nose, screen: scr, meta: A.meta, bay: bayOf(line.id), fire: fireBayGeos(line.id), leaf: leafTravel(line.id) / .64 }; if (line.id === 'M4' && !sign.no) { sign.no = true; carNumbers(sign, A.parts.no && A.parts.no.da); } KITS.set(key, kit); return kit;
+}
+/** M4 araç numaraları: ortak atlastaki numara karoları M4 numaralarıyla yeniden yazılır. */
+function carNumbers(sign, geo) {
+  if (!geo) return; const Z = geo.attributes.position; for (let i = 0, c = Math.abs(Z.getZ(0)); i < Z.count; i++) { const z = Z.getZ(i); Z.setZ(i, z - Math.sign(z) * (c - 5.2)); } // numara iki kapı arasındaki düz panele
+  const U = geo.attributes.uv, P = geo.attributes._par, B = {}; for (let i = 0; i < U.count; i++) { const k = P.getW(i), b = B[k] = B[k] || [9, 9, -9, -9]; b[0] = Math.min(b[0], U.getX(i)); b[1] = Math.min(b[1], U.getY(i)); b[2] = Math.max(b[2], U.getX(i)); b[3] = Math.max(b[3], U.getY(i)); }
+  const { x, w, tex } = sign; for (const k in B) { const [a, b, c, d] = B[k].map(v => v * w), W = c - a, H = d - b; x.clearRect(a, b, W, H); x.fillStyle = '#16315f'; x.textAlign = 'center'; x.textBaseline = 'middle'; let f = H * .86; x.font = `700 ${f}px Arial, sans-serif`; const t = 'M4 1' + String(+k + 1).padStart(2, '0'), m = x.measureText(t).width; if (m > W * .96) { f *= W * .96 / m; x.font = `700 ${f}px Arial, sans-serif`; } x.fillText(t, (a + c) / 2, (b + d) / 2); } tex.needsUpdate = true;
+}
+/** Kapı üstü güzergâh şeridi: levha atlasının üst bandı oyundaki gerçek duraklarla yeniden çizilir, bulunulan durak işaretlenir. */
+export function routeStrip(kit, names, at = -1) {
+  const { c, x, w, tex } = kit.sign, k = w / 1024, H = 112 * k, line = kit.line, key = (names || []).length + ':' + at; if (!names || kit.stripKey === key) return; kit.stripKey = key; void c; const X = 2 * k, W = 1012 * k, n = names.length, pad = 26 * k, d = (W - pad * 2) / Math.max(1, n - 1), y = 82 * k; x.save(); x.beginPath(); x.rect(0, 0, w, H); x.clip(); x.fillStyle = '#f4f5f4'; x.fillRect(0, 0, w, H); x.fillStyle = line.id === 'MR' ? '#1f3f95' : line.color; x.fillRect(0, 0, w, 4 * k); x.strokeStyle = line.id === 'MR' ? '#8d9397' : line.color; x.lineWidth = 5 * k; x.beginPath(); x.moveTo(X + pad, y); x.lineTo(X + W - pad, y); x.stroke(); const fs = Math.min(11.5 * k, d * .92);
+  for (let i = 0; i < n; i++) { const a = X + pad + i * d, on = i === at; x.fillStyle = on ? '#d3141f' : '#fff'; x.strokeStyle = on ? '#d3141f' : '#3a4045'; x.lineWidth = 1.6 * k; x.beginPath(); x.arc(a, y, (on ? 6.5 : 4) * k, 0, 7); x.fill(); x.stroke(); x.save(); x.translate(a + fs * .2, y - 11 * k); x.rotate(-1.02); x.font = `${on ? 800 : 600} ${fs}px Arial, sans-serif`; x.fillStyle = on ? '#b80f19' : '#23282c'; x.textBaseline = 'middle'; x.fillText(names[i], 0, 0, 78 * k); x.restore(); } x.restore(); tex.needsUpdate = true;
+}
+
+const RY = new THREE.Matrix4().makeRotationY(Math.PI), _a = new THREE.Matrix4(), _b = new THREE.Matrix4(), _c = new THREE.Matrix4(), _v = new THREE.Vector3(), _w = new THREE.Vector3(), FR = new THREE.Frustum(), SPH = new THREE.Sphere(new THREE.Vector3(), 13.2), _e = new THREE.Euler();
+class Group { // aynı konum listesini paylaşan ağlar: tek matris tamponu, araç başına kapı/far bilgisi
+  constructor(c, name, cap, far, list, o = {}) {
+    const A = (k, d) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(cap * k), k); a.setUsage(THREE.DynamicDrawUsage); void d; return a; }; Object.assign(this, { name, cap, far, n: 0, off: false }, o); this.M = A(16); this.car = A(4); this.dur = A(4);
+    this.h = list.filter(e => e[0]).map(([geo, ma, p = {}]) => { const g = new THREE.BufferGeometry(); for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); g.setIndex(geo.index); g.boundingSphere = geo.boundingSphere; g.setAttribute('aCar', this.car); g.setAttribute('aDur', this.dur); const h = new THREE.InstancedMesh(g, ma, 0); h.instanceMatrix = this.M; h.frustumCulled = false; h.castShadow = !!p.cast; h.receiveShadow = !p.cast && !p.order; h.renderOrder = p.order || 0; h.name = name; c.group.add(h); return h; }); c.G[name] = this;
+  }
+  put(M, z, r, x, y, a = 0, b = 0, f = 0, e = 0) { const k = this.n; if (k >= this.cap) return; this.n++; M.toArray(this.M.array, k * 16); const C = this.car.array, D = this.dur.array, q = k * 4; C[q] = z; C[q + 1] = r; C[q + 2] = x; C[q + 3] = y; D[q] = a; D[q + 1] = b; D[q + 2] = f; D[q + 3] = e; }
+  end() { const v = this.n > 0 && !this.off; for (const h of this.h) { h.count = this.n; h.visible = v; } if (v) { this.M.needsUpdate = this.car.needsUpdate = this.dur.needsUpdate = true; } }
+}
+export class Consist {
+  constructor(line, livId, n, q, root, { player = false } = {}) {
+    this.line = line; this.n = n; this.q = q; this.player = player; const kit = this.kit = trainKit(line, livId, q), { g, o, m } = kit, MR = line.id === 'MR', fq = this.fq = q.name === 'Yüksek' ? 1.25 : q.name === 'Orta' ? 1 : .6; this.kin = new Kinematics(line, n); this.len = this.kin.len; this.group = new THREE.Group(); this.group.name = player ? 'tren' : 'karşı-tren'; root.add(this.group); this.G = {}; this.door = { L: 0, R: 0 }; this.cabinetOpen = 0; this.cabinetTarget = 0; this.raise = 1; this.s = 0; this.dir = 1; this.lights = 1; this.inCab = false; this.v = 0;
+    const C = this.kin.cars; this.pan = C.filter(c => MR ? c.i % 5 === 1 : c.i % 4 === 1); this.pz = MR ? -3.35 : 0; /* pantograf, ön kaportanın hemen arkasında */ this.sway = C.map(() => ({ r: new Spring(0, 3.2), y: new Spring(0, 7), p: new Spring(0, 4) })); const nc = C.filter(c => c.cab).length, G = (name, cap, far, list, oo) => new Group(this, name, cap, far, list, oo);
+    // LED levhalar: tek tuval, iki şerit (salon ve ön/yan varış)
+    const [lc, lx] = canvas(512, 256); lx.fillStyle = '#000'; lx.fillRect(0, 0, 512, 256); this.led = { c: lc, x: lx, tex: canvasTex(lc, { color: true, repeat: false, name: 'led-' + (player ? 'tren' : 'karşı') }), a: '', b: '' }; this.led.tex.flipY = false; this.mLed = trainMat('l', 'tren', { map: this.led.tex, name: 'led-varış' }); this.mBrd = trainMat('l', 'vagon', { map: this.led.tex, name: 'led-salon' });
+    G('gövde', n, 4000, [[g('arac', 'dg'), m.dg], [g('arac', 'da'), m.da]]); G('dış-donanım', n, 110, [[g('dis', 'dg'), m.dg], [g('dis', 'da'), m.da], [g('dis', 'dl'), this.mLed]]); G('salon', n, 130, [[g('ic', 'vg'), m.vg], [g('ic', 'va'), m.va], [g('ic', 'vl'), this.mBrd]]); G('salon-ince', n, 46, [[g('ince', 'vg'), m.vg]]); G('salon-pano', n, 42, [[g('pano', 'vg'), m.vg], [g('pano', 'va'), m.va]]); G('araç-no', n, 60, [[g('no', 'da'), m.noD], [g('no', 'va'), m.noV]]);
+    G('cam', n, 4000, [[g('cam', 'dc'), m.cam, { order: 4 }], [g('cam', 'vc'), m.camIc, { order: 3 }]]); G('gölge', n, 1e9, [[g('golge', 'dg'), SHADOW, { cast: 1 }]], { shadow: true });
+    if (MR) { const u = n * 2; G('uç', u, 4000, [[g('ucDis', 'dg'), m.dg], [g('ucDis', 'da'), m.da]]); G('uç-salon', u, 130, [[g('ucIc', 'vg'), m.vg], [g('ucIc', 'va'), m.va]]); G('uç-ince', u, 46, [[g('ucInce', 'vg'), m.vg]]); G('uç-cam', u, 4000, [[g('ucCam', 'dc'), m.cam, { order: 4 }], [g('ucCam', 'vc'), m.camIc, { order: 3 }]]); G('uç-gölge', u, 1e9, [[g('ucGolge', 'dg'), SHADOW, { cast: 1 }]], { shadow: true }); G('burun-gölge', nc, 1e9, [[g('kabin', 'dg'), SHADOW, { cast: 1 }]], { shadow: true }); } if (MR) { G('çatı', n, 260, [[g('cati', 'dg'), m.dg]]); G('çatı-uç', n, 260, [[g('catiU', 'dg'), m.dg]]); G('çatı-a', n, 110, [[g('catiA', 'dg'), m.dg]]); G('çatı-b', n, 260, [[g('catiB', 'dg'), m.dg]]); }
+    G('burun', nc, 4000, [[g('kabin', 'dg'), m.dg], [g('kabin', 'da'), m.bd], [g('kabin', 'df'), m.far], [g('kabin', 'dl'), this.mLed]]); G('burun-içi', nc, 90, [[g('kabin', 'ka'), m.bk], [g('kabin', 'kg'), m.kg]]); G('ön-cam', nc, 4000, [[g('oncam', 'dc'), m.onCam, { order: 5 }]]); G('kabin', nc, 30, [[g('oda', 'kg'), m.kg], [g('oda', 'ke'), m.ekran], [g('oda', 'ka'), m.bk]]); G('bölme', nc, 60, [[g('duvar', 'vg'), m.vg]]); this.wip = new Wipers(line.id, g('oncam', 'dc'), g('silecek0', 'dg')); G('silecek', nc, 90, [[this.wip.geo, m.dg]]);
+    G('tutamak', Math.min(n, 5) * kit.meta.tutamak.L.length, 32, [[g('tutamak', 'vg'), m.vg]]); G('kaplin', n, 70, [[o('kaplin'), m.dg]], { keep: 1 }); G('kaplin-ara', 1, 200, [[o('kaplin2'), m.dg]], { keep: 1 });
+    const mo = MR ? 'B' : 'M', tr = MR ? 'C' : 'T', N2 = n * 2; for (const l of [0, 1]) { G('boji-motor' + l, N2, l ? 420 : 32, [[o('boji' + mo + l), m.dg]], { keep: 1 }); G('boji-taşıyıcı' + l, N2, l ? 420 : 32, [[o('boji' + tr + l), m.dg]], { keep: 1 }); G('teker' + l, n * 4, l ? 420 : 32, [[o('teker' + l), m.dg]], { keep: 1 }); }
+    const np = this.pan.length; G('panto-taban', np, 320, [[o('panTaban'), m.dg]]); G('panto-alt', np, 320, [[o('panAlt'), m.dg]]); G('panto-üst', np, 320, [[o('panUst'), m.dg]]); G('panto-baş', np, 320, [[o('panBas'), m.dg]]); const f = kit.fire; G('yangın', n * 2, 26, [[f.body, m.dolap], [f.plate, m.dolapLevha]]); G('yangın-kapak', n * 2, 26, [[f.door, m.dolap], [f.glass, m.dolapCam, { order: 3 }]]);
+    this.gaps = this.kin.gaps.filter(e => !e.coupler); this.bel = new Bellows(this.gaps.length, [{ geo: g('koruk', 'dg'), mat: m.korukD, name: 'körük' }, { geo: g('koruk', 'vg'), mat: m.korukV, name: 'körük-iç' }], m.korukD, DEPTH, SHADOW); this.group.add(this.bel.group); this.frames = this.gaps.map(() => ({ A: new THREE.Matrix4(), B: new THREE.Matrix4(), sx: 0, sy: 0 }));
+    this.body = C.map(() => new THREE.Matrix4()); this.arm = this.pan.map(() => ({ low: new THREE.Matrix4(), up: new THREE.Matrix4(), head: new THREE.Matrix4() })); this.pend = C.map((_, i) => ({ a: 0, va: 0, b: 0, vb: 0, i })); this.pantoH = 0; this.pantoErr = 0; this.org = new THREE.Vector3(1e9, 0, 0); this.setDest(line.ends[1]); this.setBoard('İSTANBUL RAY');
+  }
+  get wiperOn() { return this.wip.mode > 0; } get wipe() { return this.wip.phase; }
+  text(y, t, color) { const x = this.led.x; x.fillStyle = '#000'; x.fillRect(0, y, 512, 32); x.fillStyle = color; x.textAlign = 'center'; x.textBaseline = 'middle'; let f = 25; x.font = `700 ${f}px Arial, sans-serif`; const w = x.measureText(t).width, W = y === 160 ? (this.line.id === 'MR' ? 150 : 326) : 500; if (w > W) { f *= W / w; x.font = `700 ${f}px Arial, sans-serif`; } x.fillText(t, 256, y + 17); this.led.tex.needsUpdate = true; }
+  setDest(t) { const k = this.kit.sp.text(t); if (k === this.led.a) return; this.led.a = k; this.text(160, k, this.kit.sp.led); }
+  setBoard(t) { if (t === this.led.b) return; this.led.b = t; this.text(128, t, '#ff8a2a'); }
+  setRoute(names, at) { routeStrip(this.kit, names, at); }
+  /** Kinematik: araç, boji, körük ve pantograf matrisleri. o: { ds, v (m/s), acc, still } */
+  update(R, s, dir, dt, o = {}) {
+    const k = this.kin, line = this.line, hb = this.kit.hb, v = this.v = o.v || 0, h = Math.min(dt, .05); this.s = s; this.dir = dir; this.R = R; this.err = k.update(R, s, dir, o.ds || 0); const e0 = k.cars[0].m.elements; if (Math.abs(e0[12] - this.org.x) > 400 || Math.abs(e0[14] - this.org.z) > 400) { this.org.set(Math.round(e0[12]), Math.round(e0[13]), Math.round(e0[14])); this.group.position.copy(this.org); this.group.updateMatrixWorld(true); }
+    const loc = (m, out) => { out.copy(m); const e = out.elements, O = this.org; e[12] -= O.x; e[13] -= O.y; e[14] -= O.z; return out; }, vk = clamp(v / 15, 0, 1.35);
+    k.cars.forEach((c, i) => { // gövde, havalı yayların üstünde: kurpta yana yatar, ray bozukluğunda yaylanır, frende öne basar
+      const B = loc(c.m, this.body[i]), w = this.sway[i], lat = v * v * R.val(R.K, c.s) * dir / 9.81; if (dt > 0) { w.r.to(clamp(lat, -.12, .12) * .16 + Math.sin(c.s * .31 + i) * .0011 * vk, h); w.y.to((Math.sin(c.s * .83 + i * 2) * .0022 + Math.sin(c.s * .29) * .003) * vk, h); w.p.to(clamp(-(o.acc || 0) * .0009, -.0014, .0014), h); } if (!o.still) { B.multiply(_a.makeRotationFromEuler(_e.set(w.p.x, 0, w.r.x))); const u = B.elements; u[12] += u[4] * w.y.x; u[13] += u[5] * w.y.x; u[14] += u[6] * w.y.x; }
+      const p = this.pend[i], K = 9.81 / this.kit.meta.tutamak.len, ta = -(o.acc || 0) / 9.81 - R.val(R.G, c.s) * dir, tb = -lat; for (let j = 0; j < 2; j++) { const q = h / 2; p.va += (-K * (p.a - ta) - 1.3 * p.va + Math.sin(c.s * 2.3 + i) * 1.1 * vk) * q; p.a = clamp(p.a + p.va * q, -.6, .6); p.vb += (-K * (p.b - tb) - 1.3 * p.vb + Math.sin(c.s * 1.7 + i * 3) * 1.4 * vk) * q; p.b = clamp(p.b + p.vb * q, -.6, .6); }
+    });
+    this.gaps.forEach((gp, i) => { const f = this.frames[i], n = Math.sin(this.s * 1.9 + i * 2.4) * .004 * vk; f.A.copy(this.body[gp.i]).multiply(_a.makeTranslation(0, 0, hb)); f.B.copy(this.body[gp.i + 1]).multiply(_a.makeTranslation(0, 0, -hb)); f.sx = n; f.sy = Math.cos(this.s * 1.3 + i) * .003 * vk; }); this.bel.update(this.frames);
+    this.pantoErr = 0; this.pan.forEach((c, i) => { const wh = wireHeight(R, R.along(c.s, dir * (PANTO.hs - this.pz), dir)), top = solvePanto(wh, this.raise, this.arm[i]); this.pantoH = top - line.height; this.pantoErr = Math.max(this.pantoErr, Math.abs(top - wh)); });
+    this.wip.update(dt); this.cabinetOpen += (this.cabinetTarget - this.cabinetOpen) * Math.min(1, dt * 6);
+  }
+  /** Çizim listeleri: kamera yerleştikten sonra çağrılır; her araç uzaklığına ve görüş alanına göre ayrıntı alır. */
+  fill(cam, { inCab = false, all = false } = {}) {
+    const G = this.G, C = this.kin.cars, O = this.org, hb = this.kit.hb, line = this.line, fq = this.fq, MR = line.id === 'MR', k = this.kin, bay = this.kit.bay, D = this.door; this.inCab = inCab; for (const q in G) G[q].n = 0; cam.updateMatrixWorld(); _v.copy(cam.position).sub(O); FR.setFromProjectionMatrix(_a.multiplyMatrices(cam.projectionMatrix, _b.copy(cam.matrix).invert())); const E = (this._d = this._d || C.map(() => ({ d: 0, vis: true })));
+    const A = (name, d, M, z, r = 1, x = 0, y = 0, a = 0, b = 0, f = 0, e = 0) => { const q = G[name]; if (q && d < q.far * (q.far < 1000 ? fq : 1)) q.put(M, z, r, x, y, a, b, f, e); };
+    C.forEach((c, i) => {
+      const B = this.body[i], e = B.elements, dx = _v.x - e[12], dy = _v.y - e[13] - 2, dz = _v.z - e[14], al = dx * e[8] + dy * e[9] + dz * e[10], la = Math.hypot(dx, dy, dz), d = Math.sqrt(Math.max(0, la * la - al * al) + Math.max(0, Math.abs(al) - hb) ** 2); SPH.center.set(e[12] + O.x, e[13] + O.y + 2, e[14] + O.z); const vis = all || FR.intersectsSphere(SPH), r = E[i]; r.d = d; r.vis = vis; const sh = this.q.shadow && d < this.q.shadowR * 2; if (sh) A('gölge', 0, B, c.z); if (MR) for (const e of [-1, 1]) { const M = e > 0 ? _a.multiplyMatrices(B, RY) : B; if (c.cab === e) { if (sh) A('burun-gölge', 0, M, c.z); continue; } if (sh) A('uç-gölge', 0, M, c.z); if (vis) for (const n of ['uç', 'uç-salon', 'uç-ince', 'uç-cam']) A(n, d, M, c.z, -e); } if (!vis) return; const a = D.R * this.kit.leaf, b = D.L * this.kit.leaf;
+      for (const n of ['gövde', 'dış-donanım', 'salon', 'salon-ince', 'salon-pano', 'cam']) A(n, d, B, c.z, 1, 0, 0, a, b); A('araç-no', d, B, c.z, 1, 0, 0, a, b, i % 10); if (MR) { const K = c.cab === 1 ? _a.multiplyMatrices(B, RY) : B; A('çatı', d, K, c.z); if (!c.cab) { A('çatı-uç', d, K, c.z); if (i % 5 === 1) A('çatı-b', d, _a.multiplyMatrices(B, _c.makeTranslation(0, 0, this.pz)), c.z); else A('çatı-a', d, B, c.z); } }
+      if (c.cab) { const back = c.cab === 1, M = back ? _a.multiplyMatrices(B, RY) : B, s = back ? -1 : 1, on = this.lights * (this.glow ?? 1), hd = i === 0 ? on : 0, tl = i === this.n - 1 ? on : 0, mine = inCab && i === 0; for (const n of ['burun', 'burun-içi', 'ön-cam', 'silecek']) A(n, Math.max(0, d - 1), M, c.z, s, 0, 0, 0, 0, hd, tl); const dc = Math.hypot(la, 0) < 1 ? 0 : Math.hypot(dx - -e[8] * hb * s, dz - -e[10] * hb * s, dy); A('kabin', dc, M, c.z, s); if (!mine) A('bölme', dc, M, c.z, s); }
+      // bojiler ve tekerlekler
+      for (const ee of [-1, 1]) { const F = _b.copy(ee < 0 ? c.fb : c.rb), u = F.elements; u[12] -= O.x; u[13] -= O.y; u[14] -= O.z; const db = Math.hypot(u[12] - _v.x, u[13] - _v.y, u[14] - _v.z), l = db < 32 * fq ? 0 : 1, z = c.z + ee * line.bogie; A((MOTOR[i % 10] ? 'boji-motor' : 'boji-taşıyıcı') + l, db, ee > 0 ? _c.multiplyMatrices(F, RY) : F, z, ee > 0 ? -1 : 1); const cs = Math.cos(-k.wheel), sn = Math.sin(-k.wheel); for (const h of [-1, 1]) { _c.makeTranslation(0, line.wheelR, h * line.axle); const t = _c.elements; t[5] = cs; t[6] = sn; t[9] = -sn; t[10] = cs; A('teker' + l, db, _a.multiplyMatrices(F, _c), z + h * line.axle, 1, 0, line.wheelR); } }
+      if (d < 32 * fq) { const L = this.kit.meta.tutamak.L, p = this.pend[i], T = G.tutamak; for (let j = 0; j < L.length && T.n < T.cap; j++) { const q = L[j], f = .8 + ((j * 37) % 11) * .04; if (MR && c.cab && -q[2] * c.cab > 9) continue; _c.makeRotationFromEuler(_e.set(p.a * f, 0, p.b * (1.7 - f))); if (q[3]) _c.multiply(_b.makeRotationY(-q[3])); _c.setPosition(q[0], q[1] + 1, -q[2]); T.put(_a.multiplyMatrices(B, _c), c.z - q[2], 1, q[0], q[1] + 1); } }
+      if (d < 26 * fq && bay) for (const ee of MR ? [-1, 1] : [-1]) { if (MR && c.cab === ee) continue; const M = ee > 0 ? _b.multiplyMatrices(B, RY) : B, z = c.z - ee * bay.z; _c.makeTranslation(bay.x, bay.y, bay.z); A('yangın', d, _a.multiplyMatrices(M, _c), z, -ee, bay.x, bay.y); _c.makeRotationY(this.cabinetOpen * 1.9).setPosition(bay.x + bay.d, bay.y, bay.z - bay.w / 2); A('yangın-kapak', d, _a.multiplyMatrices(M, _c), z, -ee, bay.x, bay.y); }
+    });
+    this.pan.forEach((c, i) => { const r = E[c.i], a = this.arm[i]; if (!r.vis) return; const B = _b.multiplyMatrices(this.body[c.i], _c.makeTranslation(0, 0, this.pz)); A('panto-taban', r.d, B, c.z); for (const [n, M] of [['panto-alt', a.low], ['panto-üst', a.up], ['panto-baş', a.head]]) A(n, r.d, _a.multiplyMatrices(B, M), c.z, 1, 0, M.elements[13]); });
+    k.gaps.forEach(gp => { const c = C[gp.i], r = E[gp.i], r2 = E[gp.i + 1], d = Math.min(r.d, r2.d); if (!r.vis && !r2.vis) return; const L = gp.coupler ? line.coupling : 0; _c.makeTranslation(0, 0, hb + .35 + L / 2); A(gp.coupler ? 'kaplin-ara' : 'kaplin', d, _a.multiplyMatrices(this.body[gp.i], _c), c.z + hb); });
+    const lod = i => { const gp = this.gaps[i], a = E[gp.i], b = E[gp.i + 1]; if (!a.vis && !b.vis) return 0; return Math.min(a.d, b.d) < 24 * fq ? 2 : 1; }; this.bel.fill(this.frames, lod, i => C[this.gaps[i].i].z + hb, this.q.shadow > 0); for (const q in G) G[q].end();
+    if (this.override) for (const h of this.override) { C.forEach((c, i) => h.setMatrixAt(i, c.cab === 1 ? _a.multiplyMatrices(this.body[i], RY) : this.body[i])); h.instanceMatrix.needsUpdate = true; }
+  }
+  /** Aracın yerel noktası → dünya (ENU). */
+  world(i, x, y, z, out) { return out.set(x, y, z).applyMatrix4(this.body[i]).add(this.org); }
+  local(i, p, out) { return out.copy(p).sub(this.org).applyMatrix4(_c.copy(this.body[i]).invert()); }
+  quat(i, out) { return out.setFromRotationMatrix(this.body[i]); }
+  set visible(v) { this.group.visible = v; } get visible() { return this.group.visible; }
+  audit() { const b = this.bel.audit(); return { chord: this.err, bellowsEnd: b.end, bellowsStep: b.step, ribs: b.ribs, comp: this.bel.comp, panto: this.pantoErr }; }
+  dispose(root) { root.remove(this.group); for (const q in this.G) for (const h of this.G[q].h) { h.geometry.dispose(); h.dispose(); } this.bel.dispose(); this.led.tex.dispose(); this.mLed.dispose(); this.mBrd.dispose(); this.wip.geo.dispose(); }
+}
+void _w; void lerp;

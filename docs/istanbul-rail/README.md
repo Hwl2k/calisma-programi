@@ -1,0 +1,103 @@
+# Peron 34 – İstanbul Ray
+
+Marmaray (Hyundai Rotem E32000) ve M4 (CAF) sürüş oyunu. Three.js r188, WebGL2, derleme adımı yok: klasör bir web sunucusunda olduğu gibi çalışır.
+
+## Çalıştırma
+
+```
+cd docs/istanbul-rail
+python3 -m http.server 8080      # sonra tarayıcıda http://localhost:8080
+```
+
+`node araclar/paketle.mjs cikti/` tek dosyalık oyunu ve internetsiz çalışma listesini (`sw.js`) üretir; esbuild ister. **Herhangi bir dosya değişince bu komut yeniden çalıştırılmalı**, yoksa ana ekrandaki kopya eski dosyayı kullanır.
+
+iPhone: oyunu https adresinden Safari’de açın, Paylaş → Ana Ekrana Ekle. İlk açılıştan sonra internetsiz çalışır.
+
+## Tuşlar
+
+| Tuş | İş | Tuş | İş |
+|---|---|---|---|
+| `W` / `S` | çekiş–fren kolu | `R` | Yağmur: Kapalı, Çiseleme, Orta, Sağanak |
+| `X` | kolu boşa al | `V` | Silecek: Kapalı, Fasılalı, Yavaş, Hızlı |
+| `Boşluk` | acil fren | `T` | son durakta yön değiştir |
+| `A` | otomatik sürüş | `F` / `L` | farlar / kabin ışığı |
+| `D` | kapılar | `E` | yangın dolabı |
+| `H` | korna | `U` | sürüş bilgilerini gizle |
+| `1`–`5` | kabin, takip, yakın plan, peron, harita | `F3` | denetim ekranı |
+
+Kabindeki düğmeler ve ekrandaki Yağmur/Silecek kutuları dokunmayla da çalışır.
+
+## Dosya ağacı ve modül sözleşmesi
+
+Oklar bağımlılık yönüdür: `config`, `core` → `geo` → `kinematics` → `models`, `world`, `fx` → `cab`, `audio`, `ui`, `qa` → `main.js`. Alt katman üst katmanı içe aktarmaz. `three` ve `three/addons` yalnız `core/jsmRegistry.js` içinden gelir.
+
+```
+index.html                  açılış ekranı, importmap, hata iletisi
+manifest.webmanifest, sw.js ana ekran uygulaması ve internetsiz çalışma
+araclar/paketle.mjs         sw.js ve tek dosya üretimi
+data/                       OSM ekseni, durak, bina, yol; arazi, su, uydu
+modeller/                   e32000.glb, m4.glb, ortak.glb, insan.bin (oyunun eski modelleri)
+vendor/three/               Three.js r188 ve kullanılan jsm dosyaları
+src/
+  main.js                   yükleme, yolculuk, sürüş döngüsü, tuşlar, sürükle-bırak
+  config/lines.js           hat ve araç ölçüleri            → LINES, LIVERIES
+  config/settings.js        ayarlar, kalite basamakları     → settings, quality()
+  core/jsmRegistry.js       jsm kapısı                      → JSM, jsmCheck(), gltfLoader()
+  core/engine.js            çizim, kayan başlangıç noktası, bloom, kare hızı bekçisi → Engine
+  core/materials.js         PBR malzeme fabrikası           → mat(), glass(), U
+  core/rng.js               tohumlu rastgelelik             → mulberry32(), poisson()
+  core/util.js              matematik, iş kuyruğu, Türkçe hata metni
+  geo/enu.js                enlem/boylam ↔ metre            → latLonToENU(), enuToLatLon()
+  geo/dem.js                arazi kotu                      → sampleGroundHeight(x, z)
+  geo/spline.js             ray ekseni, kurp, dever, eğim   → RouteSpline
+  geo/buildingData.js       OSM / GeoJSON bina verisi
+  geo/overpass.js           canlı OSM, yeniden deneme, önbellek
+  geo/tiles3d.js            OGC 3D Tiles
+  geo/sources.js            kaynak sırası ve dosya bırakma  → Sources
+  kinematics/bogie.js       iki bojiye oturan gövde         → Kinematics, flangeGap()
+  kinematics/trainDynamics.js çekiş, fren, ATP, ATO         → TrainDynamics
+  models/consist.js         dizi                            → Consist
+  models/e32000.js, m4.js   araca özgü sayılar
+  models/bellows.js         körük köşe gölgelendiricisi     → Bellows
+  models/pantograph.js      kol çözümü                      → solvePanto()
+  models/fireBay.js         yangın tüpü bölmesi
+  models/overrides.js       .glb giydirme, ölçek/pivot düzeltme → loadModel(), applyModel()
+  models/partsKit.js, props.js, trainAssets.js, trainMaterials.js
+  world/proceduralScatter.js tohumlu serpiştirme            → scatterTrack(), scatterUrban()
+  world/pools.js            InstancedMesh havuzları, uzaklık düzeyi, görüş ayıklaması
+  world/pbrTextureAtlas.js  PBR doku sentezi                → buildTextures()
+  world/buildingGenerator.js bina ve istasyon yapıları      → emitBuilding()
+  world/track.js, station.js, terrain.js, city.js, corridor.js, signals.js, sky.js, traffic.js, people.js
+  fx/windshieldRain.js      ön cam yağmuru                  → WindshieldRain
+  fx/wipers.js              silecek kolları                 → Wipers, glassSurface()
+  fx/weather.js             dışarıda düşen yağmur           → RainFall
+  cab/cab.js, cameras.js    kabin parçaları ve kameralar
+  audio/audio.js            sentezlenen sesler
+  ui/hud.js, map.js, menu.js, arayuz.css
+  qa/selfAudit.js, f3.js    öz denetim ve F3 ekranı
+```
+
+## Ön cam yağmuru
+
+- **Silme maskesi** (`wiperMaskRT`, 512×512): kırmızı buğu, yeşil duran damla, mavi su filmi ve lastiğin kenarda bıraktığı boncuk, alfa damla tohumu. Silecek kolunun o karede süpürdüğü açı aralığı gölgelendiriciye verilir; 3B kol ile maske aynı sayıdan döner.
+- **Koşan damlalar**: yerçekimi, hıza bağlı hava akımı, takılıp kopma, kıvrılma, birleşme ve silecekle silinme işlemcide hesaplanır; yükseklik ve eğimleri dokuya yazılır.
+- **Ana cam**: buğu, duran damla ve ince iz katmanları sahneyi kırar; kenar koyulaşması ve en yakın dört ışığın parıltısı eklenir.
+- 0–20 km/sa damlalar durur ve aşağı süzülür; 40 km/sa üstünde cam ortasından yukarı ve dışarı uzar. Tünelde yeni damla düşmez, cam kurur.
+- **Kalite: Düşük** basamağında damla sayısı azalır, maske dışındaki dokular yarıya iner ve sahne kopyası alınmaz.
+
+## Sınama listesi
+
+`F3` açıldığında ya da oyun açılırken 35 ölçüm kendiliğinden çalışır. Elle bakılacaklar:
+
+- [ ] İki hat da açılıyor, konsolda hata yok, `F3` ekranında kırmızı satır yok
+- [ ] Otomatik sürüş durakta duruyor; kapılar yalnız dururken açılıyor
+- [ ] `1`–`5` kameraları; yakın planda boji, körük, pantograf
+- [ ] `R` ile dört yağmur, `V` ile dört silecek durumu; kol geçtiği yerde cam temiz
+- [ ] 0, 30 ve 90 km/sa’te damla yönü; tünele girince kuruma
+- [ ] Kalite Yüksek → Düşük → Yüksek geçişi
+- [ ] `.glb`, `.geojson` bırakma; bozuk dosyada Türkçe ileti
+- [ ] Telefon dik ve yatay; ana ekrandan internetsiz açılış
+
+## Kaynaklar
+
+Harita, hat ve binalar © OpenStreetMap katkıcıları (ODbL). Uydu: EOX Sentinel-2 cloudless. Arazi: açık yükseklik verisi. İnsan modelleri: MakeHuman (CC0). Three.js: MIT.

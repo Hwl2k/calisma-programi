@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Peron 34 – İstanbul Ray</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="description" content="Marmaray E32000 ve M4 ile gerçek İstanbul haritasında tren sürüşü.">
+<meta name="theme-color" content="#0b1116">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Peron 34">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./ikon/ikon-180.png">
+<link rel="icon" type="image/png" href="./ikon/ikon-192.png">
+<link rel="stylesheet" href="./src/ui/arayuz.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }</script>
+</head>
+<body>
+<canvas id="sahne" aria-label="3B sahne"></canvas>
+<canvas id="harita" hidden aria-label="Harita"></canvas>
+<div id="arayuz"></div>
+<div id="perde"></div>
+<div id="yukleme"><div class="yk"><b>Peron 34</b><span>İstanbul Ray</span><i><u id="cubuk"></u></i><small id="adim">Başlıyor</small></div></div>
+<noscript>Bu oyun için JavaScript gerekir.</noscript>
+<script>
+/* Modüller hiç çalışmazsa (eski tarayıcı, dosyadan açma) boş ekran yerine açıklama. */
+window.addEventListener('error', function (e) { if (!window.__basladi && e.target && (e.target.tagName === 'SCRIPT' || e.target.tagName === 'LINK')) document.getElementById('adim').textContent = 'Dosyalar yüklenemedi: ' + (e.target.src || e.target.href || ''); }, true);
+if (location.protocol === 'file:') document.getElementById('adim').textContent = 'Bu klasör bir web adresinden açılmalı. Tek dosyalık sürümü kullanın.';
+</script>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
