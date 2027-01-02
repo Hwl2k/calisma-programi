@@ -7,6 +7,7 @@ import { canvas, canvasTex } from './pbrTextureAtlas.js';
 import { CHUNK, tracksAt, THIRD } from './proceduralScatter.js';
 import { KERB, WALL, PANEL, kerbAt, fenceAt, fenceU, viaAt } from './lineside.js';
 import { sampleGroundHeight, cutAt, dem, CORRIDOR } from '../geo/dem.js';
+import { underDeck, wireRoom } from '../geo/overpasses.js';
 
 export const TUBE = { MR: { r: 3.35, cy: 2.12, lamp: [12, 2.55, 3.95] }, M4: { r: 2.85, cy: 1.72, lamp: [12, 2.05, 3.35] } };
 /** Temas teli yüksekliği (ray üstünden). Tünelden önce 90 m boyunca yumuşak alçalır; pantograf bunu izler. */
@@ -66,8 +67,8 @@ function* openPart(R, a, b, org, ss, add, P, m, nT, g, q) {
   }
   add(C, m.concrete, { cast: true }); add(F, m.fence); add(E, m.soil); yield;
   // katener: kafes portal her 48 m; taşıyıcı tel, temas teli, askılar
-  for (let s = Math.ceil((a - 24) / 48) * 48 + 24; s < b; s += 48) if (s >= a && R.tunnelDepth(s) < -3) gantry(W, R, P, s, tracksAt(R, s), !!R.stationAt(s, 4)); add(W, m.metal, { cast: true }); yield;
-  const pos = [], seg = (p, r) => pos.push(...p, ...r), stag = i => (i & 1 ? .2 : -.2); const e0 = Math.floor((a - 24) / 48), e1 = Math.ceil((b - 24) / 48); for (let t = 0; t < nT; t++) { const U = s => tracksAt(R, clamp(s, a + .01, b - .01))[t] ?? hf(s) + THIRD; for (let i = e0; i < e1; i++) { const p0 = i * 48 + 24, n = 12; for (let j = 0; j < n; j++) { const x0 = p0 + 48 * j / n, x1 = p0 + 48 * (j + 1) / n; if (x1 <= a + .01 || x0 >= b - .01) continue; const f = x => { const w = (x - p0) / 48, tr = U(x), u = tr + lerp(stag(i), stag(i + 1), w), h = wireHeight(R, x), mv = h + lerp(1.3, .45, 4 * w * (1 - w)) * clamp((h - 4.9) * 2.4, .25, 1); return [P(x, u, h, tr), P(x, tr + (u - tr) * .5, mv, tr)]; }, A = f(x0), Z = f(x1); seg(A[0], Z[0]); seg(A[1], Z[1]); if (j) seg(A[0], A[1]); } } } if (pos.length) { const lg = new LineSegmentsGeometry().setPositions(pos), l = new LineSegments2(lg, m.wire); l.name = 'katener-teli'; l.frustumCulled = true; l.computeLineDistances; g.add(l); } void q; void dem;
+  for (let s = Math.ceil((a - 24) / 48) * 48 + 24; s < b; s += 48) if (s >= a && R.tunnelDepth(s) < -3 && underDeck(s) > .8) gantry(W, R, P, s, tracksAt(R, s), !!R.stationAt(s, 4)); add(W, m.metal, { cast: true }); yield;
+  const pos = [], seg = (p, r) => pos.push(...p, ...r), stag = i => (i & 1 ? .2 : -.2); const e0 = Math.floor((a - 24) / 48), e1 = Math.ceil((b - 24) / 48); for (let t = 0; t < nT; t++) { const U = s => tracksAt(R, clamp(s, a + .01, b - .01))[t] ?? hf(s) + THIRD; for (let i = e0; i < e1; i++) { const p0 = i * 48 + 24, n = 12; for (let j = 0; j < n; j++) { const x0 = p0 + 48 * j / n, x1 = p0 + 48 * (j + 1) / n; if (x1 <= a + .01 || x0 >= b - .01) continue; const f = x => { const w = (x - p0) / 48, tr = U(x), u = tr + lerp(stag(i), stag(i + 1), w), h = wireHeight(R, x), mv = h + Math.min(lerp(1.3, .45, 4 * w * (1 - w)), lerp(.5, 1.3, wireRoom(x))) * clamp((h - 4.9) * 2.4, .25, 1); return [P(x, u, h, tr), P(x, tr + (u - tr) * .5, mv, tr)]; }, A = f(x0), Z = f(x1); seg(A[0], Z[0]); seg(A[1], Z[1]); if (j) seg(A[0], A[1]); } } } if (pos.length) { const lg = new LineSegmentsGeometry().setPositions(pos), l = new LineSegments2(lg, m.wire); l.name = 'katener-teli'; l.frustumCulled = true; l.computeLineDistances; g.add(l); } void q; void dem;
 }
 /** Panel çit: teller bükümlerde 5 cm dışarı çıkıp geri döner; paneller 2,5 m'de bir (direkler aynı s ızgarasında). */
 const FOLD = [[0, 0], ...PANEL.fold.flatMap(q => [[q - .07, 0], [q, .05], [q + .07, 0]]), [PANEL.h, 0]];

@@ -5,6 +5,7 @@ import { loadTile, tileIndex, keyAt, ringArea } from '../geo/buildingData.js';
 import { enuToLatLon } from '../geo/enu.js';
 import { CityBuf, emitBuilding, facadeMaterial } from './buildingGenerator.js';
 import { scatterUrban } from './proceduralScatter.js';
+import { deckAt } from '../geo/overpasses.js';
 
 const SUB = 4;
 export class City {
@@ -15,7 +16,7 @@ export class City {
   /** Canlı ya da sürüklenen veri bir dikdörtgendeki gömülü binaların yerine geçer. */
   setOverride(data, box, name) { this.override.set(name, { data, box }); this.stats.live = [...this.override.values()].reduce((a, o) => a + o.data.b.length, 0); for (const [k, t] of this.tiles) if (t.x0 < box[2] && t.x1 > box[0] && t.z0 < box[3] && t.z1 > box[1]) this.drop(k); }
   /** Ray ve peron zarfına giren taban: true ise çizilmez. */
-  blocks(o) { const R = this.route; if (!R) return false; let c = R.nearest(o[0][0], o[0][1], 260); if (!c) return false; for (let i = 0; i < o.length; i++) { const p = o[i], q = o[(i + 1) % o.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.max(1, Math.ceil(l / 5)); for (let t = 0; t < n; t++) { const e = R.nearest(p[0] + (q[0] - p[0]) * t / n, p[1] + (q[1] - p[1]) * t / n, 32); if (!e || R.inTunnel(e.s, 12)) continue; const st = R.stationAt(e.s, 12); if (Math.abs(e.u) < R.half[e.i] + (st ? 8.5 : 7.2)) return true; } } return false; }
+  blocks(o) { const R = this.route; if (!R) return false; if (R.line.id === 'MR' && o.some(p => deckAt(p[0], p[1], .2))) return true; let c = R.nearest(o[0][0], o[0][1], 260); if (!c) return false; for (let i = 0; i < o.length; i++) { const p = o[i], q = o[(i + 1) % o.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.max(1, Math.ceil(l / 5)); for (let t = 0; t < n; t++) { const e = R.nearest(p[0] + (q[0] - p[0]) * t / n, p[1] + (q[1] - p[1]) * t / n, 32); if (!e || R.inTunnel(e.s, 12)) continue; const st = R.stationAt(e.s, 12); if (Math.abs(e.u) < R.half[e.i] + (st ? 8.5 : 7.2)) return true; } } return false; }
   update(cx, cz, on = true) {
     this.group.visible = on; if (!on) return; const R = this.q.city, want = new Set(), t = performance.now(), idx = tileIndex(); for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const X = cx + clamp(i * 925, -R, R), Z = cz + clamp(j * 925, -R, R), e = enuToLatLon(X, Z), k = keyAt(e.lat, e.lon); if (idx[k]) want.add(k); }
     for (const k of want) { let T = this.tiles.get(k); const [x0, n0, x1, n1] = idx[k]; if (!T) { T = { mesh: [], k, x0, x1, z0: -n1, z1: -n0 }; this.tiles.set(k, T); const d = Math.hypot(Math.max(x0 - cx, cx - x1, 0), Math.max(-n1 - cz, cz + n0, 0)); this.queue.add(this.build(T, k), 1 + d / 1000).catch(e => { T.err = String(e); }); } T.t = t; for (const m of T.mesh) { const b = m.geometry.boundingBox, x = cx - m.position.x, z = cz - m.position.z, d = Math.hypot(Math.max(b.min.x - x, x - b.max.x, 0), Math.max(b.min.z - z, z - b.max.z, 0)); m.visible = d < (m.userData.det ? this.q.detay : R); m.castShadow = d < (m.userData.det ? Math.min(60, this.q.detay * .5) : 90); } }

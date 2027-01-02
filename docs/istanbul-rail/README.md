@@ -122,7 +122,7 @@ src/
 
 ## Koridor görünümü [6]
 
-Maltepe–Kartal arasında rayın 150 m çevresi ayrı bir sahne grubunda (`mapGroup`) durur: `raylar`, `istasyonlar`, `altgecitler`, `yollar`, `binalar`. Sürüşte çizilmez, oyunun ışıklarını kullanır, kamerası yakın planla aynı OrbitControls'tür. 1 birim = 1 metre (`latLonToXZ`).
+Bostancı–Yunus arasında rayın 150 m çevresi ayrı bir sahne grubunda (`mapGroup`) durur: `raylar`, `istasyonlar`, `altgecitler`, `yollar`, `binalar`. Sürüşte çizilmez, oyunun ışıklarını kullanır, kamerası yakın planla aynı OrbitControls'tür. 1 birim = 1 metre (`latLonToXZ`).
 
 - **Veri sırası:** `data/koridor.json` (gerçek OSM kesiti) hemen açılır, ardından dört Overpass sunucusu denenir; gelen yanıt 14 gün saklanır. Hiçbiri yanıt vermezse gömülü harita kalır ve nedeni panelde yazar.
 - **Yerel dosya:** Overpass'ten indirilen `.json` (hem `out geom` hem `out body; >; out skel`) panelden ya da sürükleyerek açılır.
@@ -131,3 +131,11 @@ Maltepe–Kartal arasında rayın 150 m çevresi ayrı bir sahne grubunda (`mapG
 ## Kaynaklar
 
 Harita, hat ve binalar © OpenStreetMap katkıcıları (ODbL). Uydu: EOX Sentinel-2 cloudless. Arazi: açık yükseklik verisi. İnsan modelleri: MakeHuman (CC0). Three.js: MIT.
+
+## Üst yollar
+
+Marmaray hattının üstünden geçen 61 karayolu köprüsü `data/ustyol.json` dosyasındadır; `araclar/ustyol.mjs` bunları OpenStreetMap karolarından çıkarır. Köprünün yeri, genişliği ve yol sınıfı haritadandır. Harita köprü yüksekliği vermediği için tabliye kotu **hesaptır**: ray üstünden 7,45 m yol yüzeyi, %6 rampa (`"kot": "hesap"`). Kod: `src/geo/overpasses.js` (veri, sorgular), `src/world/crossings.js` (geometri).
+
+## Duyurular
+
+Her güncellemede `src/config/duyurular.js` listesinin başına `no` değeri bir büyük yeni kayıt eklenir, sonra `node araclar/paketle.mjs` çalıştırılır. Açılış ekranında görülmemiş duyuru "Yeni" satırı olarak çıkar; menüde bütün liste vardır. Oyun açıkken yeni sürüm yayınlanırsa (10 dakikada bir ve ekrana dönünce bakılır) "Yeni güncelleme" duyurusu geçer, "Şimdi geç" yeni sürümü indirip açar. Tek dosyalık oyunda ağ denetimi yapılmaz.
