@@ -4,19 +4,21 @@
 import { THREE } from '../core/jsmRegistry.js';
 import { mat } from '../core/materials.js';
 import { mulberry32, poisson, range } from '../core/rng.js';
-import { protos, stone } from './stoneShapes.js';
+import { protos, stone, STONE_RANGE } from './stoneShapes.js';
 import { KERB, kerbAt, viaAt } from './lineside.js';
 import { tracksAt } from './proceduralScatter.js';
 
 const TILE = 3, SLEEPER = .6, RAIL = .7535;
 export const BED = -.232; // yatak üstü
 
-const V = THREE.Vector3;
+const V = THREE.Vector3, PAS = [.17, .085, .05];
+const TANE = `varying vec3 vTas; float th( vec3 p ) { p = fract( p * .3183099 + .1 ); p *= 17.; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }
+float tn( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3. - 2. * f ); return mix( mix( mix( th( i ), th( i + vec3( 1, 0, 0 ) ), f.x ), mix( th( i + vec3( 0, 1, 0 ) ), th( i + vec3( 1, 1, 0 ) ), f.x ), f.y ), mix( mix( th( i + vec3( 0, 0, 1 ) ), th( i + vec3( 1, 0, 1 ) ), f.x ), mix( th( i + vec3( 0, 1, 1 ) ), th( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z ); }\n`;
 /** Yamadaki taşların listesi. ray: hattın altı (travers ve ray boşlukları bırakılır); ara: 1 m enli düz şerit. */
-function layout(kind, seed) {
-  const r = mulberry32(seed), W = kind === 'ray' ? 3.44 : 1, L = [], put = (x, z, k, y) => L.push(stone(r, x, y, z, k));
-  for (const [a, b] of poisson(r, W, TILE, .092, 14)) {
-    const x = a - W / 2, z = b - TILE / 2, k = .036 + .036 * r() ** 1.5; if (kind === 'ray') { const dr = Math.abs(Math.abs(x) - RAIL), q = ((z % SLEEPER) + SLEEPER) % SLEEPER, sl = Math.min(q, SLEEPER - q) < .13 + k * .6 /* yama ortası bir traversin üstündedir */ && Math.abs(x) < 1.25 + k * .7; if (sl) { if (r() < .035 && dr > .2) put(x, z, k * .75, .062 + k * .45); continue; } if (dr < .1) { if (k < .05) put(x, z, k * .8, -.012); continue; } const lim = Math.abs(x) < RAIL ? .03 : .036; put(x, z, k, Math.min(lim, k * range(r, .2, .75))); } else put(x, z, k * 1.06, k * range(r, .1, .7)); }
+function layout(kind, seed, fine) {
+  const r = mulberry32(seed), W = kind === 'ray' ? 3.44 : 1, L = [], put = (x, z, k, y) => { const q = stone(r, x, y, z, k); if (kind === 'ray') { const t = .42 * Math.exp(-(((Math.abs(x) - RAIL) / .24) ** 2)); q.c = q.c.map((v, i) => v + (PAS[i] - v) * t); } L.push(q); }; // rayın yanındaki taşlara pas tozu siner
+  for (const [a, b] of poisson(r, W, TILE, fine ? .077 : .092, 14)) {
+    const x = a - W / 2, z = b - TILE / 2, k = (fine ? .031 : .036) + .034 * r() ** 1.5; if (kind === 'ray') { const dr = Math.abs(Math.abs(x) - RAIL), q = ((z % SLEEPER) + SLEEPER) % SLEEPER, sl = Math.min(q, SLEEPER - q) < .118 + k * .6 /* yama ortası bir traversin üstündedir */ && Math.abs(x) < 1.3 + k * .7; if (sl) { if (r() < .035 && dr > .2) put(x, z, k * .75, (Math.abs(x) < .45 ? .016 : .066) + k * .45); continue; } if (dr < .1) { if (k < .05) put(x, z, k * .8, -.012); continue; } const lim = Math.abs(x) < RAIL ? .03 : .036; put(x, z, k, Math.min(lim, k * range(r, .2, .75))); } else put(x, z, k * 1.06, k * range(r, .1, .7)); }
   for (let i = 0; i < (kind === 'ray' ? 10 : 9); i++) { const x = range(r, -W / 2, W / 2), z = range(r, -1.45, 1.45); if (kind === 'ray' && Math.abs(Math.abs(x) - RAIL) < .22) continue; put(x, z, range(r, .04, .062), range(r, .05, .07)); } // üstte kalmış, dağınık taşlar
   const o = L.map(q => q.r).sort((a, b) => b - a), cut = o[Math.floor(o.length * .52)]; for (const q of L) q.big = q.r >= cut ? 1 : 0; return L;
 }
@@ -28,12 +30,13 @@ function build(list, kind, far, seed) {
 
 export class BallastStones {
   constructor(root, q) {
-    this.group = new THREE.Group(); this.group.name = 'balast-taşları'; root.add(this.group); this.R = null; this.C = new Map(); this.fr = new THREE.Frustum(); this.pm = new THREE.Matrix4(); this.sp = new THREE.Sphere(new V(), 2.5); this.u = { uTas: { value: new THREE.Vector2(10, 30) } }; this.stats = { stones: 0, tiles: 0 };
-    this.mat = mat({ vc: true, rough: .93, name: 'balast-taşı', patch: { key: 'tas', uniforms: this.u, vertPars: 'attribute vec4 aM; uniform vec2 uTas;', vert: '{ float td = length( ( modelViewMatrix * instanceMatrix * vec4( aM.xyz, 1. ) ).xyz ), tk = 1. - smoothstep( uTas.y * .68, uTas.y * .97, td ); if ( aM.w < .5 ) tk *= 1. - smoothstep( uTas.x * .6, uTas.x * .95, td ); transformed = aM.xyz + ( transformed - aM.xyz ) * tk; }' } }); this.mat.flatShading = true; this.set(q);
+    this.group = new THREE.Group(); this.group.name = 'balast-taşları'; root.add(this.group); this.R = null; this.C = new Map(); this.fr = new THREE.Frustum(); this.pm = new THREE.Matrix4(); this.sp = new THREE.Sphere(new V(), 2.5); this.u = { uTas: STONE_RANGE }; this.stats = { stones: 0, tiles: 0 };
+    this.mat = mat({ vc: true, rough: .93, name: 'balast-taşı', patch: { key: 'tas', uniforms: this.u, vertPars: 'attribute vec4 aM; uniform vec2 uTas; varying vec3 vTas;', vert: '{ float td = length( ( modelViewMatrix * instanceMatrix * vec4( aM.xyz, 1. ) ).xyz ), tk = 1. - smoothstep( uTas.y * .68, uTas.y * .97, td ); if ( aM.w < .5 ) tk *= 1. - smoothstep( uTas.x * .6, uTas.x * .95, td ); transformed = aM.xyz + ( transformed - aM.xyz ) * tk; vTas = position - aM.xyz + fract( aM.xyz * 7.31 ) * 9.; }', fragPars: TANE, frag: [['#include <color_fragment>', `#include <color_fragment>
+ float tasUz = length( vViewPosition ); if ( tasUz < 9. ) { float ty = 1. - smoothstep( 3., 9., tasUz ), ta = tn( vTas * 34. ), ti = tn( vTas * 190. ); diffuseColor.rgb *= mix( 1., ( .78 + .44 * ta ) * ( .66 + .68 * ti ), ty ); } // yakında kırık yüzün tane deseni`]] } }); this.mat.flatShading = true; this.set(q);
   }
   set(q) {
     this.q = q; const [a, b] = q.tas, kind = q.tas[0] > 12 ? 20 : 12; this.near = a; this.far = b; this.u.uTas.value.set(Math.max(a, .1), b); if (this.kind === kind && this.cap === b) return; this.kind = kind; this.cap = b; for (const m of this.group.children.slice()) { m.geometry.dispose(); m.dispose(); this.group.remove(m); } this.M = {};
-    for (const [n, k] of [['ray', 0], ['ray', 1], ['ara', 0], ['ara', 1]]) { const L = layout(n, 411 + k * 7 + (n === 'ara' ? 50 : 0)); for (const far of [0, 1]) { const g = build(L, far ? 8 : kind, far, 91 + k), cap = Math.ceil(b * 2 / TILE) * (n === 'ray' ? 3 : 12), h = new THREE.InstancedMesh(g, this.mat, cap); h.instanceMatrix.setUsage(THREE.DynamicDrawUsage); h.frustumCulled = false; h.receiveShadow = true; h.name = 'balast-taşı:' + n + (far ? ':uzak' : ''); h.count = 0; h.visible = false; this.group.add(h); this.M[n + k + far] = h; } }
+    for (const [n, k] of [['ray', 0], ['ray', 1], ['ara', 0], ['ara', 1]]) { const L = layout(n, 411 + k * 7 + (n === 'ara' ? 50 : 0), kind === 20); for (const far of [0, 1]) { const g = build(L, far ? 8 : kind, far, 91 + k), cap = Math.ceil(b * 2 / TILE) * (n === 'ray' ? 3 : 12), h = new THREE.InstancedMesh(g, this.mat, cap); h.instanceMatrix.setUsage(THREE.DynamicDrawUsage); h.frustumCulled = false; h.receiveShadow = true; h.name = 'balast-taşı:' + n + (far ? ':uzak' : ''); h.count = 0; h.visible = false; this.group.add(h); this.M[n + k + far] = h; } }
   }
   setRoute(R) { this.R = R; this.C.clear(); }
   /** Bir yama dizisinin (3 m) şeritleri: { tür, matris, merkez }. */

@@ -2,6 +2,8 @@
 import { THREE, LineSegments2, LineSegmentsGeometry, LineMaterial } from '../core/jsmRegistry.js';
 import { clamp, lerp, smooth } from '../core/util.js';
 import { Geo } from '../models/partsKit.js';
+import { railStrips } from '../models/trackParts.js';
+import { STONE_RANGE } from './stoneShapes.js';
 import { mat } from '../core/materials.js';
 import { canvas, canvasTex } from './pbrTextureAtlas.js';
 import { CHUNK, tracksAt, THIRD } from './proceduralScatter.js';
@@ -23,7 +25,7 @@ let M = null; const _q = [0, 0, 0];
 export function trackMaterials() {
   if (M) return M; const fence = canvas(1024, 512), f = fence[1]; { // panel: 5 cm arayla düşey tel, bükümlerde çift yatay tel, kenarda kutu direk ve alt kuşak
     const W = 1024, H = 512, X = m => m / PANEL.w * W, Y = m => H - m / PANEL.h * H, G = '#20463c'; f.clearRect(0, 0, W, H); f.fillStyle = 'rgba(34,70,60,.13)'; f.fillRect(0, 0, W, H); f.strokeStyle = G; f.lineWidth = 2.3; for (let i = 1; i < 50; i++) { f.beginPath(); f.moveTo(X(i * .05), 0); f.lineTo(X(i * .05), H); f.stroke(); } f.lineWidth = 2.6; for (const v of [.02, 1.98, ...PANEL.fold.flatMap(q => [q - .07, q + .07])]) { f.beginPath(); f.moveTo(0, Y(v)); f.lineTo(W, Y(v)); f.stroke(); } f.fillStyle = '#1b3f35'; f.fillRect(0, 0, X(.05), H); f.fillRect(W - X(.05), 0, X(.05), H); f.fillRect(0, H - 11, W, 11); }
-  return M = { railTop: mat({ set: 'steel', vc: true, metal: .9, rough: .42, bump: .2, name: 'ray-mantarı' }), railBody: mat({ set: 'corten', vc: true, name: 'ray-gövdesi', bump: .4 }), ballast: mat({ set: 'ballast', vc: true, name: 'balast', bump: 2.2 }), concrete: mat({ set: 'concrete', vc: true, name: 'beton', bump: .8 }), metal: mat({ vc: true, rough: .5, metal: .35, name: 'galvaniz' }), soil: mat({ set: 'soil', vc: true, name: 'hat-kenarı-toprağı', bump: 1.2 }), fence: mat({ map: canvasTex(fence[0], { color: true, name: 'çit' }), transparent: true, opacity: 1, side: THREE.DoubleSide, rough: .7, name: 'çit' }),
+  return M = { railTop: mat({ set: 'steel', vc: true, metal: .9, rough: .42, bump: .2, name: 'ray-mantarı' }), railBody: mat({ set: 'corten', vc: true, name: 'ray-gövdesi', bump: .4 }), ballast: mat({ set: 'ballast', vc: true, name: 'balast', bump: 2.2, patch: { key: 'balast', uniforms: { uTas: STONE_RANGE }, fragPars: 'uniform vec2 uTas;\n', frag: [['#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb *= mix( .34, 1., smoothstep( uTas.y * .4, uTas.y * .95, length( vViewPosition ) ) );']] } }) /* 3B taşların altında kalan zemin gölgededir */, concrete: mat({ set: 'concrete', vc: true, name: 'beton', bump: .8 }), metal: mat({ vc: true, rough: .5, metal: .35, name: 'galvaniz' }), soil: mat({ set: 'soil', vc: true, name: 'hat-kenarı-toprağı', bump: 1.2 }), fence: mat({ map: canvasTex(fence[0], { color: true, name: 'çit' }), transparent: true, opacity: 1, side: THREE.DoubleSide, rough: .7, name: 'çit' }),
     railTopIc: mat({ set: 'steel', vc: true, metal: .9, rough: .42, bump: .2, dom: 'ic', name: 'ray-mantarı-tünel' }), railBodyIc: mat({ set: 'corten', vc: true, dom: 'ic', name: 'ray-gövdesi-tünel', bump: .4 }), lining: mat({ set: 'lining', vc: true, dom: 'ic', lamps: true, bump: 1.4, name: 'tünel-kaplaması' }), slab: mat({ set: 'concrete', vc: true, dom: 'ic', lamps: true, bump: .8, name: 'tünel-tabanı' }), dark: mat({ vc: true, dom: 'ic', lamps: true, rough: .55, metal: .2, name: 'tünel-donanımı' }),
     wire: new LineMaterial({ color: '#101214', linewidth: 1.3, worldUnits: false }) };
 }
@@ -36,7 +38,7 @@ export function sweep(G, R, org, ss, strips, { track = null, scale = 1, rel = 0,
   });
 }
 const list = (a, b, d) => { const n = Math.max(1, Math.ceil((b - a) / d)), o = []; for (let i = 0; i <= n; i++) o.push(a + (b - a) * i / n); return o; };
-const HEAD = [{ p: [[-.036, -.01], [-.031, -.003], [-.02, 0], [.02, 0], [.031, -.003], [.036, -.01]], smooth: true, c: [.95, .96, 1] }], BODY = [{ p: [[-.075, -.168], [-.075, -.158], [-.022, -.144], [-.009, -.118], [-.009, -.052], [-.036, -.037], [-.036, -.01]], c: [1, .92, .86] }, { p: [[.036, -.01], [.036, -.037], [.009, -.052], [.009, -.118], [.022, -.144], [.075, -.158], [.075, -.168]], c: [1, .92, .86] }];
+const RAILS = [-1, 1].map(railStrips); // 60E1, ray maketinden
 const lid = (r, n, cy, a0, a1) => { const o = []; for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; o.push([Math.cos(a) * r, cy + Math.sin(a) * r]); } return o; };
 
 /** Bir koridor parçasını kurar. Üreteçtir; her malzemeden sonra nefes alır. */
@@ -45,7 +47,7 @@ export function* buildTrackChunk(R, idx, q) {
   const cuts = [s0]; for (const e of [...R.tunnels.flat(), ...boxEdges(R)]) if (e > s0 + .5 && e < s1 - .5) cuts.push(e); cuts.push(s1); cuts.sort((a, b) => a - b); const P = (s, u, v, tr = null) => { const p = R.point(s, u, v, tr); return [p[0] - org[0], p[1] - org[1], p[2] - org[2]]; };
   const add = (G, ma, { cast = false, rec = true, name } = {}) => { if (!G.nv) return; const h = new THREE.Mesh(G.build(), ma); h.castShadow = cast; h.receiveShadow = rec; h.name = name || ma.name; g.add(h); };
   for (let c = 0; c < cuts.length - 1; c++) {
-    const a = cuts[c], b = cuts[c + 1], mid = (a + b) / 2, T = R.inTunnel(mid), curvy = Math.abs(R.val(R.K, mid)) > 2.5e-4, ss = list(a, b, curvy ? 3 : 4), nT = tracksAt(R, mid).length, top = new Geo(), body = new Geo(); for (let t = 0; t < nT; t++) for (const r of [-.7535, .7535]) { const f = s => tracksAt(R, clamp(s, a + .01, b - .01))[t] ?? R.val(R.half, s) + THIRD; for (const [G, st] of [[top, HEAD], [body, BODY]]) sweep(G, R, org, ss, st.map(e => ({ ...e, p: e.p.map(([u, v]) => [u + r, v]) })), { track: f, scale: .5 }); }
+    const a = cuts[c], b = cuts[c + 1], mid = (a + b) / 2, T = R.inTunnel(mid), curvy = Math.abs(R.val(R.K, mid)) > 2.5e-4, ss = list(a, b, curvy ? 3 : 4), nT = tracksAt(R, mid).length, top = new Geo(), body = new Geo(); for (let t = 0; t < nT; t++) for (const rs of RAILS) { const f = s => tracksAt(R, clamp(s, a + .01, b - .01))[t] ?? R.val(R.half, s) + THIRD; for (const [G, st] of [[top, rs.head], [body, rs.body]]) sweep(G, R, org, ss, st, { track: f, scale: .5 }); }
     add(top, T ? m.railTopIc : m.railTop); add(body, T ? m.railBodyIc : m.railBody, { cast: !T }); yield; if (T) yield* tunnelPart(R, a, b, org, ss, add, P, m, s0); else yield* openPart(R, a, b, org, ss, add, P, m, nT, g, q); yield; if (c > 0) { const e = cuts[c], inTo = R.inTunnel(e + 1) ? 1 : -1; if (R.tunnels.some(t => Math.abs(t[0] - e) < 1 || Math.abs(t[1] - e) < 1)) portal(R, e, inTo, org, add, P, m); }
   } g.traverse(o => { o.updateMatrix(); }); return g;
 }
