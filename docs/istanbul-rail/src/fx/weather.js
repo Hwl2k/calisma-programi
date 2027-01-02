@@ -4,7 +4,7 @@ import { mulberry32 } from '../core/rng.js';
 import { clamp, lerp, mod } from '../core/util.js';
 import { U } from '../core/materials.js';
 
-const BOX = [26, 16, 26], COUNT = { 'Yüksek': 1500, 'Orta': 900, 'Düşük': 420 };
+const BOX = [26, 16, 26], COUNT = { 'Ultra': 1500, 'Yüksek': 1500, 'Orta': 900, 'Düşük': 420 };
 export class RainFall {
   constructor(root) {
     const n = 1500, r = mulberry32(77), P = new Float32Array(n * 6), E = new Float32Array(n * 2); for (let i = 0; i < n; i++) { const a = [r(), r(), r()]; P.set([...a, ...a], i * 6); E[2 * i + 1] = 1; } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('aE', new THREE.BufferAttribute(E, 1)); this.u = { uOff: { value: new THREE.Vector3() }, uRel: { value: new THREE.Vector3() }, uCol: { value: new THREE.Vector3() }, uNear: { value: 1.5 }, uK: { value: 0 } };

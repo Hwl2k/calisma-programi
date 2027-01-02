@@ -25,9 +25,18 @@ export class Engine {
     if (this.composer && this.q.bloom) { const n = Math.max(dark, U.night.value); this.bloom.strength = .05 + .2 * n; this.bloom.threshold = 5 - 3.4 * n; this.composer.render(dt); } else r.render(this.scene, this.camera); this.stats = { calls: r.info.render.calls, tris: r.info.render.triangles, geos: r.info.memory.geometries, tex: r.info.memory.textures };
   }
   canvasW() { return this.renderer.domElement.width; } canvasH() { return this.renderer.domElement.height; }
-  /** Kare hızı bekçisi: önce çözünürlük, sonra son işleme, sonra kalite basamağı iner. */
+  /**
+   * Kare hızı bekçisi: hedef 60. Ortalama 54'ün altında kalırsa önce çözünürlük %8'lik adımlarla iner, sonra parlama kapanır, en son kalite basamağı düşer.
+   * Uzun süre rahat giderse çözünürlük geri çıkar; yeniden takılırsa o sınır akılda tutulur. Ekranın kendisi 30'a kilitliyse (Düşük Güç Modu) görüntü boşuna bozulmaz.
+   */
   watch(dt) {
-    const f = this.ft; f.push(dt); if (f.length > 50) f.shift(); const a = f.reduce((s, v) => s + v, 0) / f.length; this.fps = 1 / Math.max(a, 1e-3); if (f.length < 50 || document.hidden) return; if (this.fps < 25) this.low += dt; else this.low = Math.max(0, this.low - dt * 2); if (this.low < 3.5) return; this.low = 0; f.length = 0;
-    if (this.scale > .72) { this.scale = clamp(this.scale - .14, .7, 1); this.resize(); this.note = 'Çözünürlük %' + Math.round(this.scale * 100); } else if (this.q.bloom) { this.q = { ...this.q, bloom: false }; this.disposePost(); this.note = 'Son işleme kapatıldı (düşük kare hızı)'; } else if (settings.quality === 'oto' && auto.level !== 'dusuk') { auto.level = auto.level === 'yuksek' ? 'orta' : 'dusuk'; this.scale = 1; this.note = 'Kalite ' + auto.level + ' yapıldı'; if (this.onDowngrade) this.onDowngrade(); }
+    const f = this.ft; f.push(dt); if (f.length > 40) f.shift(); let a = 0; for (const v of f) a += v; a /= f.length; this.fps = 1 / Math.max(a, 1e-3); if (f.length < 40 || document.hidden) return; const H = this.hold = this.hold || { top: 1, good: 0, base: 0, tries: 0, target: 60 };
+    if (this.fps < H.target * .9) { this.low += dt; H.good = 0; } else { this.low = Math.max(0, this.low - dt * 2); H.good += dt; }
+    if (H.good > 9 && this.scale < H.top - .001 && this.fps > H.target * .965) { H.good = 0; H.up = this.scale; this.setScale(this.scale + .08); return; }
+    if (this.low < 1.3) return; this.low = 0; f.length = 0; if (H.up) { H.top = H.up; H.up = 0; this.setScale(H.top); return; }
+    // üç adımda hiçbir kazanç yok ve hız 30'a yapışık: sınır ekranda, çizimde değil
+    if (H.tries === 0) H.base = this.fps; if (H.target === 60 && ++H.tries >= 3 && this.fps > 27.5 && this.fps < 31.5 && Math.abs(this.fps - H.base) < 1.2) { H.target = 30; H.tries = 0; H.top = 1; this.setScale(1); this.note = 'Ekran 30 kare/sn ile sınırlı. Telefonda Düşük Güç Modu açık olabilir.'; return; }
+    if (this.scale > .66) this.setScale(this.scale - .08); else if (this.q.bloom) { this.q = { ...this.q, bloom: false }; this.disposePost(); this.note = 'Parlama kapatıldı (60 kare için)'; } else if (settings.quality === 'oto' && auto.level !== 'dusuk') { auto.level = auto.level === 'yuksek' ? 'orta' : 'dusuk'; this.scale = 1; this.hold = null; this.note = 'Kalite ' + quality().name + ' yapıldı (60 kare için)'; if (this.onDowngrade) this.onDowngrade(); }
   }
+  setScale(v) { this.scale = clamp(v, .6, 1); this.resize(); }
 }

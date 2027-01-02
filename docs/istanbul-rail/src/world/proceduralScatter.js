@@ -5,7 +5,8 @@ import { clamp } from '../core/util.js';
 import { Scatter } from './pools.js';
 import { canvas } from './pbrTextureAtlas.js';
 import { ringArea } from '../geo/buildingData.js';
-import { sampleGroundHeight, isViaduct, water } from '../geo/dem.js';
+import { KERB, WALL, PANEL, MAST, kerbAt, fenceAt, fenceU, viaAt } from './lineside.js';
+import { sampleGroundHeight, water } from '../geo/dem.js';
 
 export const CHUNK = 96; // koridor parçası, metre
 export const scatterStats = { track: 0, urban: 0, masked: 0 };
@@ -17,9 +18,12 @@ export const tracksAt = (R, s) => { const h = R.val(R.half, s); return R.line.id
 export function scatterTrack(pools, R, idx) {
   const S = new Scatter(), r = mulberry32(hash2(idx, 77, R.line.id === 'MR' ? 1 : 4)), s0 = idx * CHUNK, o = {}, P = [0, 0, 0], put = (t, s, u, v, k = {}) => { R.point(s, u, v, k.track ?? null, P, o); S.add(t, P[0], P[1], P[2], { ...k, ry: -o.h + (k.ry || 0), rx: Math.atan(o.g) * (k.flat ? 0 : 1), rz: k.flat ? 0 : -o.c + (k.rz || 0) }); };
   for (let i = 0; i < CHUNK / .6; i++) { const s = s0 + (i + .5) * .6, T = R.inTunnel(s, 1); for (const u of tracksAt(R, s)) put(T ? 'slabBlock' : 'sleeper', s, u, 0, { track: u }); }
-  if (!R.inTunnel(s0 + CHUNK / 2)) { // serbest taşlar: banket ve travers arası
-    for (let i = 0; i < 620; i++) { const s = s0 + r() * CHUNK; if (R.inTunnel(s, -2)) continue; const T = tracksAt(R, s), u0 = pick(r, T), du = r() < .5 ? range(r, -.62, .62) : (r() < .5 ? -1 : 1) * range(r, 1.3, 2.1), k = range(r, .6, 1.5), g = range(r, .62, 1.15); put('stone', s, u0 + du, Math.abs(du) > 1.25 ? -.2 - Math.max(0, Math.abs(du) - 1.75) * .5 : -.185, { track: u0, ry: r() * 6.28, rz: r() * 3, s: k, c: [g, g * range(r, .93, 1), g * range(r, .85, .97)] }); }
-    const edge = s => R.val(R.half, s) + 4.3; for (let i = 0; i < 2; i++) { const s = s0 + range(r, 4, 90); if (R.stationAt(s, 20) || isViaduct(s) || R.tunnelDepth(s) > -25) continue; if (r() < .3) put('relay', s, -edge(s), -.55, { ry: Math.PI / 2, flat: true }); }
+  if (!R.inTunnel(s0 + CHUNK / 2)) { // hat kenarı: çit direği, uyarı levhalı katener direği, ot
+    const ex = s => { const T = tracksAt(R, s); return T.length > 2 ? THIRD : 0; };
+    for (let k = Math.ceil(s0 / PANEL.w); k * PANEL.w < s0 + CHUNK; k++) for (const sd of [-1, 1]) { const s = k * PANEL.w; if (fenceAt(R, s, sd)) put('citDirek', s, fenceU(R, s, sd, ex(s)), WALL.top, { flat: true }); }
+    for (let s = Math.ceil((s0 - MAST.first) / MAST.step) * MAST.step + MAST.first; s < s0 + CHUNK; s += MAST.step) if (kerbAt(R, s)) { const h = R.val(R.half, s); put('ikaz', s, -(h + MAST.du), -.72, { flat: true }); put('ikaz', s, h + ex(s) + MAST.du, -.72, { flat: true }); }
+    for (let i = 0; i < 330; i++) { const s = s0 + r() * CHUNK, sd = r() < .5 ? -1 : 1; if (!kerbAt(R, s) || !fenceAt(R, s, sd)) continue; const a = R.val(R.half, s) + (sd > 0 ? ex(s) : 0) + KERB.u + KERB.w + .05, b = Math.abs(fenceU(R, s, sd, ex(s))) - WALL.w / 2 - .05, t = r(), u = t < .42 ? a + r() * .14 : t < .75 ? b - r() * .16 : range(r, a, b), g = r() < .62; R.point(s, sd * u, 0, null, P, o); put('ot', s, sd * u, sampleGroundHeight(P[0], P[2]) - P[1] - .03, { flat: true, ry: r() * 6.28, sx: range(r, .7, 1.4), sz: range(r, .7, 1.4), sy: range(r, .5, 1.5), c: g ? [.13 * range(r, .7, 1.2), .2 * range(r, .8, 1.2), .05] : [.3, .21 * range(r, .85, 1.1), .09] }); }
+    const edge = s => R.val(R.half, s) + 4.3; for (let i = 0; i < 2; i++) { const s = s0 + range(r, 4, 90); if (R.stationAt(s, 20) || viaAt(s) || R.tunnelDepth(s) > -25) continue; if (r() < .3) put('relay', s, -edge(s), -.55, { ry: Math.PI / 2, flat: true }); }
     if (Math.floor(s0 / 1000) !== Math.floor((s0 + CHUNK) / 1000)) put('kmpost', Math.ceil(s0 / 1000) * 1000, -edge(s0), -.55, { flat: true });
   }
   scatterStats.track += S.n; S.commit(pools, 'r' + idx + ':');

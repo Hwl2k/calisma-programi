@@ -9,7 +9,7 @@ import { mulberry32 } from '../core/rng.js';
 import { U } from '../core/materials.js';
 
 export const RAIN_MODES = [{ name: 'Kapalı', k: 0 }, { name: 'Çiseleme', k: .3 }, { name: 'Orta', k: .62 }, { name: 'Sağanak', k: 1 }];
-const LEVEL = { 'Yüksek': { n: 230, w: 1024, h: 512, scene: true }, 'Orta': { n: 160, w: 1024, h: 512, scene: true }, 'Düşük': { n: 80, w: 512, h: 256, scene: false } };
+const LEVEL = { 'Ultra': { n: 240, w: 2048, h: 1024, scene: true }, 'Yüksek': { n: 230, w: 1024, h: 512, scene: true }, 'Orta': { n: 160, w: 1024, h: 512, scene: true }, 'Düşük': { n: 80, w: 512, h: 256, scene: false } };
 /** Hava akımının yerçekimine oranı: 20 km/sa'te 0,2; 42'de denge; 80'de 3,6. */
 export const airflow = kmh => 1.7 * (kmh / 55) ** 2;
 

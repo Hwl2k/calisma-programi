@@ -2,6 +2,13 @@
 
 Marmaray (Hyundai Rotem E32000) ve M4 (CAF) sürüş oyunu. Three.js r188, WebGL2, derleme adımı yok: klasör bir web sunucusunda olduğu gibi çalışır.
 
+## Kare hızı: hedef 60
+
+- Motor ekranın kare hızını ölçer. 54'ün altına düşerse önce çözünürlüğü küçük adımlarla indirir, sonra parlamayı kapatır, en son kalite basamağını düşürür; rahatlayınca çözünürlüğü geri açar.
+- Ekran 30'a kilitliyse (iPhone Düşük Güç Modu) bunu tanır ve görüntüyü boşuna bozmaz.
+- Yağmur oturunca gölge geçişi hiç çizilmez. 3B taşlar, bina ayrıntıları ve traversler yalnız göründükleri yerde çizilir.
+- **Kalite: Ultra** güçlü bilgisayarlar içindir (Shadow gibi bulut bilgisayarlar dahil). Otomatik kalite Ultra'yı seçmez; menüden açılır.
+
 ## Çalıştırma
 
 ```
@@ -67,6 +74,9 @@ src/
   world/pools.js            InstancedMesh havuzları, uzaklık düzeyi, görüş ayıklaması
   world/pbrTextureAtlas.js  PBR doku sentezi                → buildTextures()
   world/buildingGenerator.js bina ve istasyon yapıları      → emitBuilding()
+  world/lineside.js         hat kenarı ölçüleri: beton kenar, çit duvarı, panel çit, katener direği
+  world/stoneShapes.js      kırma taş kalıpları ve kuşbakışı izdüşümü → protos(), stoneField()
+  world/ballastStones.js    tek tek 3B balast taşları          → class BallastStones
   world/track.js, station.js, terrain.js, city.js, corridor.js, signals.js, sky.js, traffic.js, people.js
   fx/windshieldRain.js      ön cam yağmuru                  → WindshieldRain
   fx/wipers.js              silecek kolları                 → Wipers, glassSurface()
@@ -87,7 +97,7 @@ src/
 
 ## Sınama listesi
 
-`F3` açıldığında ya da oyun açılırken 36 ölçüm kendiliğinden çalışır. Elle bakılacaklar:
+`F3` açıldığında ya da oyun açılırken 37 ölçüm kendiliğinden çalışır. Elle bakılacaklar:
 
 - [ ] İki hat da açılıyor, konsolda hata yok, `F3` ekranında kırmızı satır yok
 - [ ] Otomatik sürüş durakta duruyor; kapılar yalnız dururken açılıyor

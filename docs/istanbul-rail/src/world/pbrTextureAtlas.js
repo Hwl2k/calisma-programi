@@ -3,6 +3,7 @@
 import { THREE, SimplexNoise } from '../core/jsmRegistry.js';
 import { mulberry32 } from '../core/rng.js';
 import { clamp, lerp, smooth } from '../core/util.js';
+import { stoneField } from './stoneShapes.js';
 
 const SEED = 34032;
 export const canvas = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d', { willReadFrequently: true })]; };
@@ -48,7 +49,8 @@ const step = (t, f) => STEPS.push([t, f]);
 
 step('Balast ve beton dokuları', q => {
   buildFields(); const S = q.ground >= 512 ? 512 : 256;
-  pixelSet('ballast', S, (u, v, o) => { const s = lin(F.stone.d, u, v), id = at(F.stone.id, u, v), t = at(F.stone.tint, u, v), n = at(F.fine, u * 2, v * 2), h = smooth(.02, .42, s), e = .006, li = clamp((lin(F.stone.d, u - e, v - e) - lin(F.stone.d, u + e, v + e)) * 1.1, -.35, .35), k = (.5 + .5 * h) * (.5 + id * .78) * (.9 + n * .2) + li * .3 * h; px(o, 124 + t * 30, 118 + t * 18, 112 - t * 4, clamp(k, .12, 1.5)); o.h = h * (.45 + id * .55); o.r = .94; o.a = .5 + .5 * h; });
+  { // kırma taş yatağı: 3B taşların kuşbakışı izdüşümü (2,6 m), aynı kalıp ve renkler
+    const Q = stoneField(S, 2.6, mulberry32(SEED + 9)); pixelSet('ballast', S, (u, v, o) => { const k = Math.min(S - 1, Math.floor(v * S)) * S + Math.min(S - 1, Math.floor(u * S)), h = Q.h[k], a = clamp((h + .05) / .1, 0, 1), sh = 1.16 * (.42 + .58 * a) * (.74 + .26 * Q.n[3 * k + 1] + .16 * (Q.n[3 * k] - Q.n[3 * k + 2])), g = at(F.fine, u * 2, v * 2); px(o, Q.c[3 * k] * 255, Q.c[3 * k + 1] * 255, Q.c[3 * k + 2] * 255, sh * (.95 + g * .1)); o.h = a; o.r = .93; o.a = .35 + .65 * a; }); }
   pixelSet('concrete', S, (u, v, o) => { const b = lin(F.big, u, v), m = lin(F.mid, u * 2, v * 2), n = at(F.fine, u * 2, v * 2), st = smooth(.45, .9, lin(F.mid, u * 3, v * .25)); const k = .84 + b * .16 + (n - .5) * .07 - st * .13; px(o, 172, 167, 157, k); o.h = .5 + (m - .5) * .25 + (n - .5) * .12 - (n > .985 ? .3 : 0); o.r = .86 + m * .1; });
   pixelSet('asphalt', S, (u, v, o) => { const n = at(F.fine, u * 2, v * 2), m = lin(F.mid, u, v), s = lin(F.stone.d, u * 2, v * 2); px(o, 92, 92, 94, .78 + n * .22 + m * .16); o.h = .4 + s * .4 + n * .2; o.r = .9; });
   pixelSet('grass', S, (u, v, o) => { const n = at(F.fine, u * 2, v * 2), l = lin(F.leaf.d, u * 3, v * 3), m = lin(F.mid, u, v); const k = .6 + n * .32 + l * .25; px(o, 92 + m * 34, 112 + m * 14, 58, k); o.h = l * .7 + n * .3; o.r = .95; });
@@ -68,7 +70,7 @@ step('Peron, tünel ve duvar dokuları', q => {
   drawnSet('steel', 256, 256, (c, o, b, w) => { c.fillStyle = '#b9bec2'; c.fillRect(0, 0, w, w); o.fillStyle = 'rgb(255,95,255)'; o.fillRect(0, 0, w, w); for (let i = 0; i < 420; i++) { const y = r() * w, a = .05 + r() * .12; c.fillStyle = r() < .5 ? `rgba(255,255,255,${a})` : `rgba(60,66,72,${a})`; c.fillRect(r() * w - w / 2, y, w * (.4 + r()), 1); o.fillStyle = `rgba(255,${70 + r() * 90 | 0},255,.3)`; o.fillRect(0, y, w, 1); } }, { grain: 2, grime: .05 });
   drawnSet('rubber', 256, 256, (c, o, b, w) => { for (let i = 0; i < w; i++) { const k = .5 - .5 * Math.cos(i / w * Math.PI * 2 * 8), g = 26 + k * 32; c.fillStyle = `rgb(${g},${g},${g + 2})`; c.fillRect(i, 0, 1, w); b.fillStyle = `rgb(${k * 255},${k * 255},${k * 255})`; b.fillRect(i, 0, 1, w); } o.fillStyle = 'rgb(255,190,0)'; o.fillRect(0, 0, w, w); }, { grain: 4, grime: .25 });
   drawnSet('cabinFloor', 256, 256, (c, o, b, w) => { c.fillStyle = '#5b6066'; c.fillRect(0, 0, w, w); o.fillStyle = 'rgb(255,178,0)'; o.fillRect(0, 0, w, w); for (let i = 0; i < 900; i++) { const g = r(); c.fillStyle = g < .4 ? 'rgba(210,214,220,.5)' : g < .7 ? 'rgba(30,32,36,.5)' : 'rgba(120,150,190,.5)'; c.fillRect(r() * w, r() * w, 1.6, 1.6); } for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) { b.fillStyle = '#c0c0c0'; b.beginPath(); b.arc((i + (j & 1) * .5) * 16, j * 16 + 8, 3.4, 0, 7); b.fill(); } }, { grain: 3, grime: .12 });
-  drawnSet('corten', 256, 256, (c, o, b, w) => { c.fillStyle = '#5a4535'; c.fillRect(0, 0, w, w); o.fillStyle = 'rgb(255,205,60)'; o.fillRect(0, 0, w, w); for (let i = 0; i < 260; i++) { c.fillStyle = `rgba(${90 + r() * 70},${50 + r() * 30},${25 + r() * 20},.25)`; c.beginPath(); c.arc(r() * w, r() * w, 2 + r() * 12, 0, 7); c.fill(); } }, { grain: 14, grime: .2 });
+  drawnSet('corten', 256, 256, (c, o, b, w) => { c.fillStyle = '#4b332a'; c.fillRect(0, 0, w, w); o.fillStyle = 'rgb(255,222,20)'; o.fillRect(0, 0, w, w); for (let i = 0; i < 260; i++) { c.fillStyle = `rgba(${66 + r() * 50},${40 + r() * 24},${30 + r() * 18},.28)`; c.beginPath(); c.arc(r() * w, r() * w, 2 + r() * 12, 0, 7); c.fill(); } }, { grain: 14, grime: .2 });
   drawnSet('bark', 128, 128, (c, o, b, w) => { c.fillStyle = '#6a5a48'; c.fillRect(0, 0, w, w); for (let i = 0; i < 70; i++) { const g = r(); c.fillStyle = g < .5 ? 'rgba(40,32,24,.5)' : 'rgba(150,135,112,.4)'; c.fillRect(r() * w, r() * w, 2 + r() * 3, 14 + r() * 40); b.fillStyle = g < .5 ? '#303030' : '#d0d0d0'; b.fillRect(r() * w, r() * w, 2 + r() * 3, 14 + r() * 40); } }, { grain: 10, grime: .2 });
 });
 
