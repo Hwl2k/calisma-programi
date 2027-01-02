@@ -18,9 +18,11 @@ export const atlasNow = name => IMG.get(name) || null;
 const DOORS = [-7.8, -2.6, 2.6, 7.8];
 export const doorsOf = id => (ASSET[id] && ASSET[id].meta.kapilar) || DOORS;
 /** Açılan kanadın yolu (m): gölgelendirici 64 cm'ye göre ölçekler. */
+/** Salon ortasındaki direklerin yeri (m). */
+export const polesOf = id => (ASSET[id] && ASSET[id].meta.direk) || [];
 export const leafTravel = id => (ASSET[id] && ASSET[id].meta.kanat) || .64;
 export function seatsOf(id) { // [x yönü, z]
-  const o = []; for (const q of [1, -1]) { if (id === 'MR') { for (const c of [-6, -2, 2, 6]) for (let i = 0; i < 5; i++) o.push([q, c + (i - 2) * .396]); for (const e of [-1, 1]) for (let i = 0; i < 3; i++) o.push([q, e * (9.01 + (i + .5) * .385)]); } else { const w = (3.88 - .6) / 6; for (let g = 0; g < 3; g++) for (let i = 0; i < 6; i++) o.push([q, 7.14 - g * 5.2 - .3 - (i + .5) * w]); } } return o;
+  const o = []; for (const q of [1, -1]) { if (id === 'MR') { for (const c of [-5.85, -1.95, 1.95, 5.85]) for (let i = 0; i < 6; i++) o.push([q, c + (i - 2.5) * .4]); for (const e of [-1, 1]) for (let i = 0; i < 2; i++) o.push([q, e * (8.55 + (i + .5) * .4)]); /* kapılar arası altılı, uçta ikili */ } else { const w = (3.88 - .6) / 6; for (let g = 0; g < 3; g++) for (let i = 0; i < 6; i++) o.push([q, 7.14 - g * 5.2 - .3 - (i + .5) * w]); } } return o;
 }
 const full = a => { const n = a.count, k = a.itemSize, o = new Float32Array(n * k); for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) o[i * k + j] = a.getComponent(i, j); return o; };
 const raw = (a, T) => { const n = a.count, k = a.itemSize, o = new T(n * k), src = a.isInterleavedBufferAttribute ? a.data.array : a.array, st = a.isInterleavedBufferAttribute ? a.data.stride : k, of = a.isInterleavedBufferAttribute ? a.offset : 0; for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) o[i * k + j] = src[i * st + of + j]; return o; };

@@ -1,8 +1,8 @@
 // Hatların ve araçların sayıları. Ölçüler metre, hızlar km/sa.
 export const LINES = {
   MR: {
-    id: 'MR', code: 'B1', name: 'Marmaray', long: 'Halkalı – Gebze', color: '#c8102e', accent: '#1f3f95', vmax: 105, vline: 90, platform: 230, half: 2.25, halfStation: 6.75, halfTunnel: 5.4, halfUnder: 7.6, floor: 1.03, wire: 5.55, wireTunnel: 5.05, kV: '25 kV AC',
-    train: 'e32000', cars: [5, 10], carsDefault: 10, carLen: 22.52, bodyLen: 21.82, nose: .51, unit: 10, coupling: 1.75, bogie: 7.5, axle: 1.05, width: 3.10, height: 3.95, wheelR: .43,
+    id: 'MR', code: 'B1', name: 'Marmaray', long: 'Halkalı – Gebze', color: '#c8102e', accent: '#1f3f95', vmax: 105, vline: 90, platform: 230, half: 2.25, halfStation: 6.75, halfTunnel: 5.4, halfUnder: 7.6, floor: 1.18, wire: 5.55, wireTunnel: 5.05, kV: '25 kV AC',
+    train: 'e32000', cars: [5, 10], carsDefault: 10, carLen: 20.30, bodyLen: 19.60, nose: 1.20, unit: 10, coupling: 1.75, bogie: 7.30, axle: 1.10, width: 2.95, height: 4.05, wheelR: .43,
     mass: 46e3, power: 480e3, tractive: 41e3, brake: 1.0, accel: .95, ends: ['HALKALI', 'GEBZE'],
     destinations: ['GEBZE', 'HALKALI', 'AYRILIK ÇEŞMESİ', 'KARTAL', 'PENDİK', 'ATAKÖY']
   },

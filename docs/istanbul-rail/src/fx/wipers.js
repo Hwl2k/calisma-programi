@@ -5,7 +5,7 @@ import { clamp } from '../core/util.js';
 
 /** piv: mil yerleri (aracın yerel x, y'si); r0–r1: lastiğin yarıçap aralığı; a0–a1: park ve dönüş açısı (radyan, +x'ten saat yönünün tersine). */
 export const WIPER = {
-  MR: { piv: [[-.74, 1.985], [.02, 1.985]], r0: .07, r1: .8, a0: .075, a1: 1.72 },
+  MR: { piv: [[-.709, 2.115], [.019, 2.115]], r0: .07, r1: .765, a0: .075, a1: 1.72 },
   M4: { piv: [[0, 1.66]], r0: .36, r1: 1.24, a0: .6, a1: 2.54 }
 };
 export const WIPER_MODES = [{ name: 'Kapalı', T: 1.5, wait: 0 }, { name: 'Fasılalı', T: 1.4, wait: 3.4 }, { name: 'Yavaş', T: 1.5, wait: 0 }, { name: 'Hızlı', T: .84, wait: 0 }];

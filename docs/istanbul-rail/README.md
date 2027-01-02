@@ -70,6 +70,8 @@ src/
   models/pantograph.js      kol çözümü                      → solvePanto()
   models/fireBay.js         yangın tüpü bölmesi
   models/overrides.js       .glb giydirme, ölçek/pivot düzeltme → loadModel(), applyModel()
+  models/cra61.js           CRA61 ekleri (V, kodlar, bayrak, eşik, uyarı şeridi, yangın tüpü) → CRA61, craParts(), drape()
+  models/exportGlb.js       adlı parçalarla .glb çıktısı    → buildTrainScene(), exportTrain()
   models/partsKit.js, props.js, trainAssets.js, trainMaterials.js
   world/proceduralScatter.js tohumlu serpiştirme            → scatterTrack(), scatterUrban()
   world/pools.js            InstancedMesh havuzları, uzaklık düzeyi, görüş ayıklaması
@@ -109,6 +111,13 @@ src/
 - [ ] Kalite Yüksek → Düşük → Yüksek geçişi
 - [ ] `.glb`, `.geojson` bırakma; bozuk dosyada Türkçe ileti
 - [ ] Telefon dik ve yatay; ana ekrandan internetsiz açılış
+
+## Marmaray CRA61MCF1
+
+Ölçüler `models/cra61.js` içindeki `CRA61` tablosundadır; öz denetimdeki "CRA61MCF1 ölçüleri" satırı modeli bu tabloyla karşılaştırır: ray üstü y = 0, genişlik 2,95 m, yükseklik 4,05 m, baş vagon 20,80 m, ara vagon 19,60 m, zemin 1,15 m, iç tavan 2,18 m, teker 0,86 m, aks 2,20 m, direk aralığı 2,10 m. Her yanda beş kapı vardır.
+
+- Kancalar (`Consist`): `doorOpenProgress` (0–1 ya da `{L, R}`), `wheelAngle`, `bellowsProgress`. Oyun kapıları kendisi yönettiği için `doorOpenProgress` değeri sürüşte oyunun durumuna döner.
+- Menü → "Marmaray modelini indir": baş vagon, pantograflı ara vagon, körük ve kaplin. Kök düğüm `Marmaray_CRA61MCF1`; adlar `MCF1_Door_R1_A`, `MCF1_Bogie_F_Wheelset_1`, `Gangway_Bellows`, `Pantograph` biçimindedir. UV, köşe rengi, PBR malzeme ve iki canlandırma (`Doors_Open`, `Wheels_Roll`) içerir.
 
 ## Koridor görünümü [6]
 

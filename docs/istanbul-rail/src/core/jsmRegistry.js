@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -28,6 +29,7 @@ export const PINNED_REVISION = '188';
 export const JSM = {
   'controls/OrbitControls.js': { OrbitControls },
   'loaders/GLTFLoader.js': { GLTFLoader },
+  'exporters/GLTFExporter.js': { GLTFExporter },
   'loaders/DRACOLoader.js': { DRACOLoader },
   'loaders/KTX2Loader.js': { KTX2Loader },
   'libs/meshopt_decoder.module.js': { MeshoptDecoder },
@@ -71,7 +73,7 @@ export function gltfLoader(renderer) {
 
 export const { mergeGeometries, mergeVertices, toCreasedNormals } = BufferGeometryUtils;
 export {
-  THREE, OrbitControls, GLTFLoader, DRACOLoader, KTX2Loader, MeshoptDecoder, RoomEnvironment, RoundedBoxGeometry,
+  THREE, OrbitControls, GLTFLoader, GLTFExporter, DRACOLoader, KTX2Loader, MeshoptDecoder, RoomEnvironment, RoundedBoxGeometry,
   EffectComposer, RenderPass, UnrealBloomPass, OutputPass, SMAAPass, Sky, LineSegments2, LineSegmentsGeometry, LineMaterial,
   SimplexNoise, MeshSurfaceSampler, WebGL
 };
