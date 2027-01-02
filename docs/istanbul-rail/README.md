@@ -30,7 +30,7 @@ iPhone: oyunu https adresinden Safari’de açın, Paylaş → Ana Ekrana Ekle. 
 | `A` | otomatik sürüş | `F` / `L` | farlar / kabin ışığı |
 | `D` | kapılar | `E` | yangın dolabı |
 | `H` | korna | `U` | sürüş bilgilerini gizle |
-| `1`–`5` | kabin, takip, yakın plan, peron, harita | `F3` | denetim ekranı |
+| `1`–`6` | kabin, takip, yakın plan, peron, harita, koridor | `F3` | denetim ekranı |
 
 Kabindeki düğmeler ve ekrandaki Yağmur/Silecek kutuları dokunmayla da çalışır.
 
@@ -60,6 +60,7 @@ src/
   geo/buildingData.js       OSM / GeoJSON bina verisi
   geo/overpass.js           canlı OSM, yeniden deneme, önbellek
   geo/tiles3d.js            OGC 3D Tiles
+  geo/corridorMap.js        Overpass koridoru, yedek, rotalar → liveKoridor(), railRoutes(), RailRoute
   geo/sources.js            kaynak sırası ve dosya bırakma  → Sources
   kinematics/bogie.js       iki bojiye oturan gövde         → Kinematics, flangeGap()
   kinematics/trainDynamics.js çekiş, fren, ATP, ATO         → TrainDynamics
@@ -74,6 +75,7 @@ src/
   world/pools.js            InstancedMesh havuzları, uzaklık düzeyi, görüş ayıklaması
   world/pbrTextureAtlas.js  PBR doku sentezi                → buildTextures()
   world/buildingGenerator.js bina ve istasyon yapıları      → emitBuilding()
+  world/mapGroup.js         koridorun sahne grubu               → class MapGroup
   world/lineside.js         hat kenarı ölçüleri: beton kenar, çit duvarı, panel çit, katener direği
   world/stoneShapes.js      kırma taş kalıpları ve kuşbakışı izdüşümü → protos(), stoneField()
   world/ballastStones.js    tek tek 3B balast taşları          → class BallastStones
@@ -107,6 +109,14 @@ src/
 - [ ] Kalite Yüksek → Düşük → Yüksek geçişi
 - [ ] `.glb`, `.geojson` bırakma; bozuk dosyada Türkçe ileti
 - [ ] Telefon dik ve yatay; ana ekrandan internetsiz açılış
+
+## Koridor görünümü [6]
+
+Maltepe–Kartal arasında rayın 150 m çevresi ayrı bir sahne grubunda (`mapGroup`) durur: `raylar`, `istasyonlar`, `altgecitler`, `yollar`, `binalar`. Sürüşte çizilmez, oyunun ışıklarını kullanır, kamerası yakın planla aynı OrbitControls'tür. 1 birim = 1 metre (`latLonToXZ`).
+
+- **Veri sırası:** `data/koridor.json` (gerçek OSM kesiti) hemen açılır, ardından dört Overpass sunucusu denenir; gelen yanıt 14 gün saklanır. Hiçbiri yanıt vermezse gömülü harita kalır ve nedeni panelde yazar.
+- **Yerel dosya:** Overpass'ten indirilen `.json` (hem `out geom` hem `out body; >; out skel`) panelden ya da sürükleyerek açılır.
+- **Rotalar:** `oyun.koridor.routes[i].at(s)` → `{ x, y, z, h }` (metre, radyan); `oyun.koridor.exportRoutes()` ya da paneldeki “Rotayı indir” JSON verir. “Rota treni” bu rotayı sürer.
 
 ## Kaynaklar
 
