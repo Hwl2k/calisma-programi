@@ -17,10 +17,10 @@ export function facadeMaterial() {
  float lay = vF.y < 0. ? vF.x : vG.y < 0. ? 11. : vG.y < 1. ? vF.y : vF.x; vec2 tv = vG * .5, gx = dFdx( tv ), gy = dFdy( tv );
  vec4 fc = textureGrad( uFc, vec3( tv, floor( lay + .5 ) ), gx, gy ); gFo = textureGrad( uFo, vec3( tv, floor( lay + .5 ) ), gx, gy );
  float tk = 1. - smoothstep( 0., .45, fc.a ); gGl = smoothstep( .58, .95, fc.a ); diffuseColor.rgb = fc.rgb * ( 1. - gGl * .35 );`],
-    ['#include <color_fragment>', 'diffuseColor.rgb *= mix( vec3( 1. ), vColor.rgb, tk ); if ( vF.y >= 0. ) diffuseColor.rgb *= .72 + .28 * smoothstep( -.4, 1.1, vG.y );'],
+    ['#include <color_fragment>', 'diffuseColor.rgb *= mix( vec3( 1. ), vColor.rgb, tk ); diffuseColor.rgb = max( mix( vec3( dot( diffuseColor.rgb, vec3( .25, .6, .15 ) ) ), diffuseColor.rgb, 1. + .35 * tk ), 0. ); if ( vF.y >= 0. ) diffuseColor.rgb *= .72 + .28 * smoothstep( -.4, 1.1, vG.y );'],
     ['#include <roughnessmap_fragment>', 'float roughnessFactor = gFo.g;'],
     ['#include <normal_fragment_maps>', 'normal = yukNormal( - vViewPosition, normal, gFo.b, .035 * smoothstep( 160., 20., length( vViewPosition ) ) );'],
-    ['#include <emissivemap_fragment>', `if ( gGl > .01 ) { vec2 cell = floor( vG ) + vF.z * 7.13; float r = h21( cell ), on = step( .48, r ) * step( -.5, vF.y ); vec3 w = mix( vec3( 1., .74, .42 ), vec3( .86, .92, 1. ), step( .86, r ) ); totalEmissiveRadiance += fc.rgb * w * gGl * on * uNight * ( 1.6 + 2.2 * fract( r * 31.7 ) ) + w * gGl * on * uNight * .12; }`],
+    ['#include <emissivemap_fragment>', `if ( gGl > .01 ) { vec2 cell = floor( vG + .0005 ) + floor( vF.z * 512. + .5 ) * .0139; /* aradeğer hatası pencereyi karıncalandırmasın */ float r = h21( cell ), on = step( .48, r ) * step( -.5, vF.y ); vec3 w = mix( vec3( 1., .74, .42 ), vec3( .86, .92, 1. ), step( .86, r ) ); totalEmissiveRadiance += fc.rgb * w * gGl * on * uNight * ( 1.6 + 2.2 * fract( r * 31.7 ) ) + w * gGl * on * uNight * .12; }`],
     ['#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= gFo.r; reflectedLight.indirectSpecular *= mix( .55, 1.5, gGl );']]
   });
 }

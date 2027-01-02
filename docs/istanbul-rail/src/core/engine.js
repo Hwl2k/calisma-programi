@@ -22,7 +22,7 @@ export class Engine {
   /** dark: 0 dışarısı, 1 tünel. Bloom tünelde LED ve farlar için güçlenir. */
   render(dt, dark = 0) {
     const r = this.renderer; if (this.lost) return; r.info.reset(); U.time.value = (U.time.value + dt) % 3600; if (this.q.bloom && !this.composer) { try { this.makePost(); } catch (e) { this.q = { ...this.q, bloom: false }; console.warn('Son işleme kapatıldı:', e.message); } }
-    if (this.composer && this.q.bloom) { const n = Math.max(dark, U.night.value); this.bloom.strength = .05 + .2 * n; this.bloom.threshold = 5 - 3.4 * n; this.composer.render(dt); } else r.render(this.scene, this.camera); this.stats = { calls: r.info.render.calls, tris: r.info.render.triangles, geos: r.info.memory.geometries, tex: r.info.memory.textures };
+    if (this.composer && this.q.bloom) { const n = Math.max(dark, U.night.value); this.bloom.strength = .05 + .2 * n; this.bloom.threshold = 7.6 - 6 * n; /* gündüz göğü en çok 7'dir: parlama yalnız gerçek parıltıda, şehrin üstünde beyaz perde yapmaz */ this.composer.render(dt); } else r.render(this.scene, this.camera); this.stats = { calls: r.info.render.calls, tris: r.info.render.triangles, geos: r.info.memory.geometries, tex: r.info.memory.textures };
   }
   canvasW() { return this.renderer.domElement.width; } canvasH() { return this.renderer.domElement.height; }
   /**

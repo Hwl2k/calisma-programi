@@ -4,6 +4,7 @@ import { isPhone } from '../config/settings.js';
 import { terrainData } from '../geo/dem.js';
 import { tileIndex } from '../geo/buildingData.js';
 import { overpassData } from '../geo/overpasses.js';
+import { surroundingsData } from '../geo/underpasses.js';
 
 const ELDE = 2; // bir işçinin elindeki en çok iş: biri biterken sıradaki hazır bekler
 export class Isciler {
@@ -16,7 +17,7 @@ export class Isciler {
     if (typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined' || typeof createImageBitmap === 'undefined') { this.neden = 'tarayıcı eski'; return false; }
     const adet = clamp((navigator.hardwareConcurrency || 4) - 2, 1, isPhone ? 2 : 3), tek = !!window.__tek; let url, tur;
     try { url = tek ? URL.createObjectURL(new Blob([await (await fetch(kok + 'isci.js')).text()], { type: 'text/javascript' })) : new URL('./isci.js', import.meta.url); tur = tek ? {} : { type: 'module' }; } catch { this.neden = 'işçi dosyası yok'; return false; }
-    const ilk = { tur: 'kur', vekil: tek, kok: new URL(kok, location.href).href, arazi: terrainData(), dizin: tileIndex(), ustyol: overpassData() };
+    const ilk = { tur: 'kur', vekil: tek, kok: new URL(kok, location.href).href, arazi: terrainData(), dizin: tileIndex(), ustyol: overpassData(), cevre: surroundingsData() };
     const acilis = Array.from({ length: adet }, () => new Promise(bitti => {
       let w; try { w = new Worker(url, tur); } catch { this.neden = 'sayfa izin vermiyor'; return bitti(); } const e = { w, el: new Map(), hazir: false, bitti }; this.W.push(e);
       w.onmessage = ({ data: m }) => this.gelen(e, m); w.onerror = ev => { ev.preventDefault && ev.preventDefault(); this.dur(e, 'işçi açılamadı'); }; w.onmessageerror = () => this.dur(e, 'ileti bozuk'); w.postMessage(ilk);

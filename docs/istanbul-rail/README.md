@@ -137,6 +137,12 @@ Harita, hat ve binalar © OpenStreetMap katkıcıları (ODbL). Uydu: EOX Sentine
 
 Marmaray hattının üstünden geçen 61 karayolu köprüsü `data/ustyol.json` dosyasındadır; `araclar/ustyol.mjs` bunları OpenStreetMap karolarından çıkarır. Köprünün yeri, genişliği ve yol sınıfı haritadandır. Harita köprü yüksekliği vermediği için tabliye kotu **hesaptır**: ray üstünden 7,45 m yol yüzeyi, %6 rampa (`"kot": "hesap"`). Kod: `src/geo/overpasses.js` (veri, sorgular), `src/world/crossings.js` (geometri).
 
+### Alt geçitler, yaya köprüleri ve ağaçlar
+
+`data/cevre.json` Overture Maps (OpenStreetMap, ODbL) verisinden `araclar/cevre/cevre.py` ile çıkarılır: 66 yol geçişi, 16 yaya köprüsü, 5.019 ağaç. Oyunda 47 alt geçit ve 15 yaya köprüsü kurulur. Kalan geçişlerin çoğu, yol rayın hemen yanında ona paralel gittiği için çizilmez. Yerler ve yol sınıfları haritadandır; yol genişliği sınıftan gelir, yol kotu ve rampalar hesaptır (tabliye altında 4,1 m açıklık). Yarma, zemin resminde saydam bırakılan şeritle açılır (`src/geo/underpasses.js`, `src/world/passages.js`).
+
+Bina tabanları ve yükseklik verisi haritadandır; cephe rengi, balkon ve çıkma yerleri ölçü değil, üretimdir.
+
 ## İşlemci çekirdekleri ve otomatik kalite
 
 Sürüş ve çizim ana çekirdektedir. Şehir ve arazi karoları `src/is/isci.js` işçilerinde hesaplanır (telefonda en çok 2, bilgisayarda 3); `src/is/isciler.js` işleri önem sırasıyla dağıtır. Hesap kodu (`src/world/cityTile.js`, `groundTile.js`, `cityGeometry.js`) çizim nesnesi üretmez, three'yi yalnız `src/core/threeCore.js` üzerinden alır. Tarayıcı işçiye izin vermezse ya da işçi durursa aynı kod ana çekirdekte dilim dilim koşar; sonuç aynıdır.
