@@ -84,7 +84,7 @@ export class RouteSpline {
   }
   /** (s, u, v) → dünya: u sağa, v ray üstünden yukarı; dever kendi hattının ekseni çevresinde döner. */
   point(s, u, v, track = null, out = [0, 0, 0], o = this._o || (this._o = {})) {
-    this.at(s, o); const u0 = track === null ? 0 : track, du = u - u0, cc = Math.cos(o.c), sc = Math.sin(o.c), w = u0 + du * cc + v * sc * 1, y = v * cc - du * sc; out[0] = o.x + Math.cos(o.h) * w; out[1] = o.y + y; out[2] = o.z + Math.sin(o.h) * w; return out;
+    this.at(s, o); const u0 = track === null ? 0 : track, du = u - u0, k = track === null ? 0 : o.c /* dever her hattın kendi yatağındadır; peron, duvar, çit düz durur */, cc = Math.cos(k), sc = Math.sin(k), w = u0 + du * cc + v * sc * 1, y = v * cc - du * sc; out[0] = o.x + Math.cos(o.h) * w; out[1] = o.y + y; out[2] = o.z + Math.sin(o.h) * w; return out;
   }
   trackU(s, dir) { return dir * this.val(this.half, s); }
   /** Her hattın kendi yay uzunluğu (kurpta dış ray daha uzundur): vagon aralıkları buna göre sabit kalır. */

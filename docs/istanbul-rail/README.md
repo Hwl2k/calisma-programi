@@ -87,7 +87,7 @@ src/
 
 ## Sınama listesi
 
-`F3` açıldığında ya da oyun açılırken 35 ölçüm kendiliğinden çalışır. Elle bakılacaklar:
+`F3` açıldığında ya da oyun açılırken 36 ölçüm kendiliğinden çalışır. Elle bakılacaklar:
 
 - [ ] İki hat da açılıyor, konsolda hata yok, `F3` ekranında kırmızı satır yok
 - [ ] Otomatik sürüş durakta duruyor; kapılar yalnız dururken açılıyor
