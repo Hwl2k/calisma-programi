@@ -2,12 +2,19 @@
 import { THREE } from '../core/jsmRegistry.js';
 import { poisson, range } from '../core/rng.js';
 
-/** Taş rengi (sRGB): Atalar'daki balast — açık ve koyu gri, mavimsi, seyrek kahverengi. */
-export const STONE_RGB = [[172, 169, 164], [150, 149, 147], [130, 131, 133], [108, 110, 115], [88, 91, 96], [160, 152, 141], [136, 123, 108]];
-/** Birim küreye yakın, köşeleri tohumlu oynatılmış az yüzlü gövdeler. kind: 20, 12 ya da 8 üçgen. */
+/** 3B taşların yakın / uzak menzili (m); altlarındaki zemin dokusu bu menzilde karartılır. */
+export const STONE_RANGE = { value: new THREE.Vector2(10, 30) };
+/** Taş rengi (sRGB): ray maketindeki kırma taş — gri, mavimsi koyu gri, morumsu ve kahverengi. */
+export const STONE_RGB = [[146, 144, 141], [128, 127, 128], [108, 109, 113], [124, 116, 114], [90, 92, 98], [160, 155, 148], [113, 102, 101], [134, 123, 109]];
+/** Kırma taş kalıpları: rastgele kırık düzlemlerin arasında kalan çok yüzlü gövdeler. kind: 20 yakın, 12 telefon, 8 uzak (sekiz yüzlü). → [{ ix, p }] */
 export function protos(kind, r) {
-  const V = THREE.Vector3, src = kind === 20 ? new THREE.IcosahedronGeometry(1, 0) : kind === 12 ? new THREE.BoxGeometry(1.25, 1.25, 1.25) : new THREE.OctahedronGeometry(1.18, 0), P = src.attributes.position, key = new Map(), pts = [], map = []; for (let i = 0; i < P.count; i++) { const k = [P.getX(i), P.getY(i), P.getZ(i)].map(v => v.toFixed(3)).join(); if (!key.has(k)) { key.set(k, pts.length); pts.push(new V().fromBufferAttribute(P, i)); } map.push(key.get(k)); } const ix = src.index ? Array.from(src.index.array, i => map[i]) : map; src.dispose();
-  return Array.from({ length: 9 }, () => ({ ix, p: pts.map(q => q.clone().multiplyScalar(range(r, .74, 1.2)).add(new V(range(r, -.16, .16), range(r, -.16, .16), range(r, -.16, .16)))) }));
+  const V = THREE.Vector3; if (kind === 8) { const src = new THREE.OctahedronGeometry(1.18, 0), P = src.attributes.position, key = new Map(), pts = [], ix = []; for (let i = 0; i < P.count; i++) { const k = [P.getX(i), P.getY(i), P.getZ(i)].map(v => v.toFixed(3)).join(); if (!key.has(k)) { key.set(k, pts.length); pts.push(new V().fromBufferAttribute(P, i)); } ix.push(key.get(k)); } src.dispose(); return Array.from({ length: 9 }, () => ({ ix, p: pts.map(q => q.clone().multiplyScalar(range(r, .74, 1.2)).add(new V(range(r, -.16, .16), range(r, -.16, .16), range(r, -.16, .16)))) })); }
+  return Array.from({ length: 9 }, () => crushed(r, kind === 20 ? 11 : 7));
+}
+function crushed(r, n) {
+  const V = THREE.Vector3, D = [], F = [], p = [], ix = [], m = new THREE.Matrix3(); for (let t = 0; D.length < n && t < 400; t++) { const z = 2 * r() - 1, a = r() * 6.2832, q = Math.sqrt(1 - z * z), d = new V(q * Math.cos(a), z, q * Math.sin(a)); if (D.every(e => e.n.dot(d) < .76)) D.push({ n: d, d: range(r, .68, .98) }); } for (const a of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) D.push({ n: new V(...a), d: n > 8 ? 1.1 : .94 }); while (F.length < D.length) F.push([]);
+  for (let i = 0; i < D.length; i++) for (let j = i + 1; j < D.length; j++) for (let k = j + 1; k < D.length; k++) { const a = D[i], b = D[j], c = D[k]; m.set(...a.n.toArray(), ...b.n.toArray(), ...c.n.toArray()); if (Math.abs(m.determinant()) < 1e-4) continue; const v = new V(a.d, b.d, c.d).applyMatrix3(m.invert()); if (D.some(e => e.n.dot(v) > e.d + 1e-6)) continue; let id = p.findIndex(q => q.distanceToSquared(v) < 1e-8); if (id < 0) id = p.push(v) - 1; for (const f of [i, j, k]) if (!F[f].includes(id)) F[f].push(id); }
+  F.forEach((L, f) => { if (L.length < 3) return; const c = L.reduce((s, i) => s.add(p[i]), new V()).multiplyScalar(1 / L.length), X = p[L[0]].clone().sub(c).normalize(), Y = D[f].n.clone().cross(X), g = i => { const w = p[i].clone().sub(c); return Math.atan2(w.dot(Y), w.dot(X)); }; L.sort((a, b) => g(a) - g(b)); for (let k = 1; k < L.length - 1; k++) ix.push(L[0], L[k], L[k + 1]); }); return { ix, p };
 }
 /** Tek taşın rastgele boyu, dönüşü ve rengi (renk doğrusal uzayda). */
 export function stone(r, x, y, z, k) { const c = STONE_RGB[Math.floor(r() ** 1.15 * STONE_RGB.length)], g = range(r, .84, 1.14); return { x, y, z, r: k, e: new THREE.Euler(r() * 6.3, r() * 6.3, r() * 6.3), s: [range(r, .85, 1.25), range(r, .62, .9), range(r, .85, 1.2)], c: c.map(v => (Math.min(255, v * g) / 255) ** 2.2), id: Math.floor(r() * 9), big: 0 }; }

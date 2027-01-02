@@ -72,6 +72,7 @@ src/
   models/overrides.js       .glb giydirme, ölçek/pivot düzeltme → loadModel(), applyModel()
   models/cra61.js           CRA61 ekleri (V, kodlar, bayrak, eşik, uyarı şeridi, yangın tüpü) → CRA61, craParts(), drape()
   models/exportGlb.js       adlı parçalarla .glb çıktısı    → buildTrainScene(), exportTrain()
+  models/trackParts.js      ray maketinden: 60E1 ray kesiti, B70 travers, W14 bağlantı (yakın, orta, uzak) → railStrips(), sleeperB70(), fastenW14()
   models/partsKit.js, props.js, trainAssets.js, trainMaterials.js
   world/proceduralScatter.js tohumlu serpiştirme            → scatterTrack(), scatterUrban()
   world/pools.js            InstancedMesh havuzları, uzaklık düzeyi, görüş ayıklaması
