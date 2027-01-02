@@ -5,16 +5,29 @@ import { Geo } from './partsKit.js';
 import { canvas, canvasTex } from '../world/pbrTextureAtlas.js';
 
 export const CRA61 = { id: 'CRA61MCF1', width: 2.95, height: 4.05, lead: 20.80, middle: 19.60, floor: 1.15, ceiling: 2.18, door: [.78, 1.92], gangway: [1.56, 2.08], wheel: .86, wheelbase: 2.20, pole: 2.10 };
-const RED = '#c81e2b', NAVY = '#1c2e8a', W = 1024, V0 = [-1.05, 1.05, 1.5, 2.12]; // ön bölge: x, y (m)
+const RED = '#d2342c', NAVY = '#2624b2', W = 1024, H2 = 2048, V0 = [-1.05, 1.05, 1.5, 2.12]; // ön bölge: x, y (m)
 // atlas bölgeleri (piksel): ön V, ön kod, bayrak, araç kodu 1–2, düz kırmızı, geçit ve kabin başlığı, yan logo
-const A = { v: [0, 0, 1024, 302], on: [0, 310, 420, 130], bayrak: [440, 310, 300, 200], kod: [[752, 310, 264, 69], [752, 390, 264, 69]], duz: [10, 470, 60, 60], bas: [0, 660, 1024, 128], pano: [90, 452, 136, 196], zemin: [440, 528, 180, 120], logo: [0, 796, 1024, 222] };
-const uvOf = (r, a, b) => [(r[0] + a * r[2]) / W, (r[1] + b * r[3]) / W];
+const A = { v: [0, 0, 1024, 302], on: [0, 310, 420, 130], bayrak: [440, 310, 300, 200], kod: [[752, 310, 264, 69], [752, 390, 264, 69]], duz: [10, 470, 60, 60], bas: [0, 660, 1024, 128], pano: [90, 452, 136, 196], zemin: [440, 528, 180, 120], logo: [0, 796, 1024, 222], kavis: [0, 1034, 704, 1004], kosan: [720, 1034, 300, 240] };
+const uvOf = (r, a, b) => [(r[0] + a * r[2]) / W, (r[1] + b * r[3]) / H2];
 
 /** Türk bayrağı (2:3): ay ve yıldız yasa ölçülerinde. */
 function flag(x, X, Y, h) { const w = h * 1.5; x.fillStyle = '#e30a17'; x.fillRect(X, Y, w, h); const c = Y + h / 2; x.fillStyle = '#fff'; x.beginPath(); x.arc(X + h * .5, c, h * .25, 0, 7); x.fill(); x.fillStyle = '#e30a17'; x.beginPath(); x.arc(X + h * .5625, c, h * .2, 0, 7); x.fill(); x.fillStyle = '#fff'; x.beginPath(); for (let i = 0; i < 10; i++) { const a = Math.PI + i * Math.PI / 5, r = h * .125 * (i % 2 ? .382 : 1); x[i ? 'lineTo' : 'moveTo'](X + h * (.5625 - .2 + 1 / 3 + .125) + Math.cos(a) * r, c + Math.sin(a) * r); } x.fill(); }
+/** İkinci yan simge: baş ve gövde yayından oluşan üç yolcu. */
+function kosanlar(x, [a, b, w, h]) { x.lineCap = 'round'; for (const [q, e, renk] of [[.24, .80, '#2624b2'], [.50, 1, '#2f79c4'], [.76, .80, '#d2342c']]) { const X = a + w * q, Y = b + h * .96, R = h * .74 * e; x.strokeStyle = renk; x.lineWidth = h * .075; x.beginPath(); x.moveTo(X - w * .15, Y); x.bezierCurveTo(X - w * .13, Y - R * .55, X - w * .02, Y - R * .72, X + w * .07, Y - R * .58); x.bezierCurveTo(X + w * .13, Y - R * .46, X + w * .12, Y - R * .2, X + w * .1, Y); x.stroke(); x.fillStyle = renk; x.beginPath(); x.arc(X + w * .01, Y - R * 1.02, h * .085, 0, 7); x.fill(); } x.lineCap = 'butt'; }
+/** Kabin yanı: çatıdan inip sürücü kapısının altına kıvrılan kırmızı kavis, altında mavi kavis, kapı önünde sivrilen etek şeritleri. */
+export const KAVIS = { z0: -10.10, z1: -8.47, y0: .90, y1: 3.30 };
+function kavisler(x, [a, b, w, h]) {
+  const K = KAVIS, X = z => a + (z - K.z0) / (K.z1 - K.z0) * w, Y = y => b + (K.y1 - y) / (K.y1 - K.y0) * h; // tuvalde sol = ön
+  const egri = (P, d) => { const o = [], n = P.length; for (let i = 0; i < n - 1; i++) { const q = [P[Math.max(0, i - 1)], P[i], P[i + 1], P[Math.min(n - 1, i + 2)]]; for (let k = 0; k < 10; k++) { const t = k / 10; o.push([0, 1].map(c => .5 * (2 * q[1][c] + (q[2][c] - q[0][c]) * t + (2 * q[0][c] - 5 * q[1][c] + 4 * q[2][c] - q[3][c]) * t * t + (3 * q[1][c] - q[0][c] - 3 * q[2][c] + q[3][c]) * t ** 3))); } } o.push(P[n - 1]); return d ? o.reverse() : o; };
+  const boya = (renk, dis, ic) => { x.fillStyle = renk; x.beginPath(); egri(dis).concat(egri(ic)).forEach(([z, y], i) => x[i ? 'lineTo' : 'moveTo'](X(z), Y(y))); x.closePath(); x.fill(); };
+  x.save(); x.beginPath(); x.rect(a, b, w, h); x.clip();
+  boya(RED, [[-8.72, 3.32], [-8.60, 3.02], [-8.545, 2.70], [-8.535, 2.42], [-8.57, 2.14], [-8.66, 1.88], [-8.82, 1.66], [-9.04, 1.48], [-9.30, 1.35], [-9.56, 1.26]], [[-9.56, 1.26], [-9.22, 1.44], [-9.00, 1.62], [-8.85, 1.84], [-8.77, 2.10], [-8.745, 2.38], [-8.76, 2.66], [-8.83, 2.94], [-8.95, 3.16], [-9.10, 3.32]]);
+  boya(NAVY, [[-8.50, 2.26], [-8.512, 2.00], [-8.56, 1.78], [-8.66, 1.56], [-8.82, 1.36], [-9.04, 1.18], [-9.32, 1.02], [-9.62, .89]], [[-10.02, .89], [-9.66, 1.09], [-9.34, 1.24], [-9.06, 1.40], [-8.84, 1.58], [-8.68, 1.78], [-8.57, 1.99], [-8.50, 2.26]]);
+  boya(NAVY, [[-9.34, .89], [-9.02, 1.04], [-8.76, 1.20], [-8.60, 1.27], [-8.46, 1.27]], [[-8.46, .985], [-8.8, .97], [-9.34, .89]]); boya(RED, [[-8.70, 1.335], [-8.60, 1.44], [-8.46, 1.44]], [[-8.46, 1.335], [-8.70, 1.335]]); x.restore();
+}
 let TEX = null;
 export function decalTex() {
-  if (TEX) return TEX; const [c, x] = canvas(W, W); x.clearRect(0, 0, W, W); const px = X => (V0[1] - X) / (V0[1] - V0[0]) * A.v[2], py = y => (V0[3] - y) / (V0[3] - V0[2]) * A.v[3]; // önden bakışta sol = +x
+  if (TEX) return TEX; const [c, x] = canvas(W, H2); x.clearRect(0, 0, W, H2); const px = X => (V0[1] - X) / (V0[1] - V0[0]) * A.v[2], py = y => (V0[3] - y) / (V0[3] - V0[2]) * A.v[3]; // önden bakışta sol = +x
   // V: cam çerçevesinin alt kenarını izler; sol kol kırmızı, sağ kol lacivert, uçta sivri buluşur
   const kol = (s, renk, t) => { x.fillStyle = renk; x.beginPath(); x.moveTo(px(s * 1.03), py(2.11)); x.bezierCurveTo(px(s * .93), py(1.93), px(s * .62), py(1.70), px(s * -.10), py(1.655)); x.lineTo(px(s * -.16), py(1.652 - t * .35)); x.bezierCurveTo(px(s * .30), py(1.64 - t), px(s * .80), py(1.74 - t), px(s * 1.05), py(2.075)); x.closePath(); x.fill(); };
   kol(-1, NAVY, .045); kol(1, RED, .062); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#f4f6f8'; x.font = '700 66px Arial, sans-serif'; x.fillText('E 32002', px(0), py(1.86));
@@ -27,8 +40,9 @@ export function decalTex() {
   // başlık: sarı Rotem plakası, sigara içilmez, CRA61.
   const baslik = r => { x.save(); x.translate(r[0], r[1]); x.fillStyle = '#eef2f5'; x.fillRect(0, 0, r[2], r[3]); const w = r[2], h = r[3], c = h / 2; x.fillStyle = '#1c5ea8'; x.fillRect(h * .3, h * .08, h * 1.75, h * .84); x.fillStyle = '#f2c400'; x.fillRect(h * .35, h * .13, h * 1.65, h * .74); x.textAlign = 'center'; x.fillStyle = '#12151a'; x.font = `900 ${h * .42}px Arial, sans-serif`; x.fillText('Rotem', h * 1.175, h * .38); x.fillStyle = '#1c5ea8'; x.font = `700 ${h * .2}px Arial, sans-serif`; x.fillText('MFD IN 2013', h * 1.175, h * .71, h * 1.5); x.fillStyle = '#161b22'; x.fillRect(w / 2 - h * .2, c - h * .05, h * .36, h * .1); x.strokeStyle = '#d91e2a'; x.lineWidth = h * .085; x.beginPath(); x.arc(w / 2, c, h * .34, 0, 7); x.moveTo(w / 2 - h * .24, c - h * .24); x.lineTo(w / 2 + h * .24, c + h * .24); x.stroke(); x.textAlign = 'right'; x.fillStyle = '#161b22'; x.font = `800 ${h * .58}px Arial, sans-serif`; x.fillText('CRA61', w - h * .35, c + h * .04); x.restore(); };
   baslik(A.bas);
-  // yan logo: üstü kırmızı, altı lacivert
-  const l = A.logo, gr = x.createLinearGradient(0, l[1] + 48, 0, l[1] + 182); gr.addColorStop(0, '#d61e2c'); gr.addColorStop(.55, RED); gr.addColorStop(.56, NAVY); gr.addColorStop(1, '#16246d'); x.textAlign = 'left'; x.fillStyle = gr; x.font = 'italic 900 156px Arial, sans-serif'; x.fillText('Marmaray', 14, l[1] + 108, 690); x.fillStyle = NAVY; x.font = '800 58px Arial, sans-serif'; x.fillText('TCDD', 738, l[1] + 84); x.font = '800 34px Arial, sans-serif'; x.fillText('HYUNDAI ROTEM', 738, l[1] + 138, 276);
+  // yan logo: kırmızıdan maviye yatay geçişli ince yazı
+  const l = A.logo, gr = x.createLinearGradient(20, 0, 900, 0); gr.addColorStop(0, '#d8232f'); gr.addColorStop(.5, '#cf3348'); gr.addColorStop(.68, '#5a6fb4'); gr.addColorStop(1, '#2f9ad6'); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = gr; x.font = '400 214px "Segoe UI", "Helvetica Neue", Arial, sans-serif'; x.fillText('Marmaray', l[0] + l[2] / 2, l[1] + l[3] / 2 - 4, 980);
+  kosanlar(x, A.kosan); kavisler(x, A.kavis);
   TEX = canvasTex(c, { color: true, repeat: false, name: 'cra61-çıkartma' }); TEX.flipY = false; TEX.needsUpdate = true; return TEX;
 }
 
@@ -54,8 +68,10 @@ export function craParts(g, doors) {
   const on = drape([kab], 'z', -1, V0, (x, y) => uvOf(A.v, (V0[1] - x) / (V0[1] - V0[0]), (V0[3] - y) / (V0[3] - V0[2]))), B = [.60, .98, 3.04, 3.158], kod = drape([kab], 'z', -1, B, (x, y) => uvOf(A.on, (B[1] - x) / (B[1] - B[0]), (B[3] - y) / (B[3] - B[2]))); o.on = join([on, kod]);
   // ilk kapının arkasındaki panel: bayrak ve çerçeveli araç kodu (yalnız kabinli araçta); orta panel: Marmaray logosu (her araçta)
   const pano = (r, z, y, w, h, no = 0) => [1, -1].map(s => { const b = [z - w / 2, z + w / 2, y - h / 2, y + h / 2]; return drape([gov], 'x', s, b, (q, v) => { const a = (q - b[0]) / w; return uvOf(r, s > 0 ? 1 - a : a, (b[3] - v) / h); }, { no }); });
-  // bayrak, açık kapı kanatlarının örtmediği aralıktadır
-  o.bayrak = join(pano(A.bayrak, -6.1, 1.755, .81, .54)); o.yan = join([0, 1].flatMap(i => pano(A.kod[i], -5.1, 1.755, .99, .2587, i))); o.logo = join(pano(A.logo, 1.95, 1.755, 2.3, .4986));
+  const kabinPano = (r, [z0, z1, y0, y1], ters = true) => join([1, -1].map(k => drape([kab], 'x', k, [z0, z1, y0, y1], (q, v) => { const a = (q - z0) / (z1 - z0); return uvOf(r, ters && k > 0 ? 1 - a : a, (y1 - v) / (y1 - y0)); }, { off: ters ? .006 : .004 })));
+  // bayrak sürücü kapısında camın üstünde; araç kodu ilk kapının ardında; yazı ve yolcu simgesi pencere altlarında sırayla
+  o.kavis = kabinPano(A.kavis, [KAVIS.z0, KAVIS.z1, KAVIS.y0, KAVIS.y1], false); o.bayrak = kabinPano(A.bayrak, [-9.84, -9.36, 2.80, 3.12]);
+  o.yan = join([0, 1].flatMap(i => pano(A.kod[i], -6.86, 1.62, .46, .1202, i))); o.logo = join([-5.72, 1.95].flatMap(z => pano(A.logo, z, 1.75, 1.72, .373)).concat([-1.95, 5.85].flatMap(z => pano(A.kosan, z, 1.75, .525, .42))));
   const kir = (src, z0, z1) => join([1, -1].map(s => drape([src], 'x', s, [z0, z1, 3.335, 3.395], () => uvOf(A.duz, .5, .5)))); o.cizgi = kir(gov, -8.5, 8.5); o.cizgiUc = kir(ucD, -9.79, -8.5); o.cizgiKabin = kir(kab, -9.2, -8.5);
   // kapı önleri: alüminyum eşik (tırtıllı) ve sarı uyarı şeridi
   const e = new Geo(), y = CRA61.floor; for (const d of doors) for (const s of [1, -1]) { const X = (a, b) => s > 0 ? [a, b] : [-b, -a], bx = (a, b, y0, y1, z) => { const [p, q] = X(a, b); e.box(p, y0, d - z, q, y1, d + z, { skip: '-y' }); }; e.color('#c9ced2'); bx(1.165, 1.285, y, y + .008, .70); e.color('#e6eaec'); for (let i = 0; i < 5; i++) bx(1.172 + i * .023, 1.184 + i * .023, y + .008, y + .0115, .695); e.color('#f2b705'); bx(1.035, 1.145, y, y + .004, .74); e.color('#1b1d1f'); for (let i = -6; i <= 6; i++) { const [p, q] = X(1.05, 1.13); e.box(p, y + .004, d + i * .112 - .012, q, y + .0052, d + i * .112 + .012, { skip: '-y' }); } }
