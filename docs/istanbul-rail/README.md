@@ -117,6 +117,7 @@ src/
 Ölçüler `models/cra61.js` içindeki `CRA61` tablosundadır; öz denetimdeki "CRA61MCF1 ölçüleri" satırı modeli bu tabloyla karşılaştırır: ray üstü y = 0, genişlik 2,95 m, yükseklik 4,05 m, baş vagon 20,80 m, ara vagon 19,60 m, zemin 1,15 m, iç tavan 2,18 m, teker 0,86 m, aks 2,20 m, direk aralığı 2,10 m. Her yanda beş kapı vardır.
 
 - Kancalar (`Consist`): `doorOpenProgress` (0–1 ya da `{L, R}`), `wheelAngle`, `bellowsProgress`. Oyun kapıları kendisi yönettiği için `doorOpenProgress` değeri sürüşte oyunun durumuna döner.
+- İnceleme araçları (yakın plan → Bütün tren, Yolcu bölmesi, Pantograf): içeri gir / dışarı çık, pantografı indir / kaldır (yalnız dururken; tren hareket edince ya da görünümden çıkınca kalkar), tel kafes, üçgen ve kare sayısı.
 - Menü → "Marmaray modelini indir": baş vagon, pantograflı ara vagon, körük ve kaplin. Kök düğüm `Marmaray_CRA61MCF1`; adlar `MCF1_Door_R1_A`, `MCF1_Bogie_F_Wheelset_1`, `Gangway_Bellows`, `Pantograph` biçimindedir. UV, köşe rengi, PBR malzeme ve iki canlandırma (`Doors_Open`, `Wheels_Roll`) içerir.
 
 ## Koridor görünümü [6]
