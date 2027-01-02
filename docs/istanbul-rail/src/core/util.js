@@ -42,3 +42,15 @@ export class WorkQueue {
 export const sleep = ms => new Promise(r => setTimeout(r, ms));
 export const fmt = (x, n = 1) => x.toFixed(n).replace('.', ',');
 export const fmtKm = m => m >= 950 ? fmt(m / 1000, 1) + ' km' : Math.round(m / 10) * 10 + ' m';
+
+/** Tek dosyalık, sıkıştırmasız .zip (sayfa yalnız belirli uzantıları kaydedebildiğinde). */
+export async function zipOf(blob, name) {
+  const d = new Uint8Array(await blob.arrayBuffer()), n = new TextEncoder().encode(name), T = new Uint32Array(256); for (let i = 0; i < 256; i++) { let c = i; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ c >>> 1 : c >>> 1; T[i] = c >>> 0; } let c = ~0; for (let i = 0; i < d.length; i++) c = T[(c ^ d[i]) & 255] ^ c >>> 8; c = ~c >>> 0;
+  const ortak = (v, o) => { v.setUint16(o, 20, true); v.setUint16(o + 2, 0x800, true); v.setUint16(o + 8, 0x21, true); v.setUint32(o + 10, c, true); v.setUint32(o + 14, d.length, true); v.setUint32(o + 18, d.length, true); v.setUint16(o + 22, n.length, true); };
+  const A = new DataView(new ArrayBuffer(30)), B = new DataView(new ArrayBuffer(46)), E = new DataView(new ArrayBuffer(22)); A.setUint32(0, 0x04034b50, true); ortak(A, 4); B.setUint32(0, 0x02014b50, true); B.setUint16(4, 20, true); ortak(B, 6); E.setUint32(0, 0x06054b50, true); E.setUint16(8, 1, true); E.setUint16(10, 1, true); E.setUint32(12, 46 + n.length, true); E.setUint32(16, 30 + n.length + d.length, true); return new Blob([A, n, d, B, n, E], { type: 'application/zip' });
+}
+/** Dosyayı kullanıcıya verir: claude.ai sayfasında izinli kaydetme, başka yerde olağan indirme. */
+export async function saveFile(blob, name) {
+  if (window.claude && window.claude.use) { const D = await window.claude.use('downloads'); if (!D) throw new Error('Bu görünümde dosya kaydedilemiyor. Oyunu dosyadan ya da kendi adresinden açın'); const glb = /\.glb$/.test(name); try { await D.save({ filename: glb ? name.replace(/glb$/, 'zip') : name, data: glb ? await zipOf(blob, name) : blob }); } catch (e) { if (e && e.code === 'declined') return false; throw new Error('Dosya kaydedilemedi' + (e && e.code === 'rate_limited' ? ', biraz sonra yeniden deneyin' : '')); } return true; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000); return true;
+}

@@ -3,7 +3,7 @@ import { el } from './hud.js';
 import { MapGroup, KATMAN } from '../world/mapGroup.js';
 import { KORIDOR, embeddedKoridor, fileKoridor, latLonToXZ, liveKoridor, routesJSON } from '../geo/corridorMap.js';
 import { sampleGroundHeight } from '../geo/dem.js';
-import { hataMetni, clamp } from '../core/util.js';
+import { hataMetni, clamp, saveFile } from '../core/util.js';
 
 export class Koridor {
   constructor(app, root, data) { this.app = app; this.base = data; this.map = new MapGroup(app.engine.root, app.queue, app.routes.MR); this.status = 'Hazırlanıyor'; this.busy = null; this.tried = false; this.stale = false; this.city = false; this.panel(root); }
@@ -25,7 +25,7 @@ export class Koridor {
   async live(force) { if (this.busy) return this.busy; const had = this.map.data; return this.busy = (async () => { this.draw(); try { const d = await liveKoridor({ force, say: t => this.say(t), ...this.opts }); if (this.map.data !== had) return false; return await this.set(d); } catch (e) { this.say(`Canlı veri gelmedi (${hataMetni(e)}). Kaynak: ${this.source || 'yok'}.`); return false; } finally { this.busy = null; this.draw(); } })(); }
   async file(f) { try { return await this.json(JSON.parse(await f.text()), f.name); } catch (e) { return f.name + ' açılamadı: ' + hataMetni(e); } }
   async json(j, name) { const d = await fileKoridor(j, name); await this.set(d); if (this.app.cams.mode === 6) this.app.cams.fresh = true; return `Koridor açıldı: ${name} (${d.rails.length} ray, ${d.buildings.length} bina)`; }
-  download() { if (!this.routes.length) return; const a = document.createElement('a'), u = URL.createObjectURL(new Blob([JSON.stringify(this.exportRoutes())], { type: 'application/json' })); a.href = u; a.download = 'marmaray-rota.json'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); this.app.hud.say(`${this.routes.length} ray rotası indiriliyor`); }
+  async download() { if (!this.routes.length) return; try { if (await saveFile(new Blob([JSON.stringify(this.exportRoutes())], { type: 'application/json' }), 'marmaray-rota.json')) this.app.hud.say(`${this.routes.length} ray rotası hazır`); } catch (e) { this.app.hud.say(hataMetni(e), '', 4200); } }
   /** Kameranın ilk hedefi: tren koridordaysa tren, değilse Atalar. */
   start(s) { const A = this.app, q = A.route.at(s), sw = latLonToXZ(KORIDOR.s, KORIDOR.w), ne = latLonToXZ(KORIDOR.n, KORIDOR.e), D = this.map.data; if (D && D.source !== 'gömülü' && D.source !== 'canlı') { const p = D.rails[0].p[D.rails[0].p.length >> 1]; return { x: p[0], z: p[1], y: sampleGroundHeight(p[0], p[1]) }; } if (A.route.line.id === 'MR' && q.x > sw.x && q.x < ne.x && q.z < sw.z && q.z > ne.z) return { x: q.x, y: q.y, z: q.z }; const R = A.routes.MR, t = R.stations.find(k => k.name === 'Atalar') || R.stations[clamp(30, 0, R.stations.length - 1)]; return { x: t.x, y: sampleGroundHeight(t.x, t.z), z: t.z }; }
   update(dt) { this.map.update(dt); }
