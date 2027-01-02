@@ -10,6 +10,10 @@ const KOK = join(dirname(fileURLToPath(import.meta.url)), '..'), CIKTI = process
 const gez = d => readdirSync(join(KOK, d), { withFileTypes: true }).flatMap(e => e.isDirectory() ? gez(join(d, e.name)) : [join(d, e.name).split(sep).join('/')]);
 const hepsi = ['index.html', 'manifest.webmanifest', ...['src', 'vendor', 'data', 'modeller', 'ikon'].flatMap(gez)].filter(f => !/LICENSE$/.test(f)).sort();
 
+// 0. Duyurular: açık oyunların izlediği dosya (internetsiz listeye girmez, hep ağdan okunur)
+const { DUYURULAR } = await import(pathToFileURL(join(KOK, 'src/config/duyurular.js')).href);
+writeFileSync(join(KOK, 'duyurular.json'), JSON.stringify(DUYURULAR, null, 1) + '\n');
+
 // 1. Servis çalışanı
 const liste = Object.fromEntries(hepsi.map(f => [f, createHash('sha256').update(readFileSync(join(KOK, f))).digest('hex').slice(0, 10)]));
 writeFileSync(join(KOK, 'sw.js'), readFileSync(join(KOK, 'araclar/sw.taslak.js'), 'utf8').replace(/^\/\/ Ana ekrana.*\n/, '// Otomatik üretildi: araclar/paketle.mjs. Elle değiştirmeyin.\n').replace('{/*LISTE*/}', () => JSON.stringify(liste)));

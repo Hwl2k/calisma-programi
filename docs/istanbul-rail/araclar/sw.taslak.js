@@ -10,6 +10,7 @@ async function indir() {
 }
 self.addEventListener('install', e => e.waitUntil(indir()));
 self.addEventListener('activate', e => e.waitUntil((async () => { const c = await caches.open(DEPO), gerek = new Set(Object.keys(DOSYA).map(anahtar)); for (const r of await c.keys()) if (!gerek.has(r.url)) await c.delete(r); await self.clients.claim(); })()));
+self.addEventListener('message', e => { if (e.data === 'gec') self.skipWaiting(); }); // oyuncu duyurudan "Şimdi geç" dedi
 self.addEventListener('fetch', e => {
   const r = e.request; if (r.method !== 'GET' || new URL(r.url).origin !== self.location.origin) return; const ad = r.mode === 'navigate' ? 'index.html' : yol(r.url); if (!ad || !DOSYA[ad]) return;
   e.respondWith((async () => { const k = await (await caches.open(DEPO)).match(anahtar(ad)); return k || fetch(r); })());

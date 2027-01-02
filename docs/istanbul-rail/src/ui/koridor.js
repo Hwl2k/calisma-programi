@@ -20,7 +20,7 @@ export class Koridor {
   say(t) { this.status = t; this.draw(); }
   show(on) { this.box.hidden = !on; this.map.show(on); if (on) this.open(); }
   async open() { if (this.opening) return this.opening; return this.opening = (async () => { try { if (!this.map.data) await this.set(await embeddedKoridor(this.base)); else if (this.stale) await this.set(this.map.data); } catch (e) { console.error(e); this.say('Gömülü veri açılamadı: ' + hataMetni(e) + '.'); } finally { this.opening = null; } if (!this.tried) { this.tried = true; this.live(false); } })(); }
-  async set(d) { this.stale = false; if (!await this.map.build(d)) return false; this.say(`Kaynak: ${this.source}.`); return true; }
+  async set(d) { this.stale = false; this.map.conformed = this.app.route.line.id; if (!await this.map.build(d)) return false; this.say(`Kaynak: ${this.source}.`); return true; }
   /** Canlı veri gelmezse eldeki harita olduğu gibi kalır; nedeni panelde yazar. */
   async live(force) { if (this.busy) return this.busy; const had = this.map.data; return this.busy = (async () => { this.draw(); try { const d = await liveKoridor({ force, say: t => this.say(t), ...this.opts }); if (this.map.data !== had) return false; return await this.set(d); } catch (e) { this.say(`Canlı veri gelmedi (${hataMetni(e)}). Kaynak: ${this.source || 'yok'}.`); return false; } finally { this.busy = null; this.draw(); } })(); }
   async file(f) { try { return await this.json(JSON.parse(await f.text()), f.name); } catch (e) { return f.name + ' açılamadı: ' + hataMetni(e); } }

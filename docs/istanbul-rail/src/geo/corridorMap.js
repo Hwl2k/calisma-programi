@@ -1,12 +1,12 @@
-// Marmaray koridoru (Maltepe–Kartal): Overpass sorgusu, yerel JSON ve gömülü yedek → ortak koridor biçimi + tren rotaları. 1 birim = 1 metre.
+// Marmaray koridoru (Bostancı–Yunus): Overpass sorgusu, yerel JSON ve gömülü yedek → ortak koridor biçimi + tren rotaları. 1 birim = 1 metre.
 // Biçim: { source, rails: [{ p:[[x,z]…], tunnel, layer, service, kind }], under: [{ p, w, layer, foot }], roads: [{ p, w, k, bridge }], buildings: [{ o, h, kind }], stations: [{ name, x, z, metro }] }
 import { enuToLatLon, latLonToENU, tileX, tileY } from './enu.js';
 import { fromTags, loadTile, ringArea } from './buildingData.js';
 import { ENDPOINTS } from './overpass.js';
 import { hataMetni, sleep } from '../core/util.js';
 
-export const KORIDOR = { s: 40.880, w: 29.100, n: 40.960, e: 29.210, r: 150, name: 'Maltepe–Kartal' };
-const DEPO = 'peron34-koridor', ANAHTAR = 'https://koridor.invalid/v1', TTL = 14 * 864e5;
+export const KORIDOR = { s: 40.870, w: 29.085, n: 40.962, e: 29.222, r: 150, name: 'Bostancı–Yunus' };
+const DEPO = 'peron34-koridor', ANAHTAR = 'https://koridor.invalid/v2', TTL = 14 * 864e5;
 /** Enlem/boylam → oyunun düzlemi: x doğu, z −kuzey, metre. */
 export const latLonToXZ = (lat, lon) => { const e = latLonToENU(lat, lon); return { x: e.x, z: e.z }; };
 export const koridorQuery = (b = KORIDOR) => { const q = `${b.s},${b.w},${b.n},${b.e}`, a = `(around.ray:${b.r})`; return `[out:json][timeout:60];rel["route"="train"]["name"~"Marmaray",i](${q})->.h;(way["railway"="rail"]["name"~"Marmaray",i](${q});way["railway"="rail"]["operator"~"TCDD",i](${q});way(r.h)["railway"="rail"](${q});)->.ray;(.ray;node["railway"="station"]${a};way["tunnel"="yes"]${a};way["layer"="-1"]${a};way["highway"]${a};way["building"]${a};);out tags geom;`; };
@@ -32,8 +32,8 @@ export function parseKoridor(j, source = 'dosya') {
 function nearRails(rails, r) { const C = 50, G = new Map(); for (const w of rails) for (let i = 0; i + 1 < w.p.length; i++) { const a = w.p[i], b = w.p[i + 1], n = Math.max(1, Math.ceil(far(a, b) / 12)); for (let k = 0; k <= n; k++) { const x = a[0] + (b[0] - a[0]) * k / n, z = a[1] + (b[1] - a[1]) * k / n, q = Math.floor(x / C) + '_' + Math.floor(z / C), l = G.get(q); l ? l.push(x, z) : G.set(q, [x, z]); } } const m = Math.ceil(r / C); return (x, z) => { const ci = Math.floor(x / C), cj = Math.floor(z / C); for (let i = -m; i <= m; i++) for (let j = -m; j <= m; j++) { const l = G.get((ci + i) + '_' + (cj + j)); if (l) for (let k = 0; k < l.length; k += 2) if ((l[k] - x) ** 2 + (l[k + 1] - z) ** 2 < r * r) return true; } return false; }; }
 /** Binası ya da yolu eksik koridoru oyunun gömülü OSM karolarından tamamlar. */
 async function fill(d, b = KORIDOR) {
-  const near = nearRails(d.rails.filter(w => !w.service && w.kind === 'rail'), b.r), sw = latLonToXZ(b.s, b.w), ne = latLonToXZ(b.n, b.e), inB = (x, z) => x > sw.x && x < ne.x && z < sw.z && z > ne.z, B = !d.buildings.length, Y = !d.roads.length; if (!B && !Y) return d; const K = []; for (let x = Math.floor(tileX(b.w)); x <= Math.floor(tileX(b.e)); x++) for (let y = Math.floor(tileY(b.n)); y <= Math.floor(tileY(b.s)); y++) K.push(x + '_' + y);
-  for (const k of K) { const t = await loadTile(k).catch(() => null); if (!t) continue; if (B) for (const q of t.b) { let x = 0, z = 0; for (const c of q.o) { x += c[0] / q.o.length; z += c[1] / q.o.length; } if (inB(x, z) && near(x, z)) d.buildings.push({ o: q.o, h: q.h, kind: q.kind }); } if (Y) for (const q of t.r) { let c = null; for (const s of q.p) { if (inB(s[0], s[1]) && near(s[0], s[1])) { if (!c) d.roads.push({ p: c = [], w: q.w, k: q.k, bridge: q.bridge }); c.push(s); } else c = null; } } } d.roads = d.roads.filter(r => r.p.length > 1); return d;
+  const near = nearRails(d.rails.filter(w => !w.service && w.kind === 'rail'), b.r), sw = latLonToXZ(b.s, b.w), ne = latLonToXZ(b.n, b.e), inB = (x, z) => x > sw.x && x < ne.x && z < sw.z && z > ne.z, B = !d.buildings.length, Y = !d.roads.some(q => !q.bridge), K0 = d.roads.length > 0; /* yedek dosyada yalnız köprüler vardır; kalan yollar karolardan gelir */ if (!B && !Y) return d; const K = []; for (let x = Math.floor(tileX(b.w)); x <= Math.floor(tileX(b.e)); x++) for (let y = Math.floor(tileY(b.n)); y <= Math.floor(tileY(b.s)); y++) K.push(x + '_' + y);
+  for (const k of K) { const t = await loadTile(k).catch(() => null); if (!t) continue; if (B) for (const q of t.b) { let x = 0, z = 0; for (const c of q.o) { x += c[0] / q.o.length; z += c[1] / q.o.length; } if (inB(x, z) && near(x, z)) d.buildings.push({ o: q.o, h: q.h, kind: q.kind }); } if (Y) for (const q of t.r) { if (K0 && q.bridge) continue; let c = null; for (const s of q.p) { if (inB(s[0], s[1]) && near(s[0], s[1])) { if (!c) d.roads.push({ p: c = [], w: q.w, k: q.k, bridge: q.bridge }); c.push(s); } else c = null; } } } d.roads = d.roads.filter(r => r.p.length > 1); return d;
 }
 /** Oyunla gelen yedek: gerçek OSM kesiti. İnternet gerektirmez. */
 export async function embeddedKoridor(base) { const r = await fetch(base + 'koridor.json'); if (!r.ok) throw new Error('Gömülü koridor okunamadı (' + r.status + ')'); return fill(parseKoridor(await r.json(), 'gömülü')); }
