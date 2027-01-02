@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ray maketi</title>
+<meta name="claude:search" content="İki çeşit demiryolu hattının gerçek ölçülü 3B maketi: beton traversli düz hat ve ahşap traversli kurp. Raylar, bağlantılar, traversler ve tek tek modellenmiş balast taşları döndürülüp yakından incelenir, katmanlara ayrılır, ölçüleri okunur ve .glb olarak indirilir. Koyu yeşil zeminde müze maketi görünüşü; tren yolu, ray, travers, balast modeli.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600&family=Barlow+Semi+Condensed:wght@600;700&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{color-scheme:dark;background:#1c2a22;color:#f2f1ea;font:500 16px/1.4 Barlow,"Segoe UI",sans-serif;overflow:hidden;display:flex;flex-direction:column}
+main{position:relative;flex:1;min-height:0;background:radial-gradient(120% 95% at 50% 30%,#62796a 0,#3f5548 42%,#1c2a22 100%)}
+#sahne{position:absolute;inset:0;overflow:hidden}
+canvas{display:block;touch-action:none;outline:0}
+header{position:absolute;top:0;left:0;right:0;padding:max(18px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) 0 max(20px,env(safe-area-inset-left));display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;align-items:flex-start;pointer-events:none;padding-bottom:34px;background:linear-gradient(#121c17d9,#121c1700)}
+h1{margin:0;font:700 clamp(30px,4.6vw,44px)/1 "Barlow Semi Condensed",Barlow,sans-serif}
+header p{margin:6px 0 0;color:#dde3d8}
+.sec{display:flex;background:#121c17;border-radius:8px;padding:3px;pointer-events:auto}
+button,select{font:600 16px/1 Barlow,"Segoe UI",sans-serif;color:inherit;min-height:44px;border:0;border-radius:6px;background:none;padding:0 14px;cursor:pointer;white-space:nowrap}
+button:hover{background:#ffffff1a}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
+button[aria-pressed=true]{background:#f2f1ea;color:#15201a}
+button:disabled{opacity:.6;cursor:progress}
+footer{background:#121c17;padding:8px max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;justify-content:space-between}
+.sira{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;max-width:100%}
+.sira>*{flex:none}
+label.ayir{display:flex;align-items:center;gap:12px;font-weight:600;min-height:44px;flex:1 1 220px;max-width:330px;white-space:nowrap}
+input[type=range]{flex:1;accent-color:#ffd23f;height:44px;margin:0;cursor:pointer}
+#indir{background:#ffd23f;color:#15201a}#indir:hover{background:#ffe07a}
+#etiketler{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.etiket{position:absolute;left:0;top:0;white-space:nowrap;font:600 14px/1 "Barlow Semi Condensed",Barlow,sans-serif}
+.etiket{background:#ffd23f;color:#15201a;padding:5px 7px;border-radius:4px;translate:-50% -50%}
+.etiket.parca{background:#121c17;color:#f2f1ea;font-size:15px;padding:7px 9px}
+#panel{position:absolute;right:max(20px,env(safe-area-inset-right));top:84px;width:min(330px,calc(100% - 40px));max-height:calc(100% - 100px);overflow:auto;background:#121c17f2;border-radius:10px;padding:14px 16px}
+#panel label{display:flex;justify-content:space-between;align-items:center;font-weight:600}
+#panel select{background:#2a3a31;padding:0 10px}
+table{width:100%;border-collapse:collapse;margin-top:8px;font-size:15px}
+th,td{padding:6px 0;text-align:left;font-weight:500;border-top:1px solid #ffffff1f}
+td{text-align:right;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+#durum{position:absolute;left:50%;top:50%;translate:-50% -50%;background:#121c17;padding:12px 18px;border-radius:8px;font-weight:600}
+[hidden]{display:none!important}
+@media(max-width:700px){header p{display:none}.sec button{padding:0 11px;font-size:15px}#panel{top:auto;bottom:10px;max-height:38%;right:12px;left:12px;width:auto}.etiket{font-size:13px}.etiket.parca{font-size:13px}.sira button{padding:0 10px}footer{gap:2px 10px}label.ayir{max-width:none}}
+</style>
+<script type="importmap">{"imports":{"three":"../istanbul-rail/vendor/three/three.module.js","three/addons/":"../istanbul-rail/vendor/three/addons/"}}</script>
+</head>
+<body>
+<main>
+  <div id="sahne"></div>
+  <div id="etiketler"></div>
+  <header>
+    <div><h1>Ray maketi</h1><p>Gerçek ölçüde 12 metrelik çift hat, <span id="tas">on binlerce</span> ayrı taş</p></div>
+    <div class="sec" role="group" aria-label="Hat çeşidi"><button data-t="beton" aria-pressed="true">Beton traversli</button><button data-t="ahsap" aria-pressed="false">Ahşap traversli</button></div>
+  </header>
+  <section id="panel" hidden aria-label="Ölçüler"><label for="olcek">Maket ölçeği <select id="olcek"><option value="1">1:1 gerçek</option><option value="22.5">1:22,5 (G)</option><option value="32">1:32 (1)</option><option value="45">1:45 (0)</option><option value="87">1:87 (H0)</option><option value="160">1:160 (N)</option></select></label><table><tbody id="tablo"></tbody></table></section>
+  <div id="durum" role="status">Taşlar diziliyor…</div>
+</main>
+<footer>
+  <div class="sira" role="group" aria-label="Görünüm"><button data-g="genel" aria-pressed="true">Genel</button><button data-g="foto" aria-pressed="false">Fotoğraf</button><button data-g="kesit" aria-pressed="false">Kesit</button><button data-g="baglanti" aria-pressed="false">Bağlantı</button><button data-g="tas" aria-pressed="false">Taşlar</button></div>
+  <label class="ayir" for="ayir">Parçalara ayır <input id="ayir" type="range" min="0" max="100" value="0"></label>
+  <div class="sira"><button id="olcu" aria-pressed="false">Ölçüler</button><button id="cevre" aria-pressed="true">Çevre</button><button id="indir">.glb indir</button></div>
+</footer>
+<script type="module" src="./src/ana.js"></script>
+</body>
+</html>
